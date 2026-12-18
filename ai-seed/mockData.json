@@ -92,7 +92,7 @@
       "name": "Bhowanipore Winter Night Shelter",
       "type": "Shelter",
       "distanceMeters": 220,
-      "pricePerNight": "Free",
+      "pricePerNight": 0,
       "phone": "+91-33-22234501",
       "lat": 22.5382,
       "lng": 88.3441
@@ -103,7 +103,7 @@
       "name": "Seva Sadan Patient Guest House",
       "type": "Lodge",
       "distanceMeters": 450,
-      "pricePerNight": "₹300",
+      "pricePerNight": 300,
       "phone": "+91-9830011223",
       "lat": 22.5415,
       "lng": 88.3452
@@ -114,7 +114,7 @@
       "name": "Kadapara Municipal Shelter",
       "type": "Shelter",
       "distanceMeters": 310,
-      "pricePerNight": "Free",
+      "pricePerNight": 0,
       "phone": "+91-33-23209876",
       "lat": 22.5731,
       "lng": 88.3995
@@ -125,7 +125,7 @@
       "name": "Phoolbagan Comfort Lodge",
       "type": "Lodge",
       "distanceMeters": 600,
-      "pricePerNight": "₹450",
+      "pricePerNight": 450,
       "phone": "+91-9830044556",
       "lat": 22.5718,
       "lng": 88.3972
@@ -136,7 +136,7 @@
       "name": "Mukundapur Community Night Shelter",
       "type": "Shelter",
       "distanceMeters": 280,
-      "pricePerNight": "Free",
+      "pricePerNight": 0,
       "phone": "+91-33-24267788",
       "lat": 22.4941,
       "lng": 88.4003
@@ -147,7 +147,7 @@
       "name": "Bypass Care Attendant Lodge",
       "type": "Lodge",
       "distanceMeters": 520,
-      "pricePerNight": "₹350",
+      "pricePerNight": 350,
       "phone": "+91-9830077889",
       "lat": 22.4979,
       "lng": 88.4041
@@ -158,7 +158,7 @@
       "name": "Dhakuria Winter Relief Shelter",
       "type": "Shelter",
       "distanceMeters": 190,
-      "pricePerNight": "Free",
+      "pricePerNight": 0,
       "phone": "+91-33-24153344",
       "lat": 22.5105,
       "lng": 88.3668
@@ -169,7 +169,7 @@
       "name": "Gariahat Road Budget Stay",
       "type": "Lodge",
       "distanceMeters": 740,
-      "pricePerNight": "₹400",
+      "pricePerNight": 400,
       "phone": "+91-9831022334",
       "lat": 22.5152,
       "lng": 88.3651
@@ -180,7 +180,7 @@
       "name": "Kasba Night Shelter",
       "type": "Shelter",
       "distanceMeters": 350,
-      "pricePerNight": "Free",
+      "pricePerNight": 0,
       "phone": "+91-33-24426677",
       "lat": 22.5148,
       "lng": 88.4001
@@ -191,7 +191,7 @@
       "name": "Anandapur Attendant Inn",
       "type": "Lodge",
       "distanceMeters": 680,
-      "pricePerNight": "₹500",
+      "pricePerNight": 500,
       "phone": "+91-9831055667",
       "lat": 22.5162,
       "lng": 88.4065
@@ -202,7 +202,7 @@
       "name": "Panchasayar Winter Shelter",
       "type": "Shelter",
       "distanceMeters": 260,
-      "pricePerNight": "Free",
+      "pricePerNight": 0,
       "phone": "+91-33-24328899",
       "lat": 22.4821,
       "lng": 88.3951
@@ -213,7 +213,7 @@
       "name": "New Garia Family Lodge",
       "type": "Lodge",
       "distanceMeters": 850,
-      "pricePerNight": "₹250",
+      "pricePerNight": 250,
       "phone": "+91-9831088990",
       "lat": 22.4765,
       "lng": 88.3982
