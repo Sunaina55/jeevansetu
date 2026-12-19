@@ -1470,6 +1470,21 @@ async function updateHospitalStaffStatus(
   };
 }
 
+function registerApprovedHospitalInMemory(rawHospital) {
+  const store = getMemoryStore();
+  const normalized = normalizeHospital(rawHospital);
+  const existingIdx = store.hospitals.findIndex((h) => h.hospitalId === normalized.hospitalId);
+  if (existingIdx !== -1) {
+    store.hospitals[existingIdx] = normalized;
+  } else {
+    store.hospitals.push(normalized);
+  }
+  if (!store.lodges.some((l) => l.hospitalId === normalized.hospitalId)) {
+    store.lodges.push(buildShelterForHospital(normalized));
+  }
+  return { ...normalized };
+}
+
 module.exports = {
   VALID_SPECIALTIES,
   VALID_BED_TYPES,
@@ -1482,5 +1497,7 @@ module.exports = {
   joinWaitlist,
   allocateBed,
   updateHospitalStaffStatus,
+  registerApprovedHospitalInMemory,
+  normalizeHospital,
   resetInMemoryStore,
 };

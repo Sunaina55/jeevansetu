@@ -120,6 +120,138 @@ export type SidebarNavKey =
   | 'family-assistance'
   | 'staff-portal';
 
+export interface RegisteredHospitalOption {
+  hospitalId: string;
+  hospitalName: string;
+  address: string;
+  location: {
+    lat: number;
+    lng: number;
+    city: string;
+  };
+  status: 'ACTIVE' | 'SUSPENDED' | 'PENDING';
+}
+
+export interface AuthenticatedStaffHospital extends RegisteredHospitalOption {
+  uniqueHospitalId: string;
+  phone: string;
+}
+
+export interface HospitalStaffUser {
+  staffId: string;
+  name: string;
+  email: string;
+  username: string;
+  hospitalId: string;
+  role: 'ADMIN' | 'RECEPTION' | 'COORDINATOR';
+  status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
+  lastLoginAt: string | null;
+}
+
+export interface StaffSession {
+  staff: HospitalStaffUser;
+  hospital: AuthenticatedStaffHospital;
+  expiresAt: string | null;
+}
+
+export interface StaffAdminContact {
+  email: string;
+  phone: string;
+}
+
+export interface StaffLoginPayload {
+  hospitalId: string;
+  uniqueHospitalId: string;
+  identifier: string;
+  password: string;
+}
+
+export type ApplicationStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export interface UploadedDocument {
+  category: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  uploadedAt?: string;
+  storageKey?: string;
+  dataUrl?: string;
+}
+
+export interface HospitalApplication {
+  applicationId: string;
+  hospitalName: string;
+  hospitalType: string;
+  registrationNumber: string;
+  address: string;
+  district: string;
+  state: string;
+  pinCode: string;
+  coordinates: { lat: number; lng: number } | null;
+  contactPerson: string;
+  designation: string;
+  officialEmail: string;
+  contactNumber: string;
+  documents: {
+    registrationCertificate: UploadedDocument | null;
+    governmentAuthorization: UploadedDocument | null;
+    otherDocuments: UploadedDocument[];
+  };
+  initialStaffEmail: string;
+  initialStaffName: string;
+  status: ApplicationStatus;
+  createdAt: string;
+  updatedAt: string;
+  reviewedAt: string | null;
+  reviewedBy: string | null;
+  rejectionReason: string | null;
+  approvedHospitalId: string | null;
+  approvedUniqueHospitalId: string | null;
+}
+
+export interface HospitalRegistrationPayload {
+  hospitalName: string;
+  hospitalType: string;
+  registrationNumber: string;
+  address: string;
+  district: string;
+  state: string;
+  pinCode: string;
+  coordinates?: { lat: string; lng: string } | null;
+  contactPerson: string;
+  designation: string;
+  officialEmail: string;
+  contactNumber: string;
+  initialStaffName: string;
+  initialStaffEmail: string;
+  password: string;
+  confirmPassword: string;
+  documents: {
+    registrationCertificate: UploadedDocument | null;
+    governmentAuthorization: UploadedDocument | null;
+    otherDocuments: UploadedDocument[];
+  };
+}
+
+export interface AdminUser {
+  id: string;
+  email: string;
+  name: string;
+  role: 'PLATFORM_ADMIN';
+}
+
+export interface AdminSession {
+  admin: AdminUser;
+  expiresAt: string | null;
+}
+
+export interface ApplicationCounts {
+  ALL: number;
+  PENDING: number;
+  APPROVED: number;
+  REJECTED: number;
+}
+
 export type AppScreen =
   | 'landing'
   | 'welcome'
@@ -128,4 +260,7 @@ export type AppScreen =
   | 'hospital_detail'
   | 'family_assistance'
   | 'ambulance'
+  | 'staff_login'
+  | 'staff_register'
+  | 'admin_portal'
   | 'staff_portal';

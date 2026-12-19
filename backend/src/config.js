@@ -23,6 +23,9 @@ const awsSecretAccessKey = isPlaceholder(process.env.AWS_SECRET_ACCESS_KEY)
   ? ''
   : process.env.AWS_SECRET_ACCESS_KEY.trim();
 const awsRegion = isPlaceholder(process.env.AWS_REGION) ? '' : process.env.AWS_REGION.trim();
+const useDefaultAwsCredentials =
+  process.env.AWS_USE_DEFAULT_CREDENTIALS === 'true' ||
+  Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME);
 
 const config = {
   port: Number(process.env.PORT) || 4000,
@@ -42,8 +45,26 @@ const config = {
     : process.env.SESSION_SECRET.trim(),
   sessionCookieName: 'jeevansetu_session',
   oauthStateCookieName: 'jeevansetu_oauth_state',
+  staffSessionCookieName: 'jeevansetu_staff_session',
+  adminSessionCookieName: 'jeevansetu_admin_session',
+  staffTokenExpiresIn: (process.env.STAFF_TOKEN_EXPIRES_IN || '8h').trim(),
+  adminTokenExpiresIn: (process.env.ADMIN_TOKEN_EXPIRES_IN || '4h').trim(),
+  staffSessionMaxAgeMs: 8 * 60 * 60 * 1000,
+  adminSessionMaxAgeMs: 4 * 60 * 60 * 1000,
+  adminEmail: (process.env.ADMIN_EMAIL || 'admin@jeevansetu.org').trim().toLowerCase(),
+  adminName: (process.env.ADMIN_NAME || 'JeevanSetu Platform Admin').trim(),
+  staffAdminContactEmail: (
+    process.env.STAFF_ADMIN_CONTACT_EMAIL || 'admin@jeevansetu.org'
+  ).trim(),
+  staffAdminContactPhone: (
+    process.env.STAFF_ADMIN_CONTACT_PHONE || '+91-33-4000-7388'
+  ).trim(),
   aws: {
-    enabled: Boolean(awsAccessKeyId && awsSecretAccessKey && awsRegion),
+    enabled: Boolean(
+      (awsAccessKeyId && awsSecretAccessKey && awsRegion) ||
+        (useDefaultAwsCredentials && awsRegion)
+    ),
+    useDefaultCredentials: useDefaultAwsCredentials,
     region: awsRegion || 'ap-south-1',
     accessKeyId: awsAccessKeyId,
     secretAccessKey: awsSecretAccessKey,
@@ -51,6 +72,18 @@ const config = {
     lodgesTable: (process.env.DYNAMODB_LODGES_TABLE || 'NearbyLodges').trim(),
     bedHoldsTable: (process.env.DYNAMODB_BED_HOLDS_TABLE || 'BedHolds').trim(),
     usersTable: (process.env.DYNAMODB_USERS_TABLE || 'Users').trim(),
+    registeredHospitalsTable: (
+      process.env.DYNAMODB_REGISTERED_HOSPITALS_TABLE || 'RegisteredHospitals'
+    ).trim(),
+    hospitalStaffTable: (
+      process.env.DYNAMODB_HOSPITAL_STAFF_TABLE || 'HospitalStaff'
+    ).trim(),
+    hospitalApplicationsTable: (
+      process.env.DYNAMODB_HOSPITAL_APPLICATIONS_TABLE || 'HospitalApplications'
+    ).trim(),
+    hospitalIdCountersTable: (
+      process.env.DYNAMODB_HOSPITAL_ID_COUNTERS_TABLE || 'HospitalIdCounters'
+    ).trim(),
   },
 };
 

@@ -275,8 +275,9 @@ test('GET /api/hospitals returns 10 to 15 hospitals across major Indian cities a
   }
 });
 
-test('Staff portal allocate-bed and staff-status endpoints update locked/allocated beds and metrics', async () => {
+test('Staff portal allocate-bed and staff-status endpoints require auth and update locked/allocated beds and metrics', async () => {
   resetInMemoryStore();
+  const { INITIAL_STAFF_SEED_PASSWORD } = require('../src/services/hospitalStaffService');
   const app = createApp();
 
   const booked = await invokeApp(app, {
@@ -287,9 +288,43 @@ test('Staff portal allocate-bed and staff-status endpoints update locked/allocat
   assert.equal(booked.status, 201);
   const bedId = booked.json.bedId;
 
+  // Unauthenticated attempts must be rejected
+  const unauthAlloc = await invokeApp(app, {
+    method: 'POST',
+    url: '/api/hospitals/hosp_1/allocate-bed',
+    body: { bedId },
+  });
+  assert.equal(unauthAlloc.status, 401);
+
+  const unauthUpdate = await invokeApp(app, {
+    method: 'PATCH',
+    url: '/api/hospitals/hosp_1/staff-status',
+    body: { availableBeds: 12, waitingBeds: 0, nextDischargeMins: 10 },
+  });
+  assert.equal(unauthUpdate.status, 401);
+
+  // Login as authorized SSKM (hosp_1) staff
+  const loginRes = await invokeApp(app, {
+    method: 'POST',
+    url: '/api/staff-auth/login',
+    body: {
+      hospitalId: 'hosp_1',
+      uniqueHospitalId: 'JS-HOSP-SSKM-001',
+      identifier: 'desk@sskm.jeevansetu.in',
+      password: INITIAL_STAFF_SEED_PASSWORD,
+    },
+  });
+  assert.equal(loginRes.status, 200);
+  const setCookie = loginRes.headers['set-cookie'];
+  const cookieHeader = Array.isArray(setCookie)
+    ? setCookie[0].split(';')[0]
+    : String(setCookie || '').split(';')[0];
+  assert.ok(cookieHeader.startsWith('jeevansetu_staff_session='));
+
   const alloc = await invokeApp(app, {
     method: 'POST',
     url: '/api/hospitals/hosp_1/allocate-bed',
+    headers: { cookie: cookieHeader },
     body: { bedId },
   });
   assert.equal(alloc.status, 200);
@@ -301,6 +336,7 @@ test('Staff portal allocate-bed and staff-status endpoints update locked/allocat
   const staffUpdate = await invokeApp(app, {
     method: 'PATCH',
     url: '/api/hospitals/hosp_1/staff-status',
+    headers: { cookie: cookieHeader },
     body: { availableBeds: 12, waitingBeds: 0, nextDischargeMins: 10 },
   });
   assert.equal(staffUpdate.status, 200);
