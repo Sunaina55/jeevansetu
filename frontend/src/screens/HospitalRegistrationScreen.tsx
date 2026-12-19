@@ -1,24 +1,24 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
-  AlertCircle,
   ArrowLeft,
   ArrowRight,
-  Building2,
-  CheckCircle2,
+  CheckCircle,
+  CircleNotch,
+  CloudArrowUp,
   Copy,
   Crosshair,
   Eye,
-  EyeOff,
-  FileCheck2,
-  FileUp,
-  Loader2,
+  EyeSlash,
+  FileText,
+  Hospital as HospitalIcon,
   MapPin,
   ShieldCheck,
-  Trash2,
+  Trash,
   UserCheck,
-  UserCog,
-} from 'lucide-react';
+  UserGear,
+  WarningCircle,
+} from '@phosphor-icons/react';
 import type { UploadedDocument } from '../types';
 import {
   fetchRegistrationMeta,
@@ -66,11 +66,11 @@ const DEFAULT_STATES = [
 ];
 
 const STEPS = [
-  { id: 1, label: 'Hospital Info', icon: Building2 },
+  { id: 1, label: 'Hospital Info', icon: HospitalIcon },
   { id: 2, label: 'Location', icon: MapPin },
   { id: 3, label: 'Representative', icon: UserCheck },
-  { id: 4, label: 'Admin Account', icon: UserCog },
-  { id: 5, label: 'Documents', icon: FileCheck2 },
+  { id: 4, label: 'Admin Account', icon: UserGear },
+  { id: 5, label: 'Documents', icon: FileText },
 ];
 
 const ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
@@ -411,7 +411,7 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
             className="rounded-[28px] border border-[var(--border-soft)] bg-[var(--bg-surface)] p-7 text-center shadow-[var(--shadow-card)] sm:p-10"
           >
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--bg-surface-active)] text-[var(--accent-teal-strong)]">
-              <CheckCircle2 className="h-8 w-8" />
+              <CheckCircle weight="fill" className="h-8 w-8" />
             </div>
 
             <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
@@ -441,7 +441,7 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                   onClick={() => void handleCopyRef()}
                   className="inline-flex items-center gap-1 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-teal-strong)] hover:bg-[var(--bg-surface-active)] cursor-pointer"
                 >
-                  <Copy className="h-3.5 w-3.5" />
+                  <Copy weight="fill" className="h-3.5 w-3.5" />
                   <span>{copiedRef ? 'Copied' : 'Copy ID'}</span>
                 </button>
               </div>
@@ -468,7 +468,7 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
               className="mt-7 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B2545] to-[#1F8A7E] px-8 py-3 text-sm font-semibold text-white shadow-sm hover:brightness-105 cursor-pointer"
             >
               <span>Proceed to Hospital Staff Login</span>
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight weight="bold" className="h-4 w-4" />
             </button>
           </motion.div>
         </main>
@@ -485,7 +485,7 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
             onClick={onBackToLogin}
             className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[#1F8A7E]/40 hover:bg-[var(--bg-surface-tint)] hover:text-[var(--text-primary)] cursor-pointer"
           >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <ArrowLeft weight="bold" className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back to Staff Login</span>
           </button>
 
@@ -501,10 +501,10 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
           className="rounded-[28px] bg-gradient-to-br from-[#0B2545] via-[#134074] to-[#176B63] p-6 text-white shadow-[0_20px_50px_-18px_rgba(11,37,69,0.4)] sm:p-8"
         >
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-xs font-medium text-[#B8F2E6]">
-            <ShieldCheck className="h-3.5 w-3.5" />
+            <ShieldCheck weight="fill" className="h-3.5 w-3.5" />
             Verified Onboarding • Admin Approval Required
           </span>
-          <h1 className="font-display mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
+          <h1 className="font-garamond mt-3 text-[1.95rem] text-white sm:text-[2.35rem]">
             Register Your Hospital
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm text-white/80">
@@ -532,7 +532,11 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                         : 'border-[var(--border-soft)] bg-[var(--bg-input-soft)] text-[var(--text-subtle)]'
                     }`}
                   >
-                    {isDone ? <CheckCircle2 className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
+                    {isDone ? (
+                      <CheckCircle weight="fill" className="h-4 w-4" />
+                    ) : (
+                      <Icon weight="fill" className="h-4 w-4" />
+                    )}
                   </div>
                   <span
                     className={`hidden text-[11px] font-semibold sm:block ${
@@ -558,7 +562,7 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
               role="alert"
               className="mb-5 flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700 dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-200 sm:text-sm"
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <WarningCircle weight="fill" className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{errorMessage}</span>
             </div>
           )}
@@ -699,9 +703,9 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                     className="inline-flex items-center gap-1.5 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface)] px-3 py-1 text-xs font-semibold text-[var(--accent-teal-strong)] hover:bg-[var(--bg-surface-active)] cursor-pointer disabled:opacity-60"
                   >
                     {isLocating ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <CircleNotch weight="bold" className="h-3.5 w-3.5 animate-spin" />
                     ) : (
-                      <Crosshair className="h-3.5 w-3.5" />
+                      <Crosshair weight="fill" className="h-3.5 w-3.5" />
                     )}
                     <span>Use Current GPS</span>
                   </button>
@@ -853,7 +857,7 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                       className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--text-muted)] hover:bg-[var(--bg-surface-active)] cursor-pointer"
                     >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      {showPassword ? <EyeSlash weight="fill" className="h-4 w-4" /> : <Eye weight="fill" className="h-4 w-4" />}
                     </button>
                   </div>
                 </div>
@@ -877,9 +881,9 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                       className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--text-muted)] hover:bg-[var(--bg-surface-active)] cursor-pointer"
                     >
                       {showConfirmPassword ? (
-                        <EyeOff className="h-4 w-4" />
+                        <EyeSlash weight="fill" className="h-4 w-4" />
                       ) : (
-                        <Eye className="h-4 w-4" />
+                        <Eye weight="fill" className="h-4 w-4" />
                       )}
                     </button>
                   </div>
@@ -911,7 +915,7 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                     </p>
                   </div>
                   <label className="inline-flex items-center gap-1.5 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--accent-teal-strong)] hover:bg-[var(--bg-surface-active)] cursor-pointer">
-                    <FileUp className="h-3.5 w-3.5" />
+                    <CloudArrowUp weight="fill" className="h-3.5 w-3.5" />
                     <span>{registrationCertificate ? 'Replace File' : 'Upload File'}</span>
                     <input
                       type="file"
@@ -938,7 +942,7 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                       className="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 cursor-pointer"
                       aria-label="Remove registration certificate"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash weight="fill" className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 )}
@@ -956,7 +960,7 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                     </p>
                   </div>
                   <label className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-input)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-body)] hover:bg-[var(--bg-surface-soft)] cursor-pointer">
-                    <FileUp className="h-3.5 w-3.5" />
+                    <CloudArrowUp weight="fill" className="h-3.5 w-3.5" />
                     <span>{governmentAuthorization ? 'Replace File' : 'Upload File'}</span>
                     <input
                       type="file"
@@ -983,7 +987,7 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                       className="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 cursor-pointer"
                       aria-label="Remove government authorization"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash weight="fill" className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 )}
@@ -1001,7 +1005,7 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                     </p>
                   </div>
                   <label className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-input)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-body)] hover:bg-[var(--bg-surface-soft)] cursor-pointer">
-                    <FileUp className="h-3.5 w-3.5" />
+                    <CloudArrowUp weight="fill" className="h-3.5 w-3.5" />
                     <span>Add Files</span>
                     <input
                       type="file"
@@ -1030,7 +1034,7 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                           className="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 cursor-pointer"
                           aria-label={`Remove ${doc.fileName}`}
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash weight="fill" className="h-3.5 w-3.5" />
                         </button>
                       </li>
                     ))}
@@ -1048,7 +1052,7 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
               disabled={isSubmitting}
               className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-input)] bg-[var(--bg-surface)] px-5 py-2.5 text-xs font-semibold text-[var(--text-body)] hover:bg-[var(--bg-surface-soft)] cursor-pointer disabled:opacity-60"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
+              <ArrowLeft weight="bold" className="h-3.5 w-3.5" />
               <span>{step === 1 ? 'Cancel' : 'Previous'}</span>
             </button>
 
@@ -1061,7 +1065,7 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                 className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#0B2545] to-[#1F8A7E] px-6 py-2.5 text-xs font-semibold text-white shadow-sm hover:brightness-105 cursor-pointer"
               >
                 <span>Continue</span>
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight weight="bold" className="h-3.5 w-3.5" />
               </button>
             ) : (
               <button
@@ -1071,12 +1075,12 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
               >
                 {isSubmitting ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <CircleNotch weight="bold" className="h-4 w-4 animate-spin" />
                     <span>Submitting Application…</span>
                   </>
                 ) : (
                   <>
-                    <CheckCircle2 className="h-4 w-4" />
+                    <CheckCircle weight="fill" className="h-4 w-4" />
                     <span>Submit Hospital Application</span>
                   </>
                 )}

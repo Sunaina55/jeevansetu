@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LogOut, MapPin } from 'lucide-react';
+import { MapPin, SignOut } from '@phosphor-icons/react';
 import type { AuthUser, UserLocation } from '../types';
 import { JeevanSetuLogo } from './JeevanSetuLogo';
 import { ThemeToggleButton } from './ThemeToggleButton';
@@ -11,6 +11,17 @@ interface UserProfileHeaderProps {
   location?: UserLocation | null;
   onEditLocation?: () => void;
   containerClassName?: string;
+  showEmailBadge?: boolean;
+  editorialGreeting?: boolean;
+}
+
+function toTitleCaseName(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ');
 }
 
 export function UserProfileHeader({
@@ -20,6 +31,8 @@ export function UserProfileHeader({
   location = null,
   onEditLocation,
   containerClassName = 'max-w-4xl',
+  showEmailBadge = true,
+  editorialGreeting = false,
 }: UserProfileHeaderProps) {
   const [avatarFailed, setAvatarFailed] = useState(false);
 
@@ -50,7 +63,7 @@ export function UserProfileHeader({
                 title={onEditLocation ? 'Change location' : location.label}
                 className="inline-flex max-w-[230px] items-center gap-1.5 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-teal)] hover:bg-[var(--bg-surface-active)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer disabled:cursor-default"
               >
-                <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
+                <MapPin weight="fill" className="h-4 w-4 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
                 <span className="truncate">{location.label}</span>
               </button>
             )}
@@ -62,7 +75,7 @@ export function UserProfileHeader({
               onClick={onSignOut}
               className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-body)] transition hover:border-[var(--accent-teal)]/50 hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
             >
-              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <SignOut weight="fill" className="h-4 w-4" aria-hidden="true" />
               <span>Switch account</span>
             </button>
           </div>
@@ -88,10 +101,20 @@ export function UserProfileHeader({
 
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <h1 className="font-display text-xl font-bold tracking-tight text-[var(--text-primary)] sm:text-2xl">
-                Welcome, {user.givenName || user.name}!
+              <h1
+                className={
+                  editorialGreeting
+                    ? 'font-garamond text-[1.95rem] text-[var(--text-primary)] sm:text-[2.35rem]'
+                    : 'font-display text-xl font-bold tracking-tight text-[var(--text-primary)] sm:text-2xl'
+                }
+              >
+                Welcome,{' '}
+                {editorialGreeting
+                  ? toTitleCaseName(user.givenName || user.name || '')
+                  : user.givenName || user.name}
+                !
               </h1>
-              {user.email && (
+              {showEmailBadge && user.email && (
                 <span className="truncate rounded-full bg-[#1F8A7E]/12 px-2.5 py-0.5 text-xs font-medium text-[var(--accent-teal-strong)]">
                   {user.email}
                 </span>

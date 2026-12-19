@@ -1,30 +1,27 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
-  AlertCircle,
+  CaretDown,
   Check,
-  CheckCircle2,
+  CheckCircle,
+  CircleNotch,
   Clock,
   Info,
-  Loader2,
   MapPin,
-  Navigation,
-  Search,
+  NavigationArrow,
+  Prohibit,
   ShieldCheck,
-  Slash,
+  WarningCircle,
   X,
-} from 'lucide-react';
+  type Icon,
+} from '@phosphor-icons/react';
 import type { LocationAccuracy, LocationChoice, UserLocation } from '../types';
 import {
-  buildManualLocation,
-  buildSelectedPlaceLocation,
   LocationError,
-  QUICK_CITY_PRESETS,
   requestBrowserLocation,
-  searchIndianPlaces,
   supportsBackgroundGeolocation,
-  type PlaceSuggestion,
 } from '../services/locationService';
+import { fetchAvailableCities, type CityOption } from '../services/hospitalService';
 
 interface LocationPermissionModalProps {
   isOpen: boolean;
@@ -38,7 +35,7 @@ const CHOICE_OPTIONS: Array<{
   title: string;
   description: string;
   badge?: string;
-  icon: typeof Navigation;
+  icon: Icon;
 }> = [
   {
     id: 'while_using',
@@ -46,7 +43,7 @@ const CHOICE_OPTIONS: Array<{
     description:
       'Allow location access while you are actively using JeevanSetu to locate nearby emergency hospitals.',
     badge: 'Recommended',
-    icon: Navigation,
+    icon: NavigationArrow,
   },
   {
     id: 'all_the_time',
@@ -60,9 +57,23 @@ const CHOICE_OPTIONS: Array<{
     title: 'Never',
     description:
       'Continue without device location access and enter your city, area or PIN code manually.',
-    icon: Slash,
+    icon: Prohibit,
   },
 ];
+
+const OTHERS_OPTION_VALUE = '__others__';
+const PREFERRED_QUICK_PICK_KEYS = ['kolkata', 'delhi', 'mumbai', 'bangalore'];
+
+function buildDatabaseCityLocation(city: CityOption): UserLocation {
+  return {
+    mode: 'manual',
+    choice: 'never',
+    accuracy: 'approximate',
+    label: city.label,
+    city: city.value,
+    updatedAt: new Date().toISOString(),
+  };
+}
 
 export function LocationPermissionModal({
   isOpen,
@@ -72,33 +83,57 @@ export function LocationPermissionModal({
 }: LocationPermissionModalProps) {
   const prefersReducedMotion = useReducedMotion();
   const headingId = useId();
-  const searchInputId = useId();
-  const manualInputId = useId();
+  const citySelectId = useId();
+  const otherCityInputId = useId();
 
   const [selectedChoice, setSelectedChoice] = useState<LocationChoice>('while_using');
   const [accuracy, setAccuracy] = useState<LocationAccuracy>('precise');
   const [step, setStep] = useState<'choose' | 'manual' | 'background_notice' | 'success'>('choose');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [manualQuery, setManualQuery] = useState('');
   const [resolvedLocation, setResolvedLocation] = useState<UserLocation | null>(null);
 
-  // Search another city/area state (Nominatim)
-  const [citySearchQuery, setCitySearchQuery] = useState('');
-  const [placeResults, setPlaceResults] = useState<PlaceSuggestion[]>([]);
-  const [isSearchingPlaces, setIsSearchingPlaces] = useState(false);
-  const [placeSearchError, setPlaceSearchError] = useState<string | null>(null);
-  const [selectedPlace, setSelectedPlace] = useState<PlaceSuggestion | null>(null);
+  // Database cities dropdown & "Others" fallback state
+  const [availableCities, setAvailableCities] = useState<CityOption[]>([]);
+  const [isLoadingCities, setIsLoadingCities] = useState(false);
+  const [citiesError, setCitiesError] = useState<string | null>(null);
+  const [selectedCityValue, setSelectedCityValue] = useState<string>('');
+  const [otherCityInput, setOtherCityInput] = useState('');
+  const [unsupportedCityNotice, setUnsupportedCityNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
     setErrorMessage(null);
-    setPlaceSearchError(null);
+    setCitiesError(null);
     setIsLoading(false);
     setStep('choose');
-    setCitySearchQuery('');
-    setPlaceResults([]);
-    setSelectedPlace(null);
+    setSelectedCityValue('');
+    setOtherCityInput('');
+    setUnsupportedCityNotice(null);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    setIsLoadingCities(true);
+    setCitiesError(null);
+
+    fetchAvailableCities()
+      .then((cities) => {
+        if (!active) return;
+        setAvailableCities(cities);
+      })
+      .catch(() => {
+        if (!active) return;
+        setCitiesError('Unable to load active cities right now.');
+      })
+      .finally(() => {
+        if (active) setIsLoadingCities(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [isOpen]);
 
   useEffect(() => {
@@ -112,56 +147,56 @@ export function LocationPermissionModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, canDismiss, onClose]);
 
-  // Debounced (~400ms) OpenStreetMap Nominatim lookup
-  useEffect(() => {
-    const activeQuery = (step === 'manual' ? manualQuery : citySearchQuery).trim();
-    if (!isOpen || activeQuery.length < 2) {
-      setPlaceResults([]);
-      setIsSearchingPlaces(false);
-      setPlaceSearchError(null);
-      return;
-    }
-
-    // Skip network lookup when input exactly matches a selected place
-    if (selectedPlace && selectedPlace.label === activeQuery) {
-      return;
-    }
-
-    const controller = new AbortController();
-    setIsSearchingPlaces(true);
-    setPlaceSearchError(null);
-
-    const timer = window.setTimeout(async () => {
-      try {
-        const results = await searchIndianPlaces(activeQuery, controller.signal);
-        setPlaceResults(results);
-      } catch (err) {
-        if ((err as Error).name !== 'AbortError') {
-          setPlaceResults([]);
-          setPlaceSearchError('Could not fetch suggestions right now.');
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setIsSearchingPlaces(false);
-        }
-      }
-    }, 400);
-
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [isOpen, step, citySearchQuery, manualQuery, selectedPlace]);
-
-  const applySelectedPlace = (place: PlaceSuggestion) => {
-    const nextLoc = buildSelectedPlaceLocation(place);
-    setSelectedPlace(place);
+  const applyDatabaseCity = (city: CityOption) => {
+    const nextLoc = buildDatabaseCityLocation(city);
     setResolvedLocation(nextLoc);
     onComplete(nextLoc);
     if (onClose && canDismiss) {
       onClose();
     }
   };
+
+  const findMatchingDatabaseCity = (rawQuery: string): CityOption | undefined => {
+    const normalized = rawQuery.trim().toLowerCase();
+    if (!normalized) return undefined;
+    return availableCities.find(
+      (city) =>
+        city.value.toLowerCase() === normalized || city.label.toLowerCase() === normalized
+    );
+  };
+
+  const handleCityDropdownChange = (value: string) => {
+    setSelectedCityValue(value);
+    setErrorMessage(null);
+    if (value !== OTHERS_OPTION_VALUE) {
+      setOtherCityInput('');
+      setUnsupportedCityNotice(null);
+    }
+  };
+
+  const handleVerifyOtherCity = () => {
+    const trimmed = otherCityInput.trim();
+    if (!trimmed) {
+      setUnsupportedCityNotice("Sorry, we haven't reached there yet.");
+      return;
+    }
+
+    const matched = findMatchingDatabaseCity(trimmed);
+    if (matched) {
+      setUnsupportedCityNotice(null);
+      applyDatabaseCity(matched);
+      return;
+    }
+
+    setUnsupportedCityNotice("Sorry, we haven't reached there yet.");
+  };
+
+  const quickPickCities: CityOption[] = (() => {
+    const preferred = PREFERRED_QUICK_PICK_KEYS.map((key) =>
+      availableCities.find((city) => city.value.toLowerCase() === key)
+    ).filter((city): city is CityOption => Boolean(city));
+    return preferred.length > 0 ? preferred : availableCities.slice(0, 4);
+  })();
 
   const triggerForegroundGeolocation = async (choice: LocationChoice) => {
     if (isLoading) return;
@@ -192,27 +227,18 @@ export function LocationPermissionModal({
   const handleContinue = async () => {
     setErrorMessage(null);
 
-    if (selectedPlace) {
-      applySelectedPlace(selectedPlace);
+    if (selectedCityValue === OTHERS_OPTION_VALUE) {
+      handleVerifyOtherCity();
       return;
     }
 
-    if (citySearchQuery.trim().length >= 2) {
-      setIsLoading(true);
-      try {
-        const matches =
-          placeResults.length > 0 ? placeResults : await searchIndianPlaces(citySearchQuery);
-        if (matches.length > 0) {
-          applySelectedPlace(matches[0]);
-          return;
-        }
-        onComplete(buildManualLocation(citySearchQuery));
+    if (selectedCityValue) {
+      const matchedCity = availableCities.find(
+        (city) => city.value === selectedCityValue
+      );
+      if (matchedCity) {
+        applyDatabaseCity(matchedCity);
         return;
-      } catch {
-        onComplete(buildManualLocation(citySearchQuery));
-        return;
-      } finally {
-        setIsLoading(false);
       }
     }
 
@@ -233,33 +259,158 @@ export function LocationPermissionModal({
     setStep('manual');
   };
 
-  const handleManualSubmit = async (event: FormEvent) => {
+  const handleManualSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (selectedPlace) {
-      applySelectedPlace(selectedPlace);
-      return;
-    }
-    if (!manualQuery.trim()) {
-      setErrorMessage('Please enter a city, neighbourhood, or PIN code to continue.');
+    setErrorMessage(null);
+
+    if (selectedCityValue === OTHERS_OPTION_VALUE) {
+      handleVerifyOtherCity();
       return;
     }
 
-    setIsLoading(true);
-    try {
-      const matches =
-        placeResults.length > 0 ? placeResults : await searchIndianPlaces(manualQuery);
-      if (matches.length > 0) {
-        applySelectedPlace(matches[0]);
-        return;
-      }
-    } catch {
-      // Fallback gracefully to plain manual query
-    } finally {
-      setIsLoading(false);
+    const matchedCity = availableCities.find((city) => city.value === selectedCityValue);
+    if (matchedCity) {
+      applyDatabaseCity(matchedCity);
+      return;
     }
 
-    onComplete(buildManualLocation(manualQuery));
+    setErrorMessage('Please select an active city from the dropdown above.');
   };
+
+  const renderCitySelector = (showQuickPicks = true) => (
+    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 shadow-2xs">
+      <div className="flex items-center justify-between gap-2">
+        <label
+          htmlFor={citySelectId}
+          className="block text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]"
+        >
+          SELECT CITY
+        </label>
+        {isLoadingCities && (
+          <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-subtle)]">
+            <CircleNotch weight="bold" className="h-3 w-3 animate-spin text-[var(--accent-teal)]" aria-hidden="true" />
+            <span>Loading...</span>
+          </span>
+        )}
+      </div>
+
+      <div className="relative mt-1.5">
+        <select
+          id={citySelectId}
+          value={selectedCityValue}
+          onChange={(e) => handleCityDropdownChange(e.target.value)}
+          disabled={isLoadingCities && availableCities.length === 0}
+          className="w-full appearance-none rounded-xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] py-2.5 pr-9 pl-3.5 text-sm font-medium text-[var(--text-primary)] transition focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25 disabled:opacity-60 cursor-pointer"
+        >
+          <option value="">Select a city...</option>
+          {availableCities.map((city) => (
+            <option key={city.value} value={city.value}>
+              {city.label}
+            </option>
+          ))}
+          <option value={OTHERS_OPTION_VALUE}>Others</option>
+        </select>
+        <CaretDown
+          weight="bold"
+          className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+          aria-hidden="true"
+        />
+      </div>
+
+      {citiesError && (
+        <p className="mt-1.5 text-[11px] text-amber-700 dark:text-amber-300">{citiesError}</p>
+      )}
+
+      {/* Smoothly revealed "Others" city verification input */}
+      <AnimatePresence initial={false}>
+        {selectedCityValue === OTHERS_OPTION_VALUE && (
+          <motion.div
+            key="others-city-box"
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, height: 0, y: -4 }}
+            animate={{ opacity: 1, height: 'auto', y: 0 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, height: 0, y: -4 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="mt-2.5">
+              <label htmlFor={otherCityInputId} className="sr-only">
+                Enter your city name
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id={otherCityInputId}
+                  type="text"
+                  value={otherCityInput}
+                  onChange={(e) => {
+                    setOtherCityInput(e.target.value);
+                    if (unsupportedCityNotice) {
+                      setUnsupportedCityNotice(null);
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleVerifyOtherCity();
+                    }
+                  }}
+                  placeholder="Enter your city name..."
+                  autoFocus
+                  className="min-w-0 flex-1 rounded-xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] px-3.5 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
+                />
+                <button
+                  type="button"
+                  onClick={handleVerifyOtherCity}
+                  aria-label="Check city availability"
+                  title="Check city availability"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-[#0B2545] to-[#1F8A7E] text-white shadow-xs transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
+                >
+                  <Check weight="bold" className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              {unsupportedCityNotice && (
+                <div
+                  role="status"
+                  className="mt-2.5 flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-left dark:border-amber-600/70 dark:bg-amber-950/60"
+                >
+                  <WarningCircle
+                    weight="fill"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <p className="text-xs font-bold text-amber-950 dark:text-amber-100">
+                      {unsupportedCityNotice}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-amber-800 dark:text-amber-200/90">
+                      Please select one of our active cities from the dropdown above.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Quick-Pick City Chips synced strictly with active DB cities */}
+      {showQuickPicks && quickPickCities.length > 0 && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-medium text-[var(--text-subtle)]">Quick switch:</span>
+          {quickPickCities.map((city) => (
+            <button
+              key={city.value}
+              type="button"
+              onClick={() => applyDatabaseCity(city)}
+              className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:border-[var(--accent-teal)] hover:bg-[var(--bg-surface-active)] hover:text-[var(--accent-teal-strong)] cursor-pointer"
+            >
+              {city.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <AnimatePresence>
@@ -298,14 +449,14 @@ export function LocationPermissionModal({
                 aria-label="Close location settings"
                 className="absolute top-4 right-4 inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-body)] transition hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
               >
-                <X className="h-4 w-4" />
+                <X weight="bold" className="h-4 w-4" />
               </button>
             )}
 
             {/* Top Location Pin Icon */}
             <div className="flex flex-col items-center text-center">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#134074]/15 to-[#1F8A7E]/20 text-[var(--text-secondary)] ring-1 ring-[#134074]/15 dark:from-[#1F8A7E]/25 dark:to-[#134074]/30 dark:ring-[#2DD4BF]/25">
-                <MapPin className="h-6 w-6 text-[var(--text-secondary)]" aria-hidden="true" />
+                <MapPin weight="fill" className="h-6 w-6 text-[var(--text-secondary)]" aria-hidden="true" />
               </div>
               <h2
                 id={headingId}
@@ -326,7 +477,7 @@ export function LocationPermissionModal({
                 className="mt-5 rounded-2xl border border-[#1F8A7E]/30 bg-[var(--bg-surface)] p-5 text-center shadow-xs"
               >
                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#1F8A7E]/15 text-[var(--accent-teal)]">
-                  <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
+                  <CheckCircle weight="fill" className="h-7 w-7" aria-hidden="true" />
                 </div>
                 <p className="font-display mt-3 text-base font-bold text-[var(--text-primary)]">
                   Location enabled successfully!
@@ -340,100 +491,8 @@ export function LocationPermissionModal({
 
             {step === 'choose' && (
               <div className="mt-4 space-y-3.5">
-                {/* Search Another City / Area Box */}
-                <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 shadow-2xs">
-                  <label
-                    htmlFor={searchInputId}
-                    className="block text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]"
-                  >
-                    Search another location
-                  </label>
-                  <div className="relative mt-1.5">
-                    <Search
-                      className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-placeholder)]"
-                      aria-hidden="true"
-                    />
-                    <input
-                      id={searchInputId}
-                      type="text"
-                      value={citySearchQuery}
-                      onChange={(e) => {
-                        setCitySearchQuery(e.target.value);
-                        setSelectedPlace(null);
-                        setErrorMessage(null);
-                      }}
-                      placeholder="Search another city, area, or PIN code (e.g., Varanasi, Delhi, Salt Lake)..."
-                      className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] py-2 pr-8 pl-9 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25 sm:text-[13px]"
-                    />
-                    {isSearchingPlaces ? (
-                      <Loader2
-                        className="absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-[var(--accent-teal)]"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      citySearchQuery && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setCitySearchQuery('');
-                            setPlaceResults([]);
-                            setSelectedPlace(null);
-                          }}
-                          aria-label="Clear location search"
-                          className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-0.5 text-[var(--text-subtle)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      )
-                    )}
-                  </div>
-
-                  {/* Nominatim Search Results Dropdown */}
-                  {(placeResults.length > 0 || placeSearchError) && (
-                    <div className="mt-2 max-h-44 overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] divide-y divide-[var(--border-soft)]">
-                      {placeSearchError ? (
-                        <p className="px-3 py-2 text-xs text-[var(--text-subtle)]">{placeSearchError}</p>
-                      ) : (
-                        placeResults.map((place) => (
-                          <button
-                            key={place.id}
-                            type="button"
-                            onClick={() => applySelectedPlace(place)}
-                            className="flex w-full items-start gap-2.5 px-3 py-2 text-left transition hover:bg-[var(--bg-surface-active)] focus-visible:bg-[var(--bg-surface-active)] focus-visible:outline-none cursor-pointer"
-                          >
-                            <MapPin
-                              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]"
-                              aria-hidden="true"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
-                                {place.label}
-                              </p>
-                              <p className="truncate text-[11px] text-[var(--text-subtle)]">
-                                {place.sublabel}
-                              </p>
-                            </div>
-                          </button>
-                        ))
-                      )}
-                    </div>
-                  )}
-
-                  {/* Quick-Pick City Chips */}
-                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11px] font-medium text-[var(--text-subtle)]">Quick switch:</span>
-                    {QUICK_CITY_PRESETS.map((city) => (
-                      <button
-                        key={city.id}
-                        type="button"
-                        onClick={() => applySelectedPlace(city)}
-                        className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:border-[var(--accent-teal)] hover:bg-[var(--bg-surface-active)] hover:text-[var(--accent-teal-strong)] cursor-pointer"
-                      >
-                        {city.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                {/* Database-backed Select City Dropdown */}
+                {renderCitySelector(true)}
 
                 {/* Visual Precise vs Approximate preview cards */}
                 {selectedChoice === 'while_using' && (
@@ -455,7 +514,7 @@ export function LocationPermissionModal({
                               : 'border-[#9FB3C8] bg-[var(--bg-surface)] dark:border-white/55 dark:bg-transparent'
                           }`}
                         >
-                          {accuracy === 'precise' && <Check className="h-2.5 w-2.5" />}
+                          {accuracy === 'precise' && <Check weight="bold" className="h-2.5 w-2.5" />}
                         </span>
                         Precise
                       </div>
@@ -491,7 +550,7 @@ export function LocationPermissionModal({
                               : 'border-[#9FB3C8] bg-[var(--bg-surface)] dark:border-white/55 dark:bg-transparent'
                           }`}
                         >
-                          {accuracy === 'approximate' && <Check className="h-2.5 w-2.5" />}
+                          {accuracy === 'approximate' && <Check weight="bold" className="h-2.5 w-2.5" />}
                         </span>
                         Approximate
                       </div>
@@ -548,7 +607,7 @@ export function LocationPermissionModal({
                               : 'bg-[var(--bg-surface-muted)] text-[var(--text-muted)]'
                           }`}
                         >
-                          <Icon className="h-4 w-4" aria-hidden="true" />
+                          <Icon weight="fill" className="h-4 w-4" aria-hidden="true" />
                         </div>
 
                         <div className="min-w-0 flex-1">
@@ -575,7 +634,7 @@ export function LocationPermissionModal({
                               : 'border-[var(--border-input)] bg-[var(--bg-surface)] dark:border-white/55 dark:bg-transparent'
                           }`}
                         >
-                          {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                          {isSelected && <Check weight="bold" className="h-3 w-3" />}
                         </span>
                       </button>
                     );
@@ -587,13 +646,13 @@ export function LocationPermissionModal({
                     role="alert"
                     className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-200"
                   >
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                    <WarningCircle weight="fill" className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                     <span>{errorMessage}</span>
                   </div>
                 )}
 
                 <div className="flex items-center justify-center gap-1.5 pt-0.5 text-xs text-[var(--text-muted)]">
-                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
+                  <ShieldCheck weight="fill" className="h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
                   <span>Your location is used to provide relevant emergency services.</span>
                 </div>
 
@@ -605,7 +664,7 @@ export function LocationPermissionModal({
                 >
                   {isLoading ? (
                     <>
-                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      <CircleNotch weight="bold" className="h-4 w-4 animate-spin" aria-hidden="true" />
                       <span>Getting your location...</span>
                     </>
                   ) : (
@@ -620,7 +679,7 @@ export function LocationPermissionModal({
                 <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-left shadow-xs">
                   <div className="flex items-start gap-3">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#134074]/10 text-[var(--text-secondary)] dark:bg-blue-950/60">
-                      <Info className="h-5 w-5" aria-hidden="true" />
+                      <Info weight="fill" className="h-5 w-5" aria-hidden="true" />
                     </div>
                     <div>
                       <h3 className="text-sm font-bold text-[var(--text-primary)]">
@@ -640,7 +699,7 @@ export function LocationPermissionModal({
                     role="alert"
                     className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-200"
                   >
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                    <WarningCircle weight="fill" className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                     <span>{errorMessage}</span>
                   </div>
                 )}
@@ -654,7 +713,7 @@ export function LocationPermissionModal({
                   >
                     {isLoading ? (
                       <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <CircleNotch weight="bold" className="h-4 w-4 animate-spin" />
                         <span>Requesting active-session location...</span>
                       </>
                     ) : (
@@ -688,97 +747,25 @@ export function LocationPermissionModal({
             )}
 
             {step === 'manual' && (
-              <form onSubmit={(e) => void handleManualSubmit(e)} className="mt-5 space-y-3.5">
+              <form onSubmit={handleManualSubmit} className="mt-5 space-y-3.5">
                 {errorMessage && (
                   <div
                     role="alert"
                     className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-200"
                   >
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                    <WarningCircle weight="fill" className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                     <span>{errorMessage}</span>
                   </div>
                 )}
 
-                <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-                  <label
-                    htmlFor={manualInputId}
-                    className="block text-xs font-semibold uppercase tracking-wide text-[var(--text-body)]"
-                  >
-                    Search city, area or PIN code
-                  </label>
-                  <div className="relative mt-2">
-                    <input
-                      id={manualInputId}
-                      type="text"
-                      value={manualQuery}
-                      onChange={(e) => {
-                        setManualQuery(e.target.value);
-                        setSelectedPlace(null);
-                        if (errorMessage) setErrorMessage(null);
-                      }}
-                      placeholder="e.g. Varanasi, New Delhi, Salt Lake or 700020"
-                      autoFocus
-                      className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] px-3.5 py-2.5 pr-8 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
-                    />
-                    {isSearchingPlaces && (
-                      <Loader2
-                        className="absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 animate-spin text-[var(--accent-teal)]"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </div>
-
-                  {placeResults.length > 0 && (
-                    <div className="mt-2 max-h-40 overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] divide-y divide-[var(--border-soft)]">
-                      {placeResults.map((place) => (
-                        <button
-                          key={place.id}
-                          type="button"
-                          onClick={() => applySelectedPlace(place)}
-                          className="flex w-full items-start gap-2.5 px-3 py-2 text-left transition hover:bg-[var(--bg-surface-active)] cursor-pointer"
-                        >
-                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]" />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
-                              {place.label}
-                            </p>
-                            <p className="truncate text-[11px] text-[var(--text-subtle)]">{place.sublabel}</p>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  <div className="mt-3">
-                    <p className="text-[11px] font-medium text-[var(--text-subtle)]">Quick cities:</p>
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      {QUICK_CITY_PRESETS.map((city) => (
-                        <button
-                          key={city.id}
-                          type="button"
-                          onClick={() => applySelectedPlace(city)}
-                          className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent-teal)] hover:bg-[#1F8A7E]/15 cursor-pointer"
-                        >
-                          {city.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+                {renderCitySelector(true)}
 
                 <button
                   type="submit"
                   disabled={isLoading}
                   className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B2545] to-[#1F8A7E] px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer disabled:opacity-70"
                 >
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Finding hospitals...</span>
-                    </>
-                  ) : (
-                    <span>Continue with Selected Location</span>
-                  )}
+                  <span>Continue with Selected City</span>
                 </button>
 
                 <button

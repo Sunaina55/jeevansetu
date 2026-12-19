@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react';
+import { CircleNotch } from '@phosphor-icons/react';
 
 interface GoogleSignInButtonProps {
   onClick: () => void;
@@ -20,7 +20,7 @@ export function GoogleSignInButton({
       className="group relative inline-flex min-h-[54px] w-full items-center justify-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-3.5 text-[15px] font-semibold text-[var(--text-primary)] shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--accent-teal)]/50 hover:bg-[var(--bg-surface-soft)] hover:shadow-[var(--shadow-card-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] focus-visible:ring-offset-2 active:translate-y-0 disabled:pointer-events-none disabled:opacity-65 cursor-pointer"
     >
       {isLoading ? (
-        <Loader2 className="h-5 w-5 animate-spin text-[#1F8A7E]" aria-hidden="true" />
+        <CircleNotch weight="bold" className="h-5 w-5 animate-spin text-[#1F8A7E]" aria-hidden="true" />
       ) : (
         <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
           <path

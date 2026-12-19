@@ -1,27 +1,27 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
-  Activity,
-  AlertCircle,
   Ambulance,
   ArrowLeft,
-  BedDouble,
+  ArrowSquareOut,
+  Bed,
   Check,
-  CheckCircle2,
+  CheckCircle,
+  CircleNotch,
   Clock,
-  ExternalLink,
-  Home,
   Hourglass,
-  Loader2,
-  LogOut,
+  House,
   MapPin,
-  Navigation,
+  NavigationArrow,
   Phone,
+  Pulse,
   ShieldCheck,
+  SignOut,
   Stethoscope,
   Users,
+  WarningCircle,
   X,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import type {
   ActiveBedHold,
   AuthUser,
@@ -413,7 +413,7 @@ export function HospitalDetailScreen({
               onClick={onBackToHospitals}
               className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[#1F8A7E]/50 hover:bg-[var(--bg-surface-tint)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
             >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowLeft weight="bold" className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Back to Hospitals</span>
             </button>
             <JeevanSetuLogo size="sm" />
@@ -421,7 +421,7 @@ export function HospitalDetailScreen({
 
           <div className="flex items-center gap-2.5">
             <div className="hidden items-center gap-1.5 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] sm:inline-flex">
-              <MapPin className="h-3.5 w-3.5 text-[var(--accent-teal)]" aria-hidden="true" />
+              <MapPin weight="fill" className="h-3.5 w-3.5 text-[var(--accent-teal)]" aria-hidden="true" />
               <span className="max-w-[180px] truncate">{location.label}</span>
             </div>
 
@@ -452,7 +452,7 @@ export function HospitalDetailScreen({
               aria-label="Sign out"
               className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-body)] transition hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
             >
-              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <SignOut weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Sign out</span>
             </button>
           </div>
@@ -465,7 +465,7 @@ export function HospitalDetailScreen({
             role="alert"
             className="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-[var(--bg-surface)] px-4 py-3 text-sm text-red-700 shadow-xs dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300"
           >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+            <WarningCircle weight="fill" className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
             <span className="flex-1">{errorMessage}</span>
             <button
               type="button"
@@ -473,7 +473,7 @@ export function HospitalDetailScreen({
               aria-label="Dismiss error"
               className="rounded-full p-0.5 text-red-500 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/40 cursor-pointer"
             >
-              <X className="h-4 w-4" />
+              <X weight="bold" className="h-4 w-4" />
             </button>
           </div>
         )}
@@ -500,12 +500,12 @@ export function HospitalDetailScreen({
                   <div className="flex flex-wrap items-center gap-2">
                     {typeof hospital.distanceKm === 'number' && (
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-xs font-semibold text-[#B8F2E6]">
-                        <Ambulance className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Ambulance weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
                         {hospital.distanceKm} km from your location
                       </span>
                     )}
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-xs font-medium text-white/90">
-                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Clock weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
                       Updated{' '}
                       {new Date(hospital.lastUpdated).toLocaleTimeString([], {
                         hour: '2-digit',
@@ -514,12 +514,12 @@ export function HospitalDetailScreen({
                     </span>
                   </div>
 
-                  <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+                  <h1 className="font-garamond-semibold text-[1.95rem] text-white sm:text-[2.4rem]">
                     {hospital.name}
                   </h1>
 
                   <p className="flex items-start gap-1.5 text-sm text-white/85">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#7CE7D7]" aria-hidden="true" />
+                    <MapPin weight="fill" className="mt-0.5 h-4 w-4 shrink-0 text-[#7CE7D7]" aria-hidden="true" />
                     <span>{hospital.address || 'Kolkata, West Bengal'}</span>
                   </p>
                 </div>
@@ -528,7 +528,7 @@ export function HospitalDetailScreen({
                   href={`tel:${receptionPhone}`}
                   className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-[#0B2545] shadow-md transition hover:bg-[#E7F5F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7CE7D7]"
                 >
-                  <Phone className="h-4 w-4 text-[#1F8A7E]" aria-hidden="true" />
+                  <Phone weight="fill" className="h-4 w-4 text-[#1F8A7E]" aria-hidden="true" />
                   <span>Call Reception</span>
                 </a>
               </div>
@@ -547,11 +547,11 @@ export function HospitalDetailScreen({
                       Available Beds ({selectionLabel})
                     </span>
                     <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#1F8A7E]/15 text-[var(--accent-teal)]">
-                      <BedDouble className="h-5 w-5" aria-hidden="true" />
+                      <Bed weight="fill" className="h-5 w-5" aria-hidden="true" />
                     </div>
                   </div>
                   <div className="mt-2 flex items-baseline gap-3">
-                    <p className="font-display text-3xl font-extrabold text-[var(--text-primary)]">
+                    <p className="font-garamond-num-semibold text-[2.5rem] text-[var(--text-primary)] sm:text-[2.75rem]">
                       {selectedStats.available}
                     </p>
                     <span className="text-xs font-medium text-[var(--text-subtle)]">
@@ -572,7 +572,7 @@ export function HospitalDetailScreen({
                         Current Queue ({selectionLabel})
                       </span>
                       <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-red-100 text-red-600 dark:bg-red-900/60 dark:text-red-300">
-                        <Hourglass className="h-5 w-5" aria-hidden="true" />
+                        <Hourglass weight="fill" className="h-5 w-5" aria-hidden="true" />
                       </div>
                     </div>
                     <p className="font-display mt-2 text-2xl font-extrabold text-red-700 dark:text-red-300 sm:text-3xl">
@@ -587,7 +587,7 @@ export function HospitalDetailScreen({
 
               {/* Discharge Banner Pill */}
               <div className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] px-4 py-2.5 text-center text-xs font-semibold text-[var(--accent-teal-strong)] sm:text-sm">
-                <Activity className="h-4 w-4 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
+                <Pulse weight="fill" className="h-4 w-4 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
                 <span>
                   A patient to be discharged in {hospital.nextDischargeMins ?? 20} mins
                 </span>
@@ -604,7 +604,7 @@ export function HospitalDetailScreen({
                 <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
                   <div className="space-y-3">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1F8A7E]/15 px-3 py-1 text-xs font-semibold text-[var(--accent-teal-strong)]">
-                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      <CheckCircle weight="fill" className="h-4 w-4" aria-hidden="true" />
                       Bed Locked ({holdForThisHospital.label})
                     </span>
 
@@ -619,7 +619,7 @@ export function HospitalDetailScreen({
 
                     <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
                       <span className="inline-flex items-center gap-1.5">
-                        <ShieldCheck className="h-4 w-4 text-[var(--accent-teal)]" aria-hidden="true" />
+                        <ShieldCheck weight="fill" className="h-4 w-4 text-[var(--accent-teal)]" aria-hidden="true" />
                         Hold expires automatically if arrival exceeds 20 minutes
                       </span>
                     </div>
@@ -649,9 +649,9 @@ export function HospitalDetailScreen({
                             rel="noopener noreferrer"
                             className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] shadow-xs transition hover:border-[var(--accent-teal)] hover:bg-[var(--bg-surface-active)] hover:text-[var(--accent-teal-strong)]"
                           >
-                            <Navigation className="h-3.5 w-3.5 text-[var(--accent-teal)]" aria-hidden="true" />
+                            <NavigationArrow weight="fill" className="h-3.5 w-3.5 text-[var(--accent-teal)]" aria-hidden="true" />
                             <span>Lodge Directions</span>
-                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                            <ArrowSquareOut weight="fill" className="h-3 w-3" aria-hidden="true" />
                           </a>
                         </div>
                       </div>
@@ -676,7 +676,7 @@ export function HospitalDetailScreen({
                       onClick={() => setIsMapsModalOpen(true)}
                       className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B2545] via-[#134074] to-[#1F8A7E] px-6 py-3 text-sm font-semibold text-white shadow-[0_10px_24px_-8px_rgba(19,64,116,0.5)] transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
                     >
-                      <Navigation className="h-4 w-4" aria-hidden="true" />
+                      <NavigationArrow weight="fill" className="h-4 w-4" aria-hidden="true" />
                       <span>Start Navigation</span>
                     </button>
 
@@ -697,9 +697,6 @@ export function HospitalDetailScreen({
                   <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
                     Select Bed Type or Department
                   </h2>
-                  <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                    Color indicator: Red (0–2 beds), Amber (3–4 beds), Green (5+ beds).
-                  </p>
                 </div>
 
                 {/* Bed Types Row (Emergency, ICU, Normal Ward) */}
@@ -805,7 +802,7 @@ export function HospitalDetailScreen({
                           </div>
                           {beds > 0 ? (
                             <p className="mt-1 flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
-                              <Stethoscope className="h-3 w-3" aria-hidden="true" />
+                              <Stethoscope weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
                               {docs} doctor{docs === 1 ? '' : 's'} on duty
                             </p>
                           ) : (
@@ -833,7 +830,7 @@ export function HospitalDetailScreen({
                         </p>
                       </div>
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-surface)] px-3 py-1 text-xs font-semibold text-amber-900 ring-1 ring-amber-300 dark:text-amber-200 dark:ring-amber-600/60">
-                        <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Users weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
                         Waiting: {waitlistTicket.waitingCount} patients
                       </span>
                     </div>
@@ -860,7 +857,7 @@ export function HospitalDetailScreen({
                     </div>
                     {selectedLodge && (
                       <p className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-[var(--text-primary)]">
-                        <Home className="h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
+                        <House weight="fill" className="h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
                         <span>
                           Attendant Lodge:{' '}
                           <strong className="font-semibold">{selectedLodge.name}</strong> (
@@ -879,7 +876,7 @@ export function HospitalDetailScreen({
                     >
                       {isBooking ? (
                         <>
-                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                          <CircleNotch weight="bold" className="h-4 w-4 animate-spin" aria-hidden="true" />
                           <span>Locking Bed...</span>
                         </>
                       ) : (
@@ -895,12 +892,12 @@ export function HospitalDetailScreen({
                     >
                       {isJoiningWaitlist ? (
                         <>
-                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                          <CircleNotch weight="bold" className="h-4 w-4 animate-spin" aria-hidden="true" />
                           <span>Joining Waitlist...</span>
                         </>
                       ) : (
                         <>
-                          <Hourglass className="h-4 w-4" aria-hidden="true" />
+                          <Hourglass weight="fill" className="h-4 w-4" aria-hidden="true" />
                           <span>Wait in Line</span>
                         </>
                       )}
@@ -914,8 +911,8 @@ export function HospitalDetailScreen({
             <section className="rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-[var(--shadow-card)]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Home className="h-5 w-5 text-[var(--text-secondary)]" aria-hidden="true" />
-                  <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+                  <House weight="fill" className="h-5 w-5 text-[var(--text-secondary)]" aria-hidden="true" />
+                  <h2 className="font-garamond-semibold text-[1.45rem] text-[var(--text-primary)] sm:text-[1.6rem]">
                     Nearby Winter Shelters &amp; Attendant Lodges
                   </h2>
                 </div>
@@ -988,17 +985,20 @@ export function HospitalDetailScreen({
 
                               {isSelected && (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-[#002545] px-2.5 py-0.5 text-[11px] font-bold text-white dark:bg-[#2DD4BF] dark:text-[#07111E]">
-                                  <Check className="h-3 w-3" aria-hidden="true" />
+                                  <Check weight="bold" className="h-3 w-3" aria-hidden="true" />
                                   <span>Selected</span>
                                 </span>
                               )}
                             </div>
 
-                            <h3 className="mt-2 text-sm font-bold text-[var(--text-primary)]">{lodge.name}</h3>
+                            <h3 className="font-garamond-semibold mt-2 text-[1.2rem] text-[var(--text-primary)] sm:text-[1.3rem]">
+                              {lodge.name}
+                            </h3>
 
                             {lodge.address && (
                               <p className="mt-1 flex items-start gap-1 text-xs leading-relaxed text-[var(--text-muted)]">
                                 <MapPin
+                                  weight="fill"
                                   className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]"
                                   aria-hidden="true"
                                 />
@@ -1011,7 +1011,7 @@ export function HospitalDetailScreen({
                                 {distanceLabel} away
                               </span>
                               <span className="inline-flex items-center gap-1 text-[var(--text-subtle)]">
-                                <Clock className="h-3 w-3 text-[var(--accent-teal)]" aria-hidden="true" />
+                                <Clock weight="fill" className="h-3 w-3 text-[var(--accent-teal)]" aria-hidden="true" />
                                 {travelTimeLabel}
                               </span>
                             </div>
@@ -1023,7 +1023,7 @@ export function HospitalDetailScreen({
                               onClick={(e) => e.stopPropagation()}
                               className="inline-flex items-center gap-1.5 rounded-full bg-[#1F8A7E]/15 px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-teal-strong)] transition hover:bg-[#1F8A7E]/25"
                             >
-                              <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                              <Phone weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>Call</span>
                             </a>
 
@@ -1035,7 +1035,7 @@ export function HospitalDetailScreen({
                               }}
                               className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-teal)] hover:bg-[var(--bg-surface-active)] hover:text-[var(--accent-teal-strong)] cursor-pointer"
                             >
-                              <Navigation className="h-3.5 w-3.5 text-[var(--accent-teal)]" aria-hidden="true" />
+                              <NavigationArrow weight="fill" className="h-3.5 w-3.5 text-[var(--accent-teal)]" aria-hidden="true" />
                               <span>Directions</span>
                             </button>
                           </div>
@@ -1049,7 +1049,7 @@ export function HospitalDetailScreen({
                     <div className="mt-4 flex flex-col justify-between gap-3 rounded-2xl border border-[#1F8A7E]/35 bg-[var(--bg-surface-selected)] px-4 py-3.5 sm:flex-row sm:items-center">
                       <div className="flex min-w-0 items-center gap-2.5">
                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#002545] text-white dark:bg-[#2DD4BF] dark:text-[#07111E]">
-                          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                          <CheckCircle weight="fill" className="h-4 w-4" aria-hidden="true" />
                         </div>
                         <p className="text-xs font-medium text-[var(--text-body)] sm:text-sm">
                           <span className="font-bold text-[var(--text-primary)]">Selected Lodge:</span>{' '}
@@ -1065,9 +1065,9 @@ export function HospitalDetailScreen({
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#0B2545] via-[#134074] to-[#1F8A7E] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:brightness-105"
                         >
-                          <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
+                          <NavigationArrow weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Navigate on Google Maps</span>
-                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                          <ArrowSquareOut weight="fill" className="h-3 w-3" aria-hidden="true" />
                         </a>
 
                         <button
@@ -1075,7 +1075,7 @@ export function HospitalDetailScreen({
                           onClick={handleClearSelectedLodge}
                           className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-muted)] transition hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                         >
-                          <X className="h-3.5 w-3.5" aria-hidden="true" />
+                          <X weight="bold" className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Clear</span>
                         </button>
                       </div>
@@ -1114,7 +1114,7 @@ export function HospitalDetailScreen({
               className="relative z-10 w-full max-w-md rounded-[28px] border border-[var(--border-modal)] bg-[var(--bg-modal)] p-6 shadow-[var(--shadow-modal)]"
             >
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1F8A7E]/15 text-[var(--accent-teal)]">
-                <Navigation className="h-6 w-6" aria-hidden="true" />
+                <NavigationArrow weight="fill" className="h-6 w-6" aria-hidden="true" />
               </div>
 
               <h3
@@ -1142,7 +1142,7 @@ export function HospitalDetailScreen({
                   className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#0B2545] to-[#1F8A7E] px-4 py-2.5 text-sm font-semibold text-white shadow-md transition hover:brightness-105 cursor-pointer"
                 >
                   <span>Allow &amp; Open Maps</span>
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ArrowSquareOut weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
             </motion.div>

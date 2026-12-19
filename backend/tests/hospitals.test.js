@@ -468,3 +468,18 @@ test('1:1:3 bed ratio, deterministic NINId, and strict userId -> patientId lifec
   assert.equal(afterLogout.json.hospital.availableBeds, initialAvail);
   assert.equal(afterLogout.json.hospital.lockedBeds.length, 0);
 });
+
+test('GET /api/hospitals/cities returns deduplicated, alphabetically sorted DB cities', async () => {
+  const app = createApp();
+  const res = await invokeApp(app, { url: '/api/hospitals/cities' });
+  assert.equal(res.status, 200);
+  assert.ok(Array.isArray(res.json.cities));
+  assert.ok(res.json.cities.length > 0);
+
+  const labels = res.json.cities.map((c) => c.label);
+  const sortedLabels = [...labels].sort((a, b) => a.localeCompare(b));
+  assert.deepEqual(labels, sortedLabels);
+
+  const kolkata = res.json.cities.find((c) => c.value === 'kolkata');
+  assert.deepEqual(kolkata, { value: 'kolkata', label: 'Kolkata' });
+});

@@ -1,20 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
-  Activity,
   Ambulance,
   ArrowLeft,
   ArrowRight,
-  BedDouble,
+  Bed,
   Check,
-  CheckCircle2,
-  ClipboardCheck,
+  CheckCircle,
+  ClipboardText,
   Copy,
+  FirstAidKit,
   MapPin,
   Phone,
   PhoneCall,
-  Share2,
-} from 'lucide-react';
+  ShareNetwork,
+} from '@phosphor-icons/react';
 import type { ActiveBedHold, Hospital, UserLocation } from '../types';
 import { fetchHospitals } from '../services/hospitalService';
 
@@ -118,7 +118,7 @@ export function AmbulanceAssistanceScreen({
             onClick={onBack}
             className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[#1F8A7E]/50 hover:bg-[var(--bg-surface-tint)] hover:text-[var(--text-primary)] cursor-pointer"
           >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <ArrowLeft weight="bold" className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back</span>
           </button>
 
@@ -138,10 +138,10 @@ export function AmbulanceAssistanceScreen({
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-xs font-medium text-[#B8F2E6]">
-                <Ambulance className="h-3.5 w-3.5" aria-hidden="true" />
+                <Ambulance weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
                 Ambulance Assistance
               </span>
-              <h1 className="font-display mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
+              <h1 className="font-garamond mt-3 text-[1.95rem] text-white sm:text-[2.35rem] lg:text-[2.5rem]">
                 Immediate Emergency Dispatch &amp; Pre-Alert
               </h1>
               <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-white/80">
@@ -160,10 +160,10 @@ export function AmbulanceAssistanceScreen({
           >
             <div className="flex items-center gap-4">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-600 text-white shadow-xs">
-                <Ambulance className="h-6 w-6" aria-hidden="true" />
+                <Ambulance weight="fill" className="h-6 w-6" aria-hidden="true" />
               </div>
               <div>
-                <p className="font-display text-base font-bold text-red-800 dark:text-red-200 sm:text-lg">
+                <p className="font-garamond-semibold text-[1.25rem] text-red-800 dark:text-red-200 sm:text-[1.35rem]">
                   Call 108 (Toll-Free)
                 </p>
                 <p className="mt-0.5 text-xs text-red-700/85 dark:text-red-300/85">
@@ -173,7 +173,7 @@ export function AmbulanceAssistanceScreen({
             </div>
 
             <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-red-600 px-4 py-2 text-xs font-semibold text-white transition group-hover:bg-red-700">
-              <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
+              <PhoneCall weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Dial 108</span>
             </span>
           </a>
@@ -184,10 +184,10 @@ export function AmbulanceAssistanceScreen({
           >
             <div className="flex items-center gap-4">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#134074]/10 text-[var(--text-secondary)] dark:bg-blue-950/60">
-                <Phone className="h-6 w-6" aria-hidden="true" />
+                <Phone weight="fill" className="h-6 w-6" aria-hidden="true" />
               </div>
               <div>
-                <p className="font-display text-base font-bold text-[var(--text-primary)] sm:text-lg">
+                <p className="font-garamond-semibold text-[1.25rem] text-[var(--text-primary)] sm:text-[1.35rem]">
                   Call 102 (Patient Transport)
                 </p>
                 <p className="mt-0.5 text-xs text-[var(--text-muted)]">
@@ -197,7 +197,7 @@ export function AmbulanceAssistanceScreen({
             </div>
 
             <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#0B2545] px-4 py-2 text-xs font-semibold text-white transition group-hover:bg-[#134074] dark:bg-[#1F8A7E] dark:text-[#07111E] dark:group-hover:bg-[#2DD4BF]">
-              <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
+              <PhoneCall weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Dial 102</span>
             </span>
           </a>
@@ -208,7 +208,7 @@ export function AmbulanceAssistanceScreen({
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
             <div className="space-y-1.5">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--accent-teal-strong)]">
-                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                <MapPin weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
                 Live GPS Coordinates for Dispatcher
               </span>
               <p className="font-display text-base font-bold text-[var(--text-primary)] sm:text-lg">
@@ -229,12 +229,12 @@ export function AmbulanceAssistanceScreen({
               >
                 {copiedCoords ? (
                   <>
-                    <Check className="h-4 w-4 text-[var(--accent-teal)]" aria-hidden="true" />
+                    <Check weight="bold" className="h-4 w-4 text-[var(--accent-teal)]" aria-hidden="true" />
                     <span>Coordinates Copied</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
+                    <Copy weight="fill" className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
                     <span>Copy GPS Coordinates</span>
                   </>
                 )}
@@ -245,7 +245,7 @@ export function AmbulanceAssistanceScreen({
                 onClick={() => void handleShareCoords()}
                 className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-gradient-to-r from-[#0B2545] to-[#1F8A7E] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:brightness-105 cursor-pointer"
               >
-                <Share2 className="h-4 w-4" aria-hidden="true" />
+                <ShareNetwork weight="fill" className="h-4 w-4" aria-hidden="true" />
                 <span>Share Location</span>
               </button>
             </div>
@@ -256,7 +256,7 @@ export function AmbulanceAssistanceScreen({
         <section className="rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)] sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <ClipboardCheck className="h-5 w-5 text-[var(--accent-teal)]" aria-hidden="true" />
+              <ClipboardText weight="fill" className="h-5 w-5 text-[var(--accent-teal)]" aria-hidden="true" />
               <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
                 Emergency Pre-Alert Checklist
               </h2>
@@ -268,7 +268,7 @@ export function AmbulanceAssistanceScreen({
               className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-teal)] hover:underline cursor-pointer"
             >
               <span>Browse all hospitals</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowRight weight="bold" className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
 
@@ -277,7 +277,7 @@ export function AmbulanceAssistanceScreen({
             {activeHold ? (
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <div className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-teal)]" />
+                  <CheckCircle weight="fill" className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-teal)]" />
                   <div>
                     <p className="text-sm font-bold text-[var(--text-primary)]">
                       Bed Hold Active: {activeHold.bedId} at {activeHold.hospitalName}
@@ -302,7 +302,7 @@ export function AmbulanceAssistanceScreen({
             ) : (
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <div className="flex items-start gap-2.5">
-                  <Activity className="mt-0.5 h-5 w-5 shrink-0 text-[var(--text-secondary)]" />
+                  <FirstAidKit weight="fill" className="mt-0.5 h-5 w-5 shrink-0 text-[var(--text-secondary)]" />
                   <div>
                     <p className="text-sm font-bold text-[var(--text-primary)]">
                       No emergency bed locked yet
@@ -347,7 +347,7 @@ export function AmbulanceAssistanceScreen({
                         type="button"
                         onClick={() => onOpenHospital(hospital)}
                         title={hospital.name}
-                        className="block w-full truncate text-left text-sm font-bold text-[var(--text-primary)] hover:text-[var(--accent-teal)] cursor-pointer"
+                        className="font-garamond-semibold block w-full truncate text-left text-[1.3rem] text-[var(--text-primary)] hover:text-[var(--accent-teal)] sm:text-[1.4rem] cursor-pointer"
                       >
                         {hospital.name}
                       </button>
@@ -358,7 +358,7 @@ export function AmbulanceAssistanceScreen({
                           </span>
                         )}
                         <span className="inline-flex items-center gap-1">
-                          <BedDouble className="h-3 w-3" aria-hidden="true" />
+                          <Bed weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
                           Trauma {hospital.specialties?.trauma?.bedsAvailable ?? 0} &bull; Cardiac{' '}
                           {hospital.specialties?.cardiac?.bedsAvailable ?? 0}
                         </span>
@@ -369,7 +369,7 @@ export function AmbulanceAssistanceScreen({
                       href={`tel:${hospital.receptionPhone || hospital.phone}`}
                       className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#1F8A7E]/15 px-3 py-1.5 text-xs font-semibold text-[var(--accent-teal-strong)] hover:bg-[#1F8A7E]/25"
                     >
-                      <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Phone weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Pre-Alert</span>
                     </a>
                   </div>

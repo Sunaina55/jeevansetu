@@ -76,40 +76,45 @@ export function JeevanSetuLogo({
         }}
       >
         <svg
-          viewBox="0 0 364 114"
+          viewBox="0 0 372 118"
           role="img"
           aria-label="JeevanSetu"
           className={`${SIZE_CLASSES[size]} h-auto select-none overflow-visible`}
         >
-          {/* Curved bridge arch & 5 suspension pillars above "Setu" */}
+          {/* Bold solid filled bridge arch & sturdy pillars above "Setu" */}
           <g fill="#2E8B7D">
-            <path d="M174 47 Q264 -1 334 41 L326 42 Q262 14 174 47 Z" />
-            <rect x="225" y="29" width="5.5" height="17" rx="1.8" />
-            <rect x="242" y="24" width="5.5" height="22" rx="1.8" />
-            <rect x="260" y="22" width="5.5" height="31" rx="1.8" />
-            <rect x="278" y="23" width="5.5" height="30" rx="1.8" />
-            <rect x="296" y="26" width="5.5" height="23" rx="1.8" />
+            <path d="M164 49 Q262 -10 346 42 L332 45 Q260 12 175 49 Z" />
+            <rect x="222" y="27" width="8.5" height="20" rx="2.5" />
+            <rect x="241" y="21" width="8.5" height="26" rx="2.5" />
+            <rect x="260" y="19" width="8.5" height="35" rx="2.5" />
+            <rect x="279" y="20" width="8.5" height="34" rx="2.5" />
+            <rect x="298" y="23" width="8.5" height="27" rx="2.5" />
           </g>
 
-          {/* Wordmark: "Jeevan" adapts to theme, "Setu" stays teal-green */}
+          {/* Wordmark: bolder, grounded weight; "Jeevan" adapts to theme, "Setu" stays teal-green */}
           <text
             x="10"
-            y="95"
+            y="98"
             fontFamily="'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif"
-            fontSize="60"
+            fontSize="61"
             fontWeight="800"
             letterSpacing="-2"
+            strokeLinejoin="round"
+            paintOrder="stroke fill"
           >
             <tspan
+              strokeWidth="1.5"
               className={
                 variant === 'on-dark'
-                  ? 'fill-white'
-                  : 'fill-[#0B2545] transition-colors duration-200 dark:fill-white'
+                  ? 'fill-white stroke-white'
+                  : 'fill-[#0B2545] stroke-[#0B2545] transition-colors duration-200 dark:fill-white dark:stroke-white'
               }
             >
               Jeevan
             </tspan>
-            <tspan fill="#2E8B7D">Setu</tspan>
+            <tspan fill="#2E8B7D" stroke="#2E8B7D" strokeWidth="1.5">
+              Setu
+            </tspan>
           </text>
         </svg>
       </motion.div>

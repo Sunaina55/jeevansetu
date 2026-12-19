@@ -2,14 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowLeft,
-  Building2,
-  Home,
-  LogOut,
+  Hospital as HospitalIcon,
+  House,
   MapPin,
-  Navigation,
+  NavigationArrow,
   Phone,
   ShieldCheck,
-} from 'lucide-react';
+  SignOut,
+} from '@phosphor-icons/react';
 import type { AuthUser, Hospital, Lodge, UserLocation } from '../types';
 import { fetchHospitals } from '../services/hospitalService';
 import { getSheltersForActiveLocation, type EnrichedLodge } from '../utils/shelterHelpers';
@@ -111,7 +111,7 @@ export function FamilyAssistanceScreen({
               onClick={onBack}
               className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[#1F8A7E]/50 hover:bg-[var(--bg-surface-tint)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
             >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowLeft weight="bold" className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Back</span>
             </button>
             <JeevanSetuLogo size="sm" />
@@ -119,7 +119,7 @@ export function FamilyAssistanceScreen({
 
           <div className="flex items-center gap-2.5">
             <div className="hidden items-center gap-1.5 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] sm:inline-flex">
-              <MapPin className="h-3.5 w-3.5 text-[var(--accent-teal)]" aria-hidden="true" />
+              <MapPin weight="fill" className="h-3.5 w-3.5 text-[var(--accent-teal)]" aria-hidden="true" />
               <span className="max-w-[200px] truncate">{location.label}</span>
             </div>
 
@@ -150,7 +150,7 @@ export function FamilyAssistanceScreen({
               aria-label="Sign out"
               className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-body)] transition hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
             >
-              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <SignOut weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Sign out</span>
             </button>
           </div>
@@ -168,10 +168,10 @@ export function FamilyAssistanceScreen({
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-xs font-medium text-[#B8F2E6]">
-                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                <ShieldCheck weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
                 Family Assistance &amp; Winter Relief
               </span>
-              <h1 className="font-display mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
+              <h1 className="font-garamond mt-3 text-[2rem] text-white sm:text-[2.35rem] lg:text-[2.5rem]">
                 Winter Night Shelters &amp; Affordable Lodges
               </h1>
               <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-white/80">
@@ -185,13 +185,17 @@ export function FamilyAssistanceScreen({
                 <p className="text-[11px] font-medium uppercase tracking-wider text-white/70">
                   Total Options
                 </p>
-                <p className="font-display mt-1 text-2xl font-bold">{allShelters.length}</p>
+                <p className="font-garamond-num mt-1 text-[2rem] text-white sm:text-[2.2rem]">
+                  {allShelters.length}
+                </p>
               </div>
               <div className="rounded-2xl bg-white/10 px-4 py-3 backdrop-blur-xs">
                 <p className="text-[11px] font-medium uppercase tracking-wider text-white/70">
                   Free Shelters
                 </p>
-                <p className="font-display mt-1 text-2xl font-bold text-[#7CE7D7]">{freeCount}</p>
+                <p className="font-garamond-num mt-1 text-[2rem] text-white sm:text-[2.2rem]">
+                  {freeCount}
+                </p>
               </div>
             </div>
           </div>
@@ -243,7 +247,7 @@ export function FamilyAssistanceScreen({
             </div>
           ) : filteredShelters.length === 0 ? (
             <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center">
-              <Home className="mx-auto h-8 w-8 text-[var(--text-placeholder)]" />
+              <House weight="fill" className="mx-auto h-9 w-9 text-[var(--text-placeholder)]" />
               <p className="mt-2 font-semibold text-[var(--text-primary)]">
                 No shelters matched this filter in {location.label}.
               </p>
@@ -292,7 +296,7 @@ export function FamilyAssistanceScreen({
 
                       <h2
                         title={shelter.name}
-                        className="font-display mt-3 truncate text-lg font-bold text-[var(--text-primary)]"
+                        className="font-garamond-semibold mt-3 truncate text-[1.35rem] text-[var(--text-primary)] sm:text-[1.45rem]"
                       >
                         {shelter.name}
                       </h2>
@@ -303,7 +307,7 @@ export function FamilyAssistanceScreen({
 
                       <div className="mt-2 flex min-w-0 flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
                         <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-[var(--accent-teal)]">
-                          <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <MapPin weight="fill" className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           {shelter.distanceLabel} away
                         </span>
                         {shelter.hospitalName && (
@@ -311,7 +315,7 @@ export function FamilyAssistanceScreen({
                             title={`Near ${shelter.hospitalName}`}
                             className="inline-flex min-w-0 max-w-full items-center gap-1"
                           >
-                            <Building2 className="h-3.5 w-3.5 shrink-0 text-[var(--text-placeholder)]" aria-hidden="true" />
+                            <HospitalIcon weight="fill" className="h-3.5 w-3.5 shrink-0 text-[var(--text-placeholder)]" aria-hidden="true" />
                             <span className="truncate">Near {shelter.hospitalName}</span>
                           </span>
                         )}
@@ -325,7 +329,7 @@ export function FamilyAssistanceScreen({
                         onKeyDown={(e) => e.stopPropagation()}
                         className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[#1F8A7E]/15 px-4 py-2 text-xs font-semibold text-[var(--accent-teal-strong)] transition hover:bg-[#1F8A7E]/25"
                       >
-                        <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Phone weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Call</span>
                       </a>
 
@@ -337,7 +341,7 @@ export function FamilyAssistanceScreen({
                         onKeyDown={(e) => e.stopPropagation()}
                         className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#0B2545] to-[#1F8A7E] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:brightness-105"
                       >
-                        <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
+                        <NavigationArrow weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Navigate</span>
                       </a>
                     </div>

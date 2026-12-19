@@ -1,20 +1,20 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
-  Activity,
   Ambulance,
   ArrowRight,
-  BedDouble,
+  Bed,
   Brain,
-  HeartPulse,
-  Mic,
-  MicOff,
+  FirstAid,
+  Heartbeat,
+  MagnifyingGlass,
+  Microphone,
+  MicrophoneSlash,
   PhoneCall,
-  Search,
-  Sparkles,
   Stethoscope,
   Wind,
-} from 'lucide-react';
+  type Icon,
+} from '@phosphor-icons/react';
 import type { AuthUser, Hospital, Lodge, SpecialtyKey, UserLocation } from '../types';
 import { fetchHospitals } from '../services/hospitalService';
 import {
@@ -79,10 +79,10 @@ function getSpeechRecognitionConstructor(): SpeechRecognitionConstructor | null 
 
 const SPECIALTY_KEYS: SpecialtyKey[] = ['cardiac', 'neuro', 'trauma', 'respiratory'];
 
-const SPECIALTY_ICONS: Record<SpecialtyKey, typeof HeartPulse> = {
-  cardiac: HeartPulse,
+const SPECIALTY_ICONS: Record<SpecialtyKey, Icon> = {
+  cardiac: Heartbeat,
   neuro: Brain,
-  trauma: Activity,
+  trauma: FirstAid,
   respiratory: Wind,
 };
 
@@ -260,6 +260,8 @@ export function TriageHubScreen({
         onEditLocation={() => setIsLocationModalOpen(true)}
         onSignOut={onSignOut}
         containerClassName="max-w-6xl"
+        showEmailBadge={false}
+        editorialGreeting
         subtitle="Search nearby hospitals, call 108 in emergencies, or let our triage aid guide you to the right specialist."
       />
 
@@ -277,7 +279,8 @@ export function TriageHubScreen({
             className="flex flex-col gap-3 sm:flex-row sm:items-center"
           >
             <div className="relative flex-1">
-              <Search
+              <MagnifyingGlass
+                weight="fill"
                 className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-[var(--text-placeholder)]"
                 aria-hidden="true"
               />
@@ -323,9 +326,9 @@ export function TriageHubScreen({
                   />
                 )}
                 {isSpeechSupported ? (
-                  <Mic className="relative h-4 w-4" aria-hidden="true" />
+                  <Microphone weight="fill" className="relative h-4 w-4" aria-hidden="true" />
                 ) : (
-                  <MicOff className="relative h-4 w-4" aria-hidden="true" />
+                  <MicrophoneSlash weight="fill" className="relative h-4 w-4" aria-hidden="true" />
                 )}
               </button>
             </div>
@@ -334,7 +337,7 @@ export function TriageHubScreen({
               type="submit"
               className="inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B2545] via-[#134074] to-[#1F8A7E] px-6 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-8px_rgba(19,64,116,0.45)] transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] focus-visible:ring-offset-2 cursor-pointer"
             >
-              <Search className="h-4 w-4" aria-hidden="true" />
+              <MagnifyingGlass weight="fill" className="h-4 w-4" aria-hidden="true" />
               <span>Search</span>
             </button>
           </form>
@@ -374,10 +377,10 @@ export function TriageHubScreen({
           >
             <div className="flex items-center gap-4">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-600 text-white shadow-xs">
-                <Ambulance className="h-6 w-6" aria-hidden="true" />
+                <Ambulance weight="fill" className="h-6 w-6" aria-hidden="true" />
               </div>
               <div>
-                <p className="font-display text-base font-bold text-red-800 dark:text-red-200 sm:text-lg">
+                <p className="font-garamond-semibold text-[1.45rem] text-red-800 dark:text-red-200 sm:text-[1.55rem]">
                   Emergency Ambulance
                 </p>
                 <p className="mt-0.5 text-xs text-red-700/85 dark:text-red-300/85">
@@ -387,7 +390,7 @@ export function TriageHubScreen({
             </div>
 
             <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-red-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition group-hover:bg-red-700">
-              <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
+              <PhoneCall weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Call Ambulance (108)</span>
             </span>
           </a>
@@ -399,19 +402,19 @@ export function TriageHubScreen({
             className="group flex items-center justify-between gap-4 rounded-3xl bg-gradient-to-br from-[#0B2545] via-[#134074] to-[#176B63] p-5 text-left text-white shadow-[0_20px_50px_-18px_rgba(11,37,69,0.45)] transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] focus-visible:ring-offset-2 cursor-pointer"
           >
             <div>
-              <span className="inline-flex items-center rounded-full bg-white/12 px-2.5 py-0.5 text-[11px] font-medium text-[#B8F2E6]">
-                All Specialties
-              </span>
-              <p className="font-display mt-2 text-base font-bold sm:text-lg">
+              <p className="font-garamond-semibold text-[1.45rem] sm:text-[1.55rem]">
                 Find Hospital &rarr;
               </p>
               <p className="mt-0.5 text-xs text-white/80">
                 View all nearby hospitals with real-time bed counts
               </p>
+              <span className="mt-3 inline-flex items-center rounded-full bg-white/12 px-2.5 py-0.5 text-[11px] font-medium text-[#B8F2E6]">
+                All Specialties
+              </span>
             </div>
 
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/14 text-[#7CE7D7] transition group-hover:translate-x-0.5 group-hover:bg-white/20">
-              <ArrowRight className="h-5 w-5" aria-hidden="true" />
+              <ArrowRight weight="bold" className="h-5 w-5" aria-hidden="true" />
             </span>
           </button>
         </motion.section>
@@ -447,9 +450,10 @@ export function TriageHubScreen({
                   <div>
                     <div className="flex items-center justify-between">
                       <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#134074]/12 to-[#1F8A7E]/18 text-[var(--text-secondary)] transition group-hover:text-[var(--accent-teal)] dark:from-[#1F8A7E]/25 dark:to-[#134074]/30">
-                        <Icon className="h-5 w-5" aria-hidden="true" />
+                        <Icon weight="fill" className="h-[22px] w-[22px]" aria-hidden="true" />
                       </div>
                       <ArrowRight
+                        weight="bold"
                         className="h-4 w-4 text-[var(--text-placeholder)] transition group-hover:translate-x-0.5 group-hover:text-[var(--accent-teal)]"
                         aria-hidden="true"
                       />
@@ -467,7 +471,7 @@ export function TriageHubScreen({
                     ) : (
                       <>
                         <span className="inline-flex items-center gap-1 font-semibold text-[var(--accent-teal-strong)]">
-                          <BedDouble className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Bed weight="fill" className="h-4 w-4" aria-hidden="true" />
                           {stats.beds} bed{stats.beds === 1 ? '' : 's'} live
                         </span>
                         <span className="text-[var(--text-subtle)]">
@@ -492,7 +496,7 @@ export function TriageHubScreen({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-start gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0B2545] to-[#1F8A7E] text-white shadow-xs">
-                <Sparkles className="h-5 w-5" aria-hidden="true" />
+                <Stethoscope weight="fill" className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
                 <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
@@ -545,7 +549,7 @@ export function TriageHubScreen({
                   disabled={!symptomInput.trim()}
                   className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B2545] via-[#134074] to-[#1F8A7E] px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] disabled:pointer-events-none disabled:opacity-55 cursor-pointer"
                 >
-                  <Stethoscope className="h-4 w-4" aria-hidden="true" />
+                  <Stethoscope weight="fill" className="h-4 w-4" aria-hidden="true" />
                   <span>Match Specialist</span>
                 </button>
               </div>

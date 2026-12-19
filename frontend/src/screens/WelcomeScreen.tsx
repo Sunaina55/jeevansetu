@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Ambulance, Building2, MapPin, ShieldCheck } from 'lucide-react';
+import { Ambulance, Hospital, MapPin, ShieldCheck } from '@phosphor-icons/react';
 import type { AuthUser, UserLocation } from '../types';
 import { UserProfileHeader } from '../components/UserProfileHeader';
 import { LocationPermissionModal } from '../components/LocationPermissionModal';
@@ -34,7 +34,7 @@ export function WelcomeScreen({ user, onSignOut, onLocationComplete }: WelcomeSc
           className="w-full rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface-translucent)] p-6 text-center shadow-[var(--shadow-card)] backdrop-blur-sm sm:p-8"
         >
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0B2545]/10 to-[#1F8A7E]/18 text-[var(--accent-teal)] dark:from-[#1F8A7E]/25 dark:to-[#134074]/30">
-            <MapPin className="h-7 w-7" aria-hidden="true" />
+            <MapPin weight="fill" className="h-7 w-7" aria-hidden="true" />
           </div>
 
           <h2 className="font-display mt-4 text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
@@ -47,21 +47,21 @@ export function WelcomeScreen({ user, onSignOut, onLocationComplete }: WelcomeSc
 
           <div className="mt-6 grid gap-3 text-left sm:grid-cols-3">
             <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] p-3.5">
-              <Building2 className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
+              <Hospital weight="fill" className="h-5 w-5 text-[var(--text-secondary)]" aria-hidden="true" />
               <p className="mt-2 text-xs font-semibold text-[var(--text-primary)]">Live Bed Counts</p>
               <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--text-subtle)]">
                 Cardiac, neuro, trauma &amp; respiratory readiness.
               </p>
             </div>
             <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] p-3.5">
-              <Ambulance className="h-4 w-4 text-[var(--accent-teal)]" aria-hidden="true" />
+              <Ambulance weight="fill" className="h-5 w-5 text-[var(--accent-teal)]" aria-hidden="true" />
               <p className="mt-2 text-xs font-semibold text-[var(--text-primary)]">Fastest Routing</p>
               <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--text-subtle)]">
                 Distance-sorted hospitals when every minute counts.
               </p>
             </div>
             <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] p-3.5">
-              <ShieldCheck className="h-4 w-4 text-[var(--accent-teal-strong)]" aria-hidden="true" />
+              <ShieldCheck weight="fill" className="h-5 w-5 text-[var(--accent-teal-strong)]" aria-hidden="true" />
               <p className="mt-2 text-xs font-semibold text-[var(--text-primary)]">Privacy First</p>
               <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--text-subtle)]">
                 Use GPS or enter your area manually anytime.
@@ -74,7 +74,7 @@ export function WelcomeScreen({ user, onSignOut, onLocationComplete }: WelcomeSc
             onClick={() => setIsLocationModalOpen(true)}
             className="mt-6 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B2545] to-[#1F8A7E] px-7 py-3 text-sm font-semibold text-white shadow-md transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
           >
-            <MapPin className="h-4 w-4" aria-hidden="true" />
+            <MapPin weight="fill" className="h-4 w-4" aria-hidden="true" />
             <span>Set Up Location</span>
           </button>
         </motion.div>

@@ -926,6 +926,67 @@ async function scanAllHospitalsDynamo(client) {
   }
 }
 
+function formatCityLabel(cityKey) {
+  return String(cityKey || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ');
+}
+
+/**
+ * Returns distinct city values currently stored in JeevanSetu_Hospitals
+ * (falling back to the active in-memory hospital store only when DynamoDB is unavailable).
+ */
+async function listAvailableCities() {
+  const seen = new Set();
+  const client = getDynamoDocClient();
+  let dynamoQueried = false;
+
+  if (client) {
+    try {
+      let lastKey = undefined;
+      do {
+        const res = await client.send(
+          new ScanCommand({
+            TableName: TABLE_NAMES.HOSPITALS,
+            ProjectionExpression: 'city',
+            ExclusiveStartKey: lastKey,
+          })
+        );
+        for (const item of res.Items || []) {
+          const val = String(item?.city || '').trim().toLowerCase();
+          if (val) seen.add(val);
+        }
+        lastKey = res.LastEvaluatedKey;
+      } while (lastKey);
+      dynamoQueried = true;
+    } catch (err) {
+      if (isDynamoConnectivityError(err)) {
+        markDynamoUnavailable(err);
+      } else {
+        console.warn('[DDB] Cities scan warning:', err.message);
+      }
+    }
+  }
+
+  if (!dynamoQueried) {
+    const store = getMemoryStore();
+    for (const rawHospital of store.hospitalsByNin.values()) {
+      const val = String(rawHospital?.city || '').trim().toLowerCase();
+      if (val) seen.add(val);
+    }
+  }
+
+  return Array.from(seen)
+    .map((value) => ({
+      value,
+      label: formatCityLabel(value),
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+}
+
 /**
  * Queries JeevanSetu_Hospitals by city (or scans across cities if city is omitted or near a border),
  * filters within 20 km using Haversine when (lat, lng) is provided, sorts nearest-first,
@@ -1836,6 +1897,7 @@ module.exports = {
   normalizeCityKey,
   normalizeHospital,
   seedAllGovtHospitalsToDynamo,
+  listAvailableCities,
   listHospitalsAndLodges,
   getHospitalDetail,
   bookBed,

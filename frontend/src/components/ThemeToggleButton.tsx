@@ -1,4 +1,4 @@
-import { Moon, Sun } from 'lucide-react';
+import { Moon, Sun } from '@phosphor-icons/react';
 import { useTheme } from '../context/ThemeContext';
 
 interface ThemeToggleButtonProps {
@@ -25,9 +25,9 @@ export function ThemeToggleButton({
       } ${className}`}
     >
       {isDark ? (
-        <Sun className="h-3.5 w-3.5 shrink-0 text-[#0B2545]" aria-hidden="true" />
+        <Sun weight="fill" className="h-4 w-4 shrink-0 text-[#0B2545]" aria-hidden="true" />
       ) : (
-        <Moon className="h-3.5 w-3.5 shrink-0 text-[#134074]" aria-hidden="true" />
+        <Moon weight="fill" className="h-4 w-4 shrink-0 text-[#134074]" aria-hidden="true" />
       )}
       {!compact && (
         <span className="hidden sm:inline">{isDark ? 'Light' : 'Dark'}</span>

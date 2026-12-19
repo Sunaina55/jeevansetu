@@ -2,15 +2,16 @@ import { useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   Ambulance,
-  Building2,
-  ClipboardCheck,
-  Home,
-  LayoutDashboard,
-  LogOut,
+  Hospital,
+  House,
+  List,
   MapPin,
-  Menu,
+  ShieldCheck,
+  SignOut,
+  SquaresFour,
   X,
-} from 'lucide-react';
+  type Icon,
+} from '@phosphor-icons/react';
 import type { AuthUser, SidebarNavKey, UserLocation } from '../types';
 import { JeevanSetuLogo } from './JeevanSetuLogo';
 import { ThemeToggleButton } from './ThemeToggleButton';
@@ -28,13 +29,13 @@ interface SidebarLayoutProps {
 const NAV_ITEMS: Array<{
   key: SidebarNavKey;
   label: string;
-  icon: typeof LayoutDashboard;
+  icon: Icon;
 }> = [
-  { key: 'triage', label: 'Dashboard', icon: LayoutDashboard },
-  { key: 'dashboard', label: 'Find Hospital', icon: Building2 },
+  { key: 'triage', label: 'Dashboard', icon: SquaresFour },
+  { key: 'dashboard', label: 'Find Hospital', icon: Hospital },
   { key: 'ambulance', label: 'Ambulance Assistance', icon: Ambulance },
-  { key: 'family-assistance', label: 'Family Assistance', icon: Home },
-  { key: 'staff-portal', label: 'Hospital Staff Portal', icon: ClipboardCheck },
+  { key: 'family-assistance', label: 'Family Assistance', icon: House },
+  { key: 'staff-portal', label: 'Hospital Staff Portal', icon: ShieldCheck },
 ];
 
 export function SidebarLayout({
@@ -76,7 +77,7 @@ export function SidebarLayout({
                 aria-label="Close navigation menu"
                 className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-body)] hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] cursor-pointer"
               >
-                <X className="h-4 w-4" />
+                <X weight="bold" className="h-4 w-4" />
               </button>
             )}
           </div>
@@ -104,7 +105,8 @@ export function SidebarLayout({
                   }`}
                 >
                   <Icon
-                    className={`h-4 w-4 shrink-0 ${
+                    weight="fill"
+                    className={`h-[18px] w-[18px] shrink-0 ${
                       isActive ? 'text-[var(--accent-teal)]' : 'text-[var(--text-subtle)]'
                     }`}
                     aria-hidden="true"
@@ -128,7 +130,7 @@ export function SidebarLayout({
           className="flex w-full items-center gap-2 rounded-2xl border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] px-3 py-2 text-left text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-teal)] hover:bg-[var(--bg-surface-active)] cursor-pointer"
           title="Change active location"
         >
-          <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
+          <MapPin weight="fill" className="h-4 w-4 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
           <span className="truncate">{location.label}</span>
         </button>
 
@@ -162,7 +164,7 @@ export function SidebarLayout({
             title="Sign out"
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] transition hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] cursor-pointer"
           >
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+            <SignOut weight="fill" className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -185,7 +187,7 @@ export function SidebarLayout({
             aria-label="Open navigation menu"
             className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
           >
-            <Menu className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
+            <List weight="bold" className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
             <span>Menu</span>
           </button>
 
@@ -198,7 +200,7 @@ export function SidebarLayout({
               onClick={onEditLocation}
               className="inline-flex max-w-[120px] items-center gap-1 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] cursor-pointer"
             >
-              <MapPin className="h-3 w-3 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
+              <MapPin weight="fill" className="h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
               <span className="truncate">{location.label}</span>
             </button>
           </div>

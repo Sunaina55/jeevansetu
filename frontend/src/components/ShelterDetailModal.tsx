@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
+  ArrowSquareOut,
   Check,
   Clock,
   Copy,
-  ExternalLink,
-  Home,
+  House,
   MapPin,
-  Navigation,
+  NavigationArrow,
   Phone,
   X,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import type { EnrichedLodge } from '../utils/shelterHelpers';
 
 interface ShelterDetailModalProps {
@@ -80,7 +80,7 @@ export function ShelterDetailModal({ shelter, onClose }: ShelterDetailModalProps
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0B2545]/10 to-[#1F8A7E]/15 text-[var(--accent-teal)] dark:from-[#1F8A7E]/25 dark:to-[#134074]/30">
-                  <Home className="h-5 w-5" aria-hidden="true" />
+                  <House weight="fill" className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -113,7 +113,7 @@ export function ShelterDetailModal({ shelter, onClose }: ShelterDetailModalProps
                 aria-label="Close shelter details"
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] transition hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
               >
-                <X className="h-4 w-4" />
+                <X weight="bold" className="h-4 w-4" />
               </button>
             </div>
 
@@ -136,12 +136,12 @@ export function ShelterDetailModal({ shelter, onClose }: ShelterDetailModalProps
                 >
                   {copiedAddress ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-[var(--accent-teal)]" aria-hidden="true" />
+                      <Check weight="bold" className="h-3.5 w-3.5 text-[var(--accent-teal)]" aria-hidden="true" />
                       <span>Copied!</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Copy weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Copy Address</span>
                     </>
                   )}
@@ -153,7 +153,7 @@ export function ShelterDetailModal({ shelter, onClose }: ShelterDetailModalProps
             <div className="mt-3.5 grid grid-cols-2 gap-3">
               <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-modal)] p-3.5">
                 <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                  <MapPin className="h-3.5 w-3.5 text-[var(--accent-teal)]" aria-hidden="true" />
+                  <MapPin weight="fill" className="h-3.5 w-3.5 text-[var(--accent-teal)]" aria-hidden="true" />
                   Distance
                 </p>
                 <p className="font-display mt-1 text-base font-bold text-[var(--text-primary)]">
@@ -163,7 +163,7 @@ export function ShelterDetailModal({ shelter, onClose }: ShelterDetailModalProps
 
               <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-modal)] p-3.5">
                 <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                  <Clock className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
+                  <Clock weight="fill" className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
                   Est. Travel Time
                 </p>
                 <p className="font-display mt-1 text-base font-bold text-[var(--text-primary)]">
@@ -187,16 +187,16 @@ export function ShelterDetailModal({ shelter, onClose }: ShelterDetailModalProps
                 rel="noopener noreferrer"
                 className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B2545] via-[#134074] to-[#1F8A7E] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-8px_rgba(19,64,116,0.45)] transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E]"
               >
-                <Navigation className="h-4 w-4" aria-hidden="true" />
+                <NavigationArrow weight="fill" className="h-4 w-4" aria-hidden="true" />
                 <span>Navigate on Google Maps</span>
-                <ExternalLink className="h-3.5 w-3.5 opacity-85" aria-hidden="true" />
+                <ArrowSquareOut weight="fill" className="h-3.5 w-3.5 opacity-85" aria-hidden="true" />
               </a>
 
               <a
                 href={`tel:${shelter.phone}`}
                 className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition hover:bg-[var(--bg-surface-muted)]"
               >
-                <Phone className="h-4 w-4 text-[var(--accent-teal)]" aria-hidden="true" />
+                <Phone weight="fill" className="h-4 w-4 text-[var(--accent-teal)]" aria-hidden="true" />
                 <span>Call</span>
               </a>
             </div>

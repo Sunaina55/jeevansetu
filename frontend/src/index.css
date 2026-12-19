@@ -176,6 +176,34 @@
   }
 }
 
+.font-garamond {
+  font-family: 'EB Garamond', Georgia, serif;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+}
+
+.font-garamond-semibold {
+  font-family: 'EB Garamond', Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+}
+
+.font-garamond-num {
+  font-family: 'EB Garamond', Georgia, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 500;
+  line-height: 1.05;
+}
+
+.font-garamond-num-semibold {
+  font-family: 'EB Garamond', Georgia, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 600;
+  line-height: 1.05;
+}
+
 /* Subtle medical grid texture for hero atmosphere */
 .bg-jeevan-atmosphere {
   background-color: var(--bg-page);

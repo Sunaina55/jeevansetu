@@ -1,25 +1,25 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
-  AlertCircle,
   ArrowLeft,
-  Building2,
-  CheckCircle2,
-  Download,
+  ArrowsClockwise,
+  CheckCircle,
+  CircleNotch,
+  DownloadSimple,
   Eye,
-  EyeOff,
+  EyeSlash,
   FileText,
-  KeyRound,
-  Loader2,
+  Hospital as HospitalIcon,
+  Key,
   Lock,
-  LogOut,
   MapPin,
-  RefreshCw,
   ShieldCheck,
+  SignOut,
   UserCheck,
+  WarningCircle,
   X,
   XCircle,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import type {
   AdminSession,
   ApplicationCounts,
@@ -226,7 +226,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-soft)] bg-[var(--bg-input-soft)] px-3.5 py-2.5 text-xs">
         <div className="flex min-w-0 items-center gap-2">
-          <FileText className="h-4 w-4 shrink-0 text-[var(--accent-teal)]" />
+          <FileText weight="fill" className="h-4 w-4 shrink-0 text-[var(--accent-teal)]" />
           <div className="min-w-0">
             <p className="truncate font-semibold text-[var(--text-primary)]">{label}</p>
             <p className="truncate text-[11px] text-[var(--text-subtle)]">{doc.fileName}</p>
@@ -240,7 +240,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
             rel="noreferrer"
             className="inline-flex items-center gap-1 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface)] px-3 py-1 font-semibold text-[var(--accent-teal-strong)] hover:bg-[var(--bg-surface-active)]"
           >
-            <Download className="h-3 w-3" />
+            <DownloadSimple weight="bold" className="h-3.5 w-3.5" />
             <span>View / Download</span>
           </a>
         ) : (
@@ -255,7 +255,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
   if (isCheckingSession) {
     return (
       <div className="bg-jeevan-atmosphere flex min-h-full items-center justify-center py-24">
-        <Loader2 className="h-7 w-7 animate-spin text-[var(--accent-teal)]" />
+        <CircleNotch weight="bold" className="h-7 w-7 animate-spin text-[var(--accent-teal)]" />
       </div>
     );
   }
@@ -270,7 +270,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
               onClick={onBackToStaffLogin}
               className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-surface-tint)] cursor-pointer"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
+              <ArrowLeft weight="bold" className="h-3.5 w-3.5" />
               <span>Back to Staff Login</span>
             </button>
             <ThemeToggleButton />
@@ -284,7 +284,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
             <div className="flex items-center justify-between gap-2">
               <JeevanSetuLogo size="sm" />
               <span className="inline-flex items-center gap-1 rounded-full bg-[#0B2545] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white dark:bg-[#1F8A7E]">
-                <Lock className="h-3 w-3" />
+                <Lock weight="fill" className="h-3 w-3" />
                 Admin
               </span>
             </div>
@@ -302,7 +302,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
                 role="alert"
                 className="mt-4 flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-200"
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <WarningCircle weight="fill" className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{loginError}</span>
               </div>
             )}
@@ -341,7 +341,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                     className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--text-muted)] hover:bg-[var(--bg-surface-active)] cursor-pointer"
                   >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    {showPassword ? <EyeSlash weight="fill" className="h-4 w-4" /> : <Eye weight="fill" className="h-4 w-4" />}
                   </button>
                 </div>
               </div>
@@ -352,9 +352,9 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
                 className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B2545] to-[#1F8A7E] px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:brightness-105 cursor-pointer disabled:opacity-60"
               >
                 {isLoggingIn ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <CircleNotch weight="bold" className="h-4 w-4 animate-spin" />
                 ) : (
-                  <ShieldCheck className="h-4 w-4" />
+                  <ShieldCheck weight="fill" className="h-4 w-4" />
                 )}
                 <span>Sign In to Admin Portal</span>
               </button>
@@ -374,7 +374,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
             onClick={onBackToStaffLogin}
             className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-surface-tint)] cursor-pointer"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
+            <ArrowLeft weight="bold" className="h-3.5 w-3.5" />
             <span>Staff Login</span>
           </button>
 
@@ -386,7 +386,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
               disabled={isLoadingApps}
               className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-surface-soft)] cursor-pointer"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${isLoadingApps ? 'animate-spin' : ''}`} />
+              <ArrowsClockwise weight="bold" className={`h-3.5 w-3.5 ${isLoadingApps ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
             </button>
             <button
@@ -394,7 +394,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
               onClick={() => void handleLogout()}
               className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 dark:border-red-800/70 dark:text-red-300 dark:hover:bg-red-950/50 cursor-pointer"
             >
-              <LogOut className="h-3.5 w-3.5" />
+              <SignOut weight="fill" className="h-3.5 w-3.5" />
               <span>Admin Logout</span>
             </button>
           </div>
@@ -403,7 +403,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
         {/* Hero Header */}
         <section className="rounded-[28px] bg-gradient-to-br from-[#0B2545] via-[#134074] to-[#176B63] p-6 text-white shadow-[0_20px_50px_-18px_rgba(11,37,69,0.45)] sm:p-8">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-xs font-medium text-[#B8F2E6]">
-            <ShieldCheck className="h-3.5 w-3.5" />
+            <ShieldCheck weight="fill" className="h-3.5 w-3.5" />
             {adminSession.admin.name} ({adminSession.admin.email})
           </span>
           <h1 className="font-display mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
@@ -449,7 +449,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
             role="status"
             className="flex items-center gap-2 rounded-2xl border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] px-4 py-3 text-sm font-semibold text-[var(--accent-teal-strong)]"
           >
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <CheckCircle weight="fill" className="h-4 w-4 shrink-0" />
             <span>{actionMessage}</span>
           </div>
         )}
@@ -459,7 +459,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
             role="alert"
             className="flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-200"
           >
-            <AlertCircle className="h-4 w-4 shrink-0" />
+            <WarningCircle weight="fill" className="h-4 w-4 shrink-0" />
             <span>{actionError}</span>
           </div>
         )}
@@ -467,11 +467,11 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
         {/* Applications List */}
         {isLoadingApps ? (
           <div className="flex items-center justify-center rounded-[28px] border border-[var(--border-soft)] bg-[var(--bg-surface)] py-14">
-            <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-teal)]" />
+            <CircleNotch weight="bold" className="h-6 w-6 animate-spin text-[var(--accent-teal)]" />
           </div>
         ) : applications.length === 0 ? (
           <div className="rounded-[28px] border border-[var(--border-soft)] bg-[var(--bg-surface)] p-10 text-center">
-            <Building2 className="mx-auto h-9 w-9 text-[var(--text-placeholder)]" />
+            <HospitalIcon weight="fill" className="mx-auto h-9 w-9 text-[var(--text-placeholder)]" />
             <p className="mt-3 text-sm font-semibold text-[var(--text-primary)]">
               No {activeFilter === 'ALL' ? '' : activeFilter.toLowerCase()} applications found
             </p>
@@ -508,24 +508,24 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
 
                   <div className="mt-3 space-y-1 text-xs text-[var(--text-muted)]">
                     <p className="flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5 text-[var(--text-subtle)]" />
+                      <MapPin weight="fill" className="h-3.5 w-3.5 text-[var(--text-subtle)]" />
                       <span>
                         {app.district}, {app.state} - {app.pinCode}
                       </span>
                     </p>
                     <p className="flex items-center gap-1.5 font-mono">
-                      <KeyRound className="h-3.5 w-3.5 text-[var(--text-subtle)]" />
+                      <Key weight="fill" className="h-3.5 w-3.5 text-[var(--text-subtle)]" />
                       <span>License: {app.registrationNumber}</span>
                     </p>
                     <p className="flex items-center gap-1.5">
-                      <UserCheck className="h-3.5 w-3.5 text-[var(--text-subtle)]" />
+                      <UserCheck weight="fill" className="h-3.5 w-3.5 text-[var(--text-subtle)]" />
                       <span>Admin: {app.initialStaffEmail}</span>
                     </p>
                   </div>
 
                   {app.approvedUniqueHospitalId && (
                     <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-surface-active)] px-3 py-1 font-mono text-xs font-bold text-[var(--accent-teal-strong)]">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <CheckCircle weight="fill" className="h-3.5 w-3.5" />
                       <span>Issued ID: {app.approvedUniqueHospitalId}</span>
                     </div>
                   )}
@@ -606,7 +606,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
                   className="rounded-full p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-surface-soft)] cursor-pointer"
                   aria-label="Close review modal"
                 >
-                  <X className="h-5 w-5" />
+                  <X weight="bold" className="h-5 w-5" />
                 </button>
               </div>
 
@@ -703,7 +703,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
                         onClick={() => setShowRejectBox(true)}
                         className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-[var(--bg-surface)] px-5 py-2.5 text-xs font-semibold text-red-700 hover:bg-red-50 dark:border-red-800/70 dark:text-red-300 dark:hover:bg-red-950/50 cursor-pointer"
                       >
-                        <XCircle className="h-4 w-4" />
+                        <XCircle weight="fill" className="h-4 w-4" />
                         <span>Reject Application</span>
                       </button>
                     ) : (
@@ -713,7 +713,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
                         onClick={() => void handleReject(selectedApp.applicationId)}
                         className="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-red-700 cursor-pointer disabled:opacity-60"
                       >
-                        {isRejecting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        {isRejecting && <CircleNotch weight="bold" className="h-3.5 w-3.5 animate-spin" />}
                         <span>Confirm Rejection</span>
                       </button>
                     )}
@@ -725,9 +725,9 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
                       className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#0B2545] to-[#1F8A7E] px-6 py-2.5 text-xs font-semibold text-white shadow-sm hover:brightness-105 cursor-pointer disabled:opacity-60"
                     >
                       {isApproving ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <CircleNotch weight="bold" className="h-4 w-4 animate-spin" />
                       ) : (
-                        <CheckCircle2 className="h-4 w-4" />
+                        <CheckCircle weight="fill" className="h-4 w-4" />
                       )}
                       <span>Approve &amp; Generate Hospital ID</span>
                     </button>

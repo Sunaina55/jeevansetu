@@ -8,6 +8,7 @@ const {
   bookBed,
   getHospitalDetail,
   joinWaitlist,
+  listAvailableCities,
   listHospitalsAndLodges,
   rejectBed,
   releaseBed,
@@ -95,6 +96,16 @@ router.get('/', async (req, res) => {
       hospitals: [],
       lodges: [],
     });
+  }
+});
+
+router.get('/cities', async (_req, res) => {
+  try {
+    const cities = await listAvailableCities();
+    return res.status(200).json({ cities });
+  } catch (err) {
+    console.warn('[hospitals/cities] Unexpected error:', err.message);
+    return res.status(200).json({ cities: [] });
   }
 });
 

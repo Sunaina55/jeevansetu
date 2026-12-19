@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { AlertCircle, ShieldCheck, X } from 'lucide-react';
+import { ShieldCheck, WarningCircle, X } from '@phosphor-icons/react';
 import { JeevanSetuLogo } from '../components/JeevanSetuLogo';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { ThemeToggleButton } from '../components/ThemeToggleButton';
@@ -108,7 +108,7 @@ export function LandingScreen({
               role="alert"
               className="mb-4 flex items-start gap-2.5 rounded-2xl border border-red-200 bg-[var(--bg-surface)] px-4 py-3 text-left text-xs leading-relaxed text-red-800 shadow-sm dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-200"
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
+              <WarningCircle weight="fill" className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
               <span className="flex-1">{authError}</span>
               <button
                 type="button"
@@ -116,7 +116,7 @@ export function LandingScreen({
                 aria-label="Dismiss error message"
                 className="rounded-full p-0.5 text-red-500 transition hover:bg-red-50 hover:text-red-700 dark:text-red-300 dark:hover:bg-red-900/40 cursor-pointer"
               >
-                <X className="h-3.5 w-3.5" />
+                <X weight="bold" className="h-3.5 w-3.5" />
               </button>
             </div>
           )}
@@ -136,7 +136,7 @@ export function LandingScreen({
           <GoogleSignInButton onClick={onGoogleLogin} isLoading={isAuthLoading} />
 
           <p className="mt-3.5 flex items-center justify-center gap-1.5 text-xs font-medium text-[var(--text-muted)]">
-            <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent-teal)]" aria-hidden="true" />
+            <ShieldCheck weight="fill" className="h-4 w-4 text-[var(--accent-teal)]" aria-hidden="true" />
             <span>Your connection to timely emergency care.</span>
           </p>
         </motion.div>

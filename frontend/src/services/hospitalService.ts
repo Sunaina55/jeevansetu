@@ -13,6 +13,22 @@ export interface HospitalsResponse {
   lodges: Lodge[];
 }
 
+export interface CityOption {
+  value: string;
+  label: string;
+}
+
+export async function fetchAvailableCities(): Promise<CityOption[]> {
+  const res = await fetch(`${API_BASE}/api/hospitals/cities`, {
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    throw new Error('Failed to load available cities.');
+  }
+  const data = (await res.json()) as { cities?: CityOption[] };
+  return Array.isArray(data.cities) ? data.cities : [];
+}
+
 export interface HospitalDetailResponse {
   hospital: Hospital;
   lodges: Lodge[];

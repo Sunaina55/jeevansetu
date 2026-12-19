@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { AlertCircle, LogOut, X } from 'lucide-react';
+import { SignOut, WarningCircle, X } from '@phosphor-icons/react';
 
 interface SignOutConfirmModalProps {
   isOpen: boolean;
@@ -105,12 +105,12 @@ export function SignOutConfirmModal({
               aria-label="Close sign out confirmation"
               className="absolute top-5 right-5 flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F8A7E] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <X className="h-4 w-4" aria-hidden="true" />
+              <X weight="bold" className="h-4 w-4" aria-hidden="true" />
             </button>
 
             <div className="flex flex-col items-start">
               <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-red-200 bg-red-50 text-red-600 dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300">
-                <LogOut className="h-5 w-5" aria-hidden="true" />
+                <SignOut weight="fill" className="h-5 w-5" aria-hidden="true" />
               </div>
 
               <h2
@@ -134,7 +134,8 @@ export function SignOutConfirmModal({
                   role="alert"
                   className="mt-4 flex w-full items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300"
                 >
-                  <AlertCircle
+                  <WarningCircle
+                    weight="fill"
                     className="mt-0.5 h-4 w-4 shrink-0"
                     aria-hidden="true"
                   />

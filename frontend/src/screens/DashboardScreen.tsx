@@ -1,20 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
-  Activity,
   Ambulance,
   ArrowLeft,
-  Building2,
-  ChevronRight,
+  ArrowsClockwise,
+  CaretRight,
   Clock,
-  Home,
-  LogOut,
+  Hospital as HospitalIcon,
+  House,
+  MagnifyingGlass,
   MapPin,
   Phone,
-  RefreshCw,
-  Search,
+  Pulse,
+  SignOut,
   X,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import type { AuthUser, BedTypeKey, Hospital, Lodge, SpecialtyKey, UserLocation } from '../types';
 import { fetchHospitals } from '../services/hospitalService';
 import { getBedBorderClass, getBedCountTextClass } from '../utils/bedStyles';
@@ -150,6 +150,13 @@ export function DashboardScreen({
     .map((p) => p[0]?.toUpperCase())
     .join('');
 
+  const displayFirstName = (user.givenName || user.name || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ');
+
   return (
     <div className="bg-jeevan-atmosphere min-h-dvh">
       {/* Top Navigation */}
@@ -162,7 +169,7 @@ export function DashboardScreen({
                 onClick={onBackToTriage}
                 className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[#1F8A7E]/50 hover:bg-[var(--bg-surface-tint)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
               >
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <ArrowLeft weight="bold" className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Back to Triage</span>
               </button>
             )}
@@ -179,7 +186,7 @@ export function DashboardScreen({
               className="inline-flex max-w-[230px] items-center gap-1.5 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-teal)] hover:bg-[var(--bg-surface-active)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
               title="Update location"
             >
-              <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
+              <MapPin weight="fill" className="h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
               <span className="truncate">{location.label}</span>
             </button>
 
@@ -210,7 +217,7 @@ export function DashboardScreen({
               aria-label="Sign out"
               className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-body)] transition hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
             >
-              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <SignOut weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Sign out</span>
             </button>
           </div>
@@ -228,15 +235,15 @@ export function DashboardScreen({
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
             <div>
               <div className="inline-flex items-center gap-2 rounded-full bg-white/12 px-3 py-1 text-xs font-medium text-[#B8F2E6]">
-                <Activity className="h-3.5 w-3.5" aria-hidden="true" />
+                <Pulse weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
                   {location.mode === 'gps'
                     ? 'Active Session GPS Enabled'
                     : 'Selected City / Area Mode'}
                 </span>
               </div>
-              <h1 className="font-display mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
-                Welcome, {user.givenName || user.name}
+              <h1 className="font-garamond mt-3 text-[2rem] text-white sm:text-[2.5rem] lg:text-[2.75rem]">
+                Welcome, {displayFirstName}
               </h1>
               <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-white/80">
                 Showing hospitals, nursing homes, and emergency bed availability within 20 km of{' '}
@@ -249,13 +256,17 @@ export function DashboardScreen({
                 <p className="text-[11px] font-medium uppercase tracking-wider text-white/70">
                   Hospitals Ready
                 </p>
-                <p className="font-display mt-1 text-2xl font-bold">{filteredHospitals.length}</p>
+                <p className="font-garamond-num mt-1 text-[2rem] text-white sm:text-[2.2rem]">
+                  {filteredHospitals.length}
+                </p>
               </div>
               <div className="rounded-2xl bg-white/10 px-4 py-3 backdrop-blur-xs">
                 <p className="text-[11px] font-medium uppercase tracking-wider text-white/70">
                   Available Beds
                 </p>
-                <p className="font-display mt-1 text-2xl font-bold text-[#7CE7D7]">{totalBeds}</p>
+                <p className="font-garamond-num mt-1 text-[2rem] text-white sm:text-[2.2rem]">
+                  {totalBeds}
+                </p>
               </div>
             </div>
           </div>
@@ -287,7 +298,8 @@ export function DashboardScreen({
 
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="relative min-w-[220px] flex-1 sm:w-64 sm:flex-none">
-              <Search
+              <MagnifyingGlass
+                weight="fill"
                 className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-placeholder)]"
                 aria-hidden="true"
               />
@@ -306,7 +318,7 @@ export function DashboardScreen({
                   aria-label="Clear filter"
                   className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5 text-[var(--text-subtle)] hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X weight="bold" className="h-3.5 w-3.5" />
                 </button>
               )}
             </div>
@@ -317,7 +329,7 @@ export function DashboardScreen({
               disabled={isLoading}
               className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-secondary)] transition hover:bg-[var(--bg-surface-muted)] cursor-pointer disabled:opacity-60"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+              <ArrowsClockwise weight="bold" className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
             </button>
           </div>
@@ -340,7 +352,7 @@ export function DashboardScreen({
             </div>
           ) : filteredHospitals.length === 0 ? (
             <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center">
-              <Building2 className="mx-auto h-8 w-8 text-[var(--text-placeholder)]" />
+              <HospitalIcon weight="fill" className="mx-auto h-9 w-9 text-[var(--text-placeholder)]" />
               <p className="mt-2 font-semibold text-[var(--text-primary)]">
                 No hospitals with available beds matched this filter.
               </p>
@@ -386,7 +398,7 @@ export function DashboardScreen({
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+                            <h2 className="font-garamond-semibold text-[1.35rem] text-[var(--text-primary)] sm:text-[1.45rem]">
                               {hospital.name}
                             </h2>
                             {hospital.verified && (
@@ -403,12 +415,12 @@ export function DashboardScreen({
                           <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
                             {typeof hospital.distanceKm === 'number' && (
                               <span className="inline-flex items-center gap-1 font-semibold text-[var(--accent-teal)]">
-                                <Ambulance className="h-3.5 w-3.5" aria-hidden="true" />
+                                <Ambulance weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
                                 {hospital.distanceKm} km away
                               </span>
                             )}
                             <span className="inline-flex items-center gap-1">
-                              <Clock className="h-3.5 w-3.5 text-[var(--text-placeholder)]" aria-hidden="true" />
+                              <Clock weight="fill" className="h-3.5 w-3.5 text-[var(--text-placeholder)]" aria-hidden="true" />
                               Updated{' '}
                               {new Date(hospital.lastUpdated).toLocaleTimeString([], {
                                 hour: '2-digit',
@@ -424,7 +436,7 @@ export function DashboardScreen({
                           onKeyDown={(e) => e.stopPropagation()}
                           className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#1F8A7E]/12 px-3 py-1.5 text-xs font-semibold text-[var(--accent-teal-strong)] transition hover:bg-[#1F8A7E]/22"
                         >
-                          <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Phone weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Call</span>
                         </a>
                       </div>
@@ -511,7 +523,8 @@ export function DashboardScreen({
                                       0 beds &bull; Waiting: {spec.waiting ?? 1}
                                     </span>
                                   )}
-                                  <ChevronRight
+                                  <CaretRight
+                                    weight="bold"
                                     className="h-3.5 w-3.5 text-[var(--text-placeholder)]"
                                     aria-hidden="true"
                                   />
@@ -545,7 +558,7 @@ export function DashboardScreen({
                             onKeyDown={(e) => e.stopPropagation()}
                             className="interactive-card-inner-row w-full max-w-full min-w-0 flex items-center gap-1.5 overflow-hidden text-left cursor-pointer rounded-full border border-[var(--border-shelter-row)] bg-[var(--bg-shelter-row)] px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)] transition hover:bg-[var(--bg-shelter-row-hover)] hover:text-[var(--accent-teal-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E]"
                           >
-                            <Home className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
+                            <House weight="fill" className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
                             <span className="truncate block min-w-0 flex-1">
                               {fullShelterText}
                             </span>
