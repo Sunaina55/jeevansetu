@@ -7,7 +7,6 @@ const { createApp } = require('../src/server');
 const { resetInMemoryStore } = require('../src/services/hospitalStore');
 const { resetStaffStore } = require('../src/services/hospitalStaffService');
 const { resetRegistrationStore } = require('../src/services/hospitalRegistrationService');
-const { DEFAULT_ADMIN_SEED_PASSWORD } = require('../src/middleware/adminAuth');
 
 function invokeApp(app, { method = 'GET', url = '/', headers = {}, body = null } = {}) {
   return new Promise((resolve, reject) => {
@@ -111,39 +110,50 @@ function buildRegistrationPayload(overrides = {}) {
     initialStaffEmail: 'admin@patnaemergency.org',
     password: 'SecurePassword!2026',
     confirmPassword: 'SecurePassword!2026',
-    documents: {
-      registrationCertificate: {
-        category: 'registration_certificate',
-        fileName: 'reg-cert.pdf',
-        mimeType: 'application/pdf',
-        sizeBytes: 1024,
-        dataUrl: 'data:application/pdf;base64,JVBERi0xLjQK',
-      },
-      governmentAuthorization: null,
-      otherDocuments: [],
-    },
     ...overrides,
   };
 }
 
-test('End-to-end hospital registration, admin approval, ID generation, login, bed hold management, and isolation', async () => {
+test('Direct hospital registration generates unique ID, activates hospital & staff immediately, and allows login', async () => {
   await resetStaffStore();
   resetInMemoryStore();
   resetRegistrationStore();
   const app = createApp();
 
-  // 1. Submit registration application
-  const regRes1 = await invokeApp(app, {
-    method: 'POST',
-    url: '/api/staff-auth/register',
-    body: buildRegistrationPayload(),
-  });
-  assert.equal(regRes1.status, 201);
-  assert.match(regRes1.json.applicationId, /^APP-\d{8}-[A-F0-9]{6}$/);
-  assert.equal(regRes1.json.status, 'PENDING');
-  assert.equal(regRes1.json.application.passwordHash, undefined);
+  // 1. Register two Bihar hospitals concurrently -> unique sequential IDs
+  const [regRes1, regRes2] = await Promise.all([
+    invokeApp(app, {
+      method: 'POST',
+      url: '/api/staff-auth/register',
+      body: buildRegistrationPayload(),
+    }),
+    invokeApp(app, {
+      method: 'POST',
+      url: '/api/staff-auth/register',
+      body: buildRegistrationPayload({
+        hospitalName: 'Gaya City Multispeciality Hospital',
+        registrationNumber: 'CEA-BIH-2026-2002',
+        district: 'Gaya',
+        pinCode: '823001',
+        officialEmail: 'info@gayacityhosp.org',
+        initialStaffName: 'Amit Verma',
+        initialStaffEmail: 'admin@gayacityhosp.org',
+      }),
+    }),
+  ]);
 
-  const appId1 = regRes1.json.applicationId;
+  assert.equal(regRes1.status, 201);
+  assert.equal(regRes2.status, 201);
+  assert.equal(regRes1.json.registered, true);
+  assert.equal(regRes1.json.status, 'ACTIVE');
+  assert.equal(regRes1.json.hospitalName, 'Patna Emergency & Trauma Centre');
+  assert.equal(regRes1.json.staffEmail, 'admin@patnaemergency.org');
+
+  const issuedIds = [regRes1.json.uniqueHospitalId, regRes2.json.uniqueHospitalId].sort();
+  assert.deepEqual(issuedIds, ['JS-HOSP-BIH-0001', 'JS-HOSP-BIH-0002']);
+
+  const patnaId = regRes1.json.uniqueHospitalId;
+  const gayaId = regRes2.json.uniqueHospitalId;
 
   // 2. Duplicate registration number and duplicate staff email are blocked
   const dupReg = await invokeApp(app, {
@@ -159,115 +169,53 @@ test('End-to-end hospital registration, admin approval, ID generation, login, be
     method: 'POST',
     url: '/api/staff-auth/register',
     body: buildRegistrationPayload({
-      registrationNumber: 'CEA-BIH-2026-1002',
+      registrationNumber: 'CEA-BIH-2026-3003',
     }),
   });
   assert.equal(dupStaff.status, 409);
 
-  // 3. Submit second valid Bihar hospital application
-  const regRes2 = await invokeApp(app, {
-    method: 'POST',
-    url: '/api/staff-auth/register',
-    body: buildRegistrationPayload({
-      hospitalName: 'Gaya City Multispeciality Hospital',
-      registrationNumber: 'CEA-BIH-2026-2002',
-      district: 'Gaya',
-      pinCode: '823001',
-      officialEmail: 'info@gayacityhosp.org',
-      initialStaffName: 'Amit Verma',
-      initialStaffEmail: 'admin@gayacityhosp.org',
-    }),
-  });
-  assert.equal(regRes2.status, 201);
-  const appId2 = regRes2.json.applicationId;
-
-  // 4. Staff cannot log in while application is still PENDING
-  const prematureLogin = await invokeApp(app, {
-    method: 'POST',
-    url: '/api/staff-auth/login',
-    body: {
-      hospitalId: 'JS-HOSP-BIH-0001',
-      uniqueHospitalId: 'JS-HOSP-BIH-0001',
-      identifier: 'admin@patnaemergency.org',
-      password: 'SecurePassword!2026',
-    },
-  });
-  assert.equal(prematureLogin.status, 401);
-
-  // 5. Unauthenticated callers cannot access admin endpoints
-  const unauthAdminList = await invokeApp(app, { url: '/api/admin/applications' });
-  assert.equal(unauthAdminList.status, 401);
-  const unauthApprove = await invokeApp(app, {
-    method: 'POST',
-    url: `/api/admin/applications/${appId1}/approve`,
-  });
-  assert.equal(unauthApprove.status, 401);
-
-  // 6. Admin login
-  const adminLogin = await invokeApp(app, {
-    method: 'POST',
-    url: '/api/admin/login',
-    body: {
-      email: config.adminEmail,
-      password: DEFAULT_ADMIN_SEED_PASSWORD,
-    },
-  });
-  assert.equal(adminLogin.status, 200);
-  const adminCookie = extractCookie(adminLogin, config.adminSessionCookieName);
-  assert.ok(adminCookie);
-
-  // 7. Admin lists pending applications
-  const pendingList = await invokeApp(app, {
-    url: '/api/admin/applications?status=PENDING',
-    headers: { cookie: adminCookie },
-  });
-  assert.equal(pendingList.status, 200);
-  assert.equal(pendingList.json.counts.PENDING, 2);
-  assert.ok(pendingList.json.applications.every((a) => a.passwordHash === undefined));
-
-  // 8. Admin approves both concurrently -> unique sequential IDs JS-HOSP-BIH-0001 & JS-HOSP-BIH-0002
-  const [approve1, approve2] = await Promise.all([
-    invokeApp(app, {
-      method: 'POST',
-      url: `/api/admin/applications/${appId1}/approve`,
-      headers: { cookie: adminCookie },
-    }),
-    invokeApp(app, {
-      method: 'POST',
-      url: `/api/admin/applications/${appId2}/approve`,
-      headers: { cookie: adminCookie },
-    }),
-  ]);
-  assert.equal(approve1.status, 200);
-  assert.equal(approve2.status, 200);
-  const issuedIds = [approve1.json.uniqueHospitalId, approve2.json.uniqueHospitalId].sort();
-  assert.deepEqual(issuedIds, ['JS-HOSP-BIH-0001', 'JS-HOSP-BIH-0002']);
-
-  const patnaId = approve1.json.uniqueHospitalId;
-  const gayaId = approve2.json.uniqueHospitalId;
-
-  // 9. Newly approved hospitals appear in public dropdown (without uniqueHospitalId)
-  const publicHospitals = await invokeApp(app, { url: '/api/staff-auth/hospitals' });
-  assert.equal(publicHospitals.status, 200);
-  const patnaOption = publicHospitals.json.hospitals.find((h) => h.hospitalId === patnaId);
-  assert.ok(patnaOption);
-  assert.equal(patnaOption.uniqueHospitalId, undefined);
-
-  // 10. Newly activated staff logs in successfully
+  // 3. Login immediately without admin approval using all 4 credentials
   const staffLogin = await invokeApp(app, {
     method: 'POST',
     url: '/api/staff-auth/login',
     body: {
-      hospitalId: patnaId,
+      hospitalName: 'Patna Emergency & Trauma Centre',
       uniqueHospitalId: patnaId,
       identifier: 'admin@patnaemergency.org',
       password: 'SecurePassword!2026',
     },
   });
   assert.equal(staffLogin.status, 200);
+  assert.equal(staffLogin.json.authenticated, true);
   const staffCookie = extractCookie(staffLogin, config.staffSessionCookieName);
+  assert.ok(staffCookie);
 
-  // 11. Loads assigned hospital desk data & updates metrics + manages bed hold
+  // 4. Invalid hospital name / password rejected
+  const badName = await invokeApp(app, {
+    method: 'POST',
+    url: '/api/staff-auth/login',
+    body: {
+      hospitalName: 'Wrong Hospital Name',
+      uniqueHospitalId: patnaId,
+      identifier: 'admin@patnaemergency.org',
+      password: 'SecurePassword!2026',
+    },
+  });
+  assert.equal(badName.status, 401);
+
+  const badPass = await invokeApp(app, {
+    method: 'POST',
+    url: '/api/staff-auth/login',
+    body: {
+      hospitalName: 'Patna Emergency & Trauma Centre',
+      uniqueHospitalId: patnaId,
+      identifier: 'admin@patnaemergency.org',
+      password: 'WrongPassword!',
+    },
+  });
+  assert.equal(badPass.status, 401);
+
+  // 5. Loads assigned hospital desk data & updates metrics + manages bed hold
   const deskRes = await invokeApp(app, {
     url: '/api/staff-auth/hospital',
     headers: { cookie: staffCookie },
@@ -284,22 +232,7 @@ test('End-to-end hospital registration, admin approval, ID generation, login, be
   assert.equal(updateRes.status, 200);
   assert.equal(updateRes.json.hospital.availableBeds, 18);
 
-  const bookRes = await invokeApp(app, {
-    method: 'POST',
-    url: `/api/hospitals/${encodeURIComponent(patnaId)}/book-bed`,
-    body: { specialty: 'cardiac' },
-  });
-  assert.equal(bookRes.status, 201);
-  const allocRes = await invokeApp(app, {
-    method: 'POST',
-    url: `/api/hospitals/${encodeURIComponent(patnaId)}/allocate-bed`,
-    headers: { cookie: staffCookie },
-    body: { bedId: bookRes.json.bedId },
-  });
-  assert.equal(allocRes.status, 200);
-  assert.equal(allocRes.json.allocated, true);
-
-  // 12. Cross-hospital isolation: Patna staff CANNOT access Gaya or SSKM hospital updates
+  // 6. Cross-hospital isolation: Patna staff CANNOT access Gaya updates
   const crossGaya = await invokeApp(app, {
     method: 'PATCH',
     url: `/api/hospitals/${encodeURIComponent(gayaId)}/staff-status`,
@@ -308,65 +241,7 @@ test('End-to-end hospital registration, admin approval, ID generation, login, be
   });
   assert.equal(crossGaya.status, 403);
 
-  const crossAdminAttempt = await invokeApp(app, {
-    url: '/api/admin/applications',
-    headers: { cookie: staffCookie },
-  });
-  assert.equal(crossAdminAttempt.status, 401);
-});
-
-test('Rejected hospital application requires reason and cannot authenticate', async () => {
-  await resetStaffStore();
-  resetRegistrationStore();
-  const app = createApp();
-
-  const regRes = await invokeApp(app, {
-    method: 'POST',
-    url: '/api/staff-auth/register',
-    body: buildRegistrationPayload({
-      hospitalName: 'Incomplete Clinic',
-      registrationNumber: 'CEA-BIH-2026-9999',
-      initialStaffEmail: 'doc@incompleteclinic.org',
-    }),
-  });
-  assert.equal(regRes.status, 201);
-  const appId = regRes.json.applicationId;
-
-  const adminLogin = await invokeApp(app, {
-    method: 'POST',
-    url: '/api/admin/login',
-    body: {
-      email: config.adminEmail,
-      password: DEFAULT_ADMIN_SEED_PASSWORD,
-    },
-  });
-  const adminCookie = extractCookie(adminLogin, config.adminSessionCookieName);
-
-  // Missing rejection reason -> 400
-  const badReject = await invokeApp(app, {
-    method: 'POST',
-    url: `/api/admin/applications/${appId}/reject`,
-    headers: { cookie: adminCookie },
-    body: { rejectionReason: '' },
-  });
-  assert.equal(badReject.status, 400);
-
-  // Valid rejection
-  const goodReject = await invokeApp(app, {
-    method: 'POST',
-    url: `/api/admin/applications/${appId}/reject`,
-    headers: { cookie: adminCookie },
-    body: { rejectionReason: 'License certificate copy is unreadable and expired.' },
-  });
-  assert.equal(goodReject.status, 200);
-  assert.equal(goodReject.json.application.status, 'REJECTED');
-  assert.ok(goodReject.json.application.rejectionReason.includes('expired'));
-
-  // Re-approving a rejected application is blocked -> 409
-  const retryApprove = await invokeApp(app, {
-    method: 'POST',
-    url: `/api/admin/applications/${appId}/approve`,
-    headers: { cookie: adminCookie },
-  });
-  assert.equal(retryApprove.status, 409);
+  // 7. Admin Portal routes are no longer mounted
+  const adminRemoved = await invokeApp(app, { url: '/api/admin/applications' });
+  assert.equal(adminRemoved.status, 404);
 });

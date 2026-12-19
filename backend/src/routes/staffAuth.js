@@ -9,7 +9,7 @@ const {
 } = require('../services/hospitalStaffService');
 const {
   RegistrationError,
-  submitHospitalApplication,
+  registerHospitalDirectly,
 } = require('../services/hospitalRegistrationService');
 const { HOSPITAL_TYPES } = require('../models/HospitalApplication');
 const { INDIAN_STATES } = require('../utils/stateCodes');
@@ -54,7 +54,7 @@ router.get('/hospitals', async (_req, res) => {
     return res.json({
       hospitals,
       registrationNotice:
-        'New hospitals must submit an onboarding application for verification and Admin approval before staff access is activated.',
+        'Register your hospital directly to receive your Unique Hospital ID and immediately activate your staff login account.',
       adminContact: {
         email: config.staffAdminContactEmail,
         phone: config.staffAdminContactPhone,
@@ -79,20 +79,13 @@ router.get('/register/meta', (_req, res) => {
 });
 
 /**
- * Submits a new Hospital Registration application into HospitalApplications with status=PENDING.
- * Does NOT create an active hospital or activate the staff account until Admin approval.
+ * Directly registers a hospital, generates a unique Hospital ID atomically,
+ * saves the hospital and active initial staff account in DynamoDB, and returns the ID.
  */
 router.post('/register', async (req, res) => {
   try {
-    const application = await submitHospitalApplication(req.body || {});
-    return res.status(201).json({
-      submitted: true,
-      applicationId: application.applicationId,
-      status: application.status,
-      application,
-      message:
-        'Your hospital registration application has been submitted and is pending review by JeevanSetu Administration.',
-    });
+    const result = await registerHospitalDirectly(req.body || {});
+    return res.status(201).json(result);
   } catch (err) {
     if (err instanceof RegistrationError) {
       return res.status(err.status).json({
@@ -103,7 +96,7 @@ router.post('/register', async (req, res) => {
     console.error('[staff-auth/register] Registration error:', err.message);
     return res.status(500).json({
       error: 'registration_failed',
-      message: 'Unable to submit hospital registration right now. Please try again.',
+      message: 'Unable to complete hospital registration right now. Please try again.',
     });
   }
 });

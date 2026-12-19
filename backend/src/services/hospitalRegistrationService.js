@@ -634,8 +634,262 @@ async function rejectHospitalApplication(applicationId, rejectionReason, adminUs
   return getHospitalApplicationById(applicationId);
 }
 
+/**
+ * Directly registers a hospital and activates its initial staff account immediately
+ * without requiring manual admin approval.
+ * Uses an atomic DynamoDB counter (HospitalIdCounters) for unique Hospital IDs
+ * and TransactWriteCommand to persist Hospitals + HospitalStaff consistently.
+ */
+async function registerHospitalDirectly(payload = {}) {
+  const hospitalName = String(payload.hospitalName || '').trim();
+  const hospitalType = String(payload.hospitalType || '').trim();
+  const registrationNumber = String(payload.registrationNumber || '').trim().toUpperCase();
+  const address = String(payload.address || '').trim();
+  const district = String(payload.district || '').trim();
+  const state = String(payload.state || '').trim();
+  const pinCode = String(payload.pinCode || '').trim();
+  const contactPerson = String(payload.contactPerson || '').trim();
+  const designation = String(payload.designation || '').trim();
+  const officialEmail = String(payload.officialEmail || '').trim().toLowerCase();
+  const contactNumber = String(payload.contactNumber || '').trim();
+  const initialStaffName = String(payload.initialStaffName || payload.contactPerson || '').trim();
+  const initialStaffEmail = String(payload.initialStaffEmail || '').trim().toLowerCase();
+  const password = typeof payload.password === 'string' ? payload.password : '';
+  const confirmPassword = typeof payload.confirmPassword === 'string' ? payload.confirmPassword : '';
+
+  if (hospitalName.length < 3) {
+    throw new RegistrationError(400, 'invalid_hospital_name', 'Official hospital name is required (min 3 characters).');
+  }
+  if (!hospitalType) {
+    throw new RegistrationError(400, 'invalid_hospital_type', 'Hospital type is required.');
+  }
+  if (registrationNumber.length < 4) {
+    throw new RegistrationError(
+      400,
+      'invalid_registration_number',
+      'Valid hospital registration/license number is required.'
+    );
+  }
+  if (address.length < 5) {
+    throw new RegistrationError(400, 'invalid_address', 'Complete hospital address is required.');
+  }
+  if (!district) {
+    throw new RegistrationError(400, 'invalid_district', 'District is required.');
+  }
+  if (!state) {
+    throw new RegistrationError(400, 'invalid_state', 'State is required.');
+  }
+  if (!isValidPinCode(pinCode)) {
+    throw new RegistrationError(400, 'invalid_pin_code', 'PIN code must be a valid 6-digit number.');
+  }
+  if (contactPerson.length < 2) {
+    throw new RegistrationError(400, 'invalid_contact_person', 'Contact person name is required.');
+  }
+  if (!isValidEmail(officialEmail)) {
+    throw new RegistrationError(400, 'invalid_official_email', 'A valid official hospital email address is required.');
+  }
+  if (!isValidPhone(contactNumber)) {
+    throw new RegistrationError(400, 'invalid_contact_number', 'A valid contact number is required.');
+  }
+  if (!isValidEmail(initialStaffEmail)) {
+    throw new RegistrationError(400, 'invalid_staff_email', 'A valid staff login email address is required.');
+  }
+  if (password.length < 8) {
+    throw new RegistrationError(400, 'weak_password', 'Password must be at least 8 characters long.');
+  }
+  if (confirmPassword !== '' && password !== confirmPassword) {
+    throw new RegistrationError(400, 'password_mismatch', 'Password and Confirm Password do not match.');
+  }
+
+  let coordinates = null;
+  if (payload.coordinates && (payload.coordinates.lat !== '' || payload.coordinates.lng !== '')) {
+    const lat = Number(payload.coordinates.lat);
+    const lng = Number(payload.coordinates.lng);
+    if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
+      throw new RegistrationError(
+        400,
+        'invalid_coordinates',
+        'GPS coordinates must be valid latitude (-90 to 90) and longitude (-180 to 180).'
+      );
+    }
+    coordinates = { lat, lng };
+  }
+
+  // Prevent duplicate hospital registration numbers and duplicate staff emails
+  const existingApps = await listApplicationsRaw();
+  const duplicateReg = existingApps.find(
+    (app) => app.status !== 'REJECTED' && app.registrationNumber === registrationNumber
+  );
+  if (duplicateReg) {
+    throw new RegistrationError(
+      409,
+      'duplicate_registration_number',
+      `A hospital is already registered with license number ${registrationNumber}.`
+    );
+  }
+
+  const existingStaff = await findStaffByIdentifier(initialStaffEmail);
+  if (existingStaff) {
+    throw new RegistrationError(
+      409,
+      'duplicate_staff_email',
+      'This staff email address is already registered with an existing hospital.'
+    );
+  }
+
+  const passwordHash = await hashPassword(password);
+  const { uniqueHospitalId } = await nextUniqueHospitalId(state);
+  const hospitalId = uniqueHospitalId;
+  const staffId = generateStaffId(uniqueHospitalId);
+  const applicationId = generateApplicationId();
+  const nowIso = new Date().toISOString();
+  const fullAddress = `${address}, ${district}, ${state} - ${pinCode}`;
+  const lat = coordinates?.lat ?? 25.5941;
+  const lng = coordinates?.lng ?? 85.1376;
+
+  const hospitalDynamoItem = normalizeHospital({
+    hospitalId,
+    uniqueHospitalId,
+    name: hospitalName,
+    hospitalName,
+    hospitalType,
+    registrationNumber,
+    address: fullAddress,
+    district,
+    state,
+    pinCode,
+    location: { lat, lng, city: district },
+    lat,
+    lng,
+    phone: contactNumber,
+    receptionPhone: contactNumber,
+    officialEmail,
+    contactPerson,
+    designation,
+    status: 'ACTIVE',
+    verified: true,
+    applicationId,
+    createdAt: nowIso,
+    lastUpdated: nowIso,
+    lockedBeds: [],
+    allocatedBeds: [],
+    specialties: {
+      cardiac: { bedsAvailable: 2, doctorsOnDuty: 2, waiting: 0 },
+      neuro: { bedsAvailable: 2, doctorsOnDuty: 1, waiting: 0 },
+      trauma: { bedsAvailable: 4, doctorsOnDuty: 2, waiting: 0 },
+      respiratory: { bedsAvailable: 2, doctorsOnDuty: 1, waiting: 0 },
+    },
+  });
+
+  const staffRecord = createHospitalStaffRecord({
+    staffId,
+    hospitalId,
+    name: initialStaffName || contactPerson,
+    email: initialStaffEmail,
+    passwordHash,
+    role: 'ADMIN',
+    status: 'ACTIVE',
+    createdAt: nowIso,
+  });
+
+  const registeredHospitalRecord = createHospitalRecord({
+    hospitalId,
+    hospitalName,
+    uniqueHospitalId,
+    address: fullAddress,
+    location: { lat, lng, city: district },
+    phone: contactNumber,
+    status: 'ACTIVE',
+    createdAt: nowIso,
+  });
+
+  const appRecord = createHospitalApplicationRecord({
+    applicationId,
+    hospitalName,
+    hospitalType,
+    registrationNumber,
+    address,
+    district,
+    state,
+    pinCode,
+    coordinates,
+    contactPerson,
+    designation: designation || 'Authorized Representative',
+    officialEmail,
+    contactNumber,
+    documents: {
+      registrationCertificate: null,
+      governmentAuthorization: null,
+      otherDocuments: [],
+    },
+    initialStaffEmail,
+    initialStaffName: initialStaffName || contactPerson,
+    passwordHash,
+    status: 'APPROVED',
+    createdAt: nowIso,
+    updatedAt: nowIso,
+    reviewedAt: nowIso,
+    reviewedBy: 'AUTO_REGISTRATION',
+    approvedHospitalId: hospitalId,
+    approvedUniqueHospitalId: uniqueHospitalId,
+  });
+
+  const client = getDynamoDocClient();
+  if (client) {
+    try {
+      await client.send(
+        new TransactWriteCommand({
+          TransactItems: [
+            {
+              Put: {
+                TableName: config.aws.hospitalsTable,
+                Item: hospitalDynamoItem,
+                ConditionExpression: 'attribute_not_exists(hospitalId)',
+              },
+            },
+            {
+              Put: {
+                TableName: config.aws.hospitalStaffTable,
+                Item: staffRecord,
+                ConditionExpression: 'attribute_not_exists(staffId)',
+              },
+            },
+          ],
+        })
+      );
+    } catch (err) {
+      if (err?.name === 'TransactionCanceledException') {
+        throw new RegistrationError(
+          409,
+          'transaction_conflict',
+          'Registration could not be completed due to a conflicting record. Please try again.'
+        );
+      }
+      throw err;
+    }
+  } else {
+    await registerApprovedHospitalAndStaff({
+      hospital: registeredHospitalRecord,
+      staff: staffRecord,
+    });
+    registerApprovedHospitalInMemory(hospitalDynamoItem);
+    memoryApplications.set(applicationId, appRecord);
+  }
+
+  return {
+    registered: true,
+    hospitalId,
+    uniqueHospitalId,
+    hospitalName,
+    staffEmail: initialStaffEmail,
+    status: 'ACTIVE',
+    message: 'Your hospital has been successfully registered with JeevanSetu!',
+  };
+}
+
 module.exports = {
   RegistrationError,
+  registerHospitalDirectly,
   submitHospitalApplication,
   listHospitalApplications,
   getHospitalApplicationById,

@@ -1,4 +1,4 @@
-import type { HospitalApplication, HospitalRegistrationPayload } from '../types';
+import type { HospitalRegistrationPayload } from '../types';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 
@@ -10,10 +10,12 @@ export interface RegistrationMeta {
 }
 
 export interface RegistrationSubmitResponse {
-  submitted: boolean;
-  applicationId: string;
-  status: 'PENDING';
-  application: HospitalApplication;
+  registered: boolean;
+  hospitalId: string;
+  uniqueHospitalId: string;
+  hospitalName: string;
+  staffEmail: string;
+  status: 'ACTIVE';
   message: string;
 }
 

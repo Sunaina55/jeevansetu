@@ -137,8 +137,9 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedRef, setSubmittedRef] = useState<{
-    applicationId: string;
+    uniqueHospitalId: string;
     hospitalName: string;
+    staffEmail: string;
     message: string;
   } | null>(null);
   const [copiedRef, setCopiedRef] = useState(false);
@@ -369,8 +370,9 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
       setPassword('');
       setConfirmPassword('');
       setSubmittedRef({
-        applicationId: res.applicationId,
-        hospitalName: hospitalName.trim(),
+        uniqueHospitalId: res.uniqueHospitalId,
+        hospitalName: res.hospitalName || hospitalName.trim(),
+        staffEmail: res.staffEmail || initialStaffEmail.trim(),
         message: res.message,
       });
     } catch (submitErr) {
@@ -387,7 +389,7 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
   const handleCopyRef = async () => {
     if (!submittedRef) return;
     try {
-      await navigator.clipboard.writeText(submittedRef.applicationId);
+      await navigator.clipboard.writeText(submittedRef.uniqueHospitalId);
       setCopiedRef(true);
       setTimeout(() => setCopiedRef(false), 2000);
     } catch {
@@ -408,47 +410,61 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
               <CheckCircle2 className="h-8 w-8" />
             </div>
 
-            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">
-              Status: PENDING REVIEW
+            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
+              Registration Successful
             </span>
 
             <h1 className="font-display mt-3 text-2xl font-bold text-[#0B2545]">
-              Application Submitted Successfully
+              Your hospital has been successfully registered with JeevanSetu!
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-[#486581]">
-              {submittedRef.message} Your initial staff account will be activated once a
-              JeevanSetu Administrator verifies your documents and issues your Unique Hospital ID.
+              Save your Unique Hospital ID below. Use it along with your registered hospital name,
+              staff email, and password to sign in to the Hospital Staff Portal.
             </p>
 
-            <div className="mt-6 rounded-2xl border border-[#1F8A7E]/30 bg-[#F4FAF9] p-5">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#0F766E]">
-                Application Reference Number
-              </p>
-              <div className="mt-2 flex items-center justify-center gap-2.5">
-                <span className="font-mono text-xl font-extrabold tracking-wide text-[#0B2545] sm:text-2xl">
-                  {submittedRef.applicationId}
-                </span>
+            <div className="mt-6 rounded-2xl border border-[#1F8A7E]/30 bg-[#F4FAF9] p-5 text-left">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F8A7E]/20 pb-3">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#0F766E]">
+                    Unique Hospital ID
+                  </p>
+                  <span className="font-mono text-xl font-extrabold tracking-wide text-[#0B2545] sm:text-2xl">
+                    {submittedRef.uniqueHospitalId}
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={() => void handleCopyRef()}
-                  className="inline-flex items-center gap-1 rounded-full border border-[#1F8A7E]/30 bg-white px-3 py-1 text-xs font-semibold text-[#0F766E] hover:bg-[#E7F5F2] cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-full border border-[#1F8A7E]/30 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F766E] hover:bg-[#E7F5F2] cursor-pointer"
                 >
                   <Copy className="h-3.5 w-3.5" />
-                  <span>{copiedRef ? 'Copied' : 'Copy'}</span>
+                  <span>{copiedRef ? 'Copied' : 'Copy ID'}</span>
                 </button>
               </div>
-              <p className="mt-2 text-xs text-[#486581]">
-                Facility: <strong className="text-[#0B2545]">{submittedRef.hospitalName}</strong>
-              </p>
+
+              <dl className="mt-3 space-y-2 text-xs text-[#334E68] sm:text-sm">
+                <div className="flex flex-wrap justify-between gap-2">
+                  <dt className="font-semibold text-[#627D98]">Hospital Name</dt>
+                  <dd className="font-bold text-[#0B2545]">{submittedRef.hospitalName}</dd>
+                </div>
+                <div className="flex flex-wrap justify-between gap-2">
+                  <dt className="font-semibold text-[#627D98]">Staff Email</dt>
+                  <dd className="font-semibold text-[#0B2545]">{submittedRef.staffEmail}</dd>
+                </div>
+                <div className="flex flex-wrap justify-between gap-2">
+                  <dt className="font-semibold text-[#627D98]">Status</dt>
+                  <dd className="font-bold text-emerald-700">Registration Successful (ACTIVE)</dd>
+                </div>
+              </dl>
             </div>
 
             <button
               type="button"
               onClick={onBackToLogin}
-              className="mt-7 inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B2545] to-[#1F8A7E] px-7 py-2.5 text-sm font-semibold text-white shadow-sm hover:brightness-105 cursor-pointer"
+              className="mt-7 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B2545] to-[#1F8A7E] px-8 py-3 text-sm font-semibold text-white shadow-sm hover:brightness-105 cursor-pointer"
             >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Return to Hospital Staff Login</span>
+              <span>Proceed to Hospital Staff Login</span>
+              <ArrowRight className="h-4 w-4" />
             </button>
           </motion.div>
         </main>
