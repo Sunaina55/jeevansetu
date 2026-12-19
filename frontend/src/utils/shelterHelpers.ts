@@ -65,10 +65,10 @@ export function enrichSingleLodge(
   const mapsUrl = hasLodgeCoords
     ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
         `${lodge.lat},${lodge.lng}`
-      )}`
+      )}&travelmode=driving&dir_action=navigate`
     : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
         `${lodge.name}, ${resolvedAddress}`
-      )}`;
+      )}&travelmode=driving&dir_action=navigate`;
 
   return {
     ...lodge,

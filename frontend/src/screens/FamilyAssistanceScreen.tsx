@@ -269,9 +269,9 @@ export function FamilyAssistanceScreen({
                         setSelectedShelter(shelter);
                       }
                     }}
-                    className="flex flex-col justify-between rounded-3xl border border-[#DCE7F2] bg-white p-5 shadow-[0_8px_28px_-12px_rgba(11,37,69,0.12)] transition-all hover:border-[#1F8A7E] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
+                    className="flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-[#DCE7F2] bg-white p-5 shadow-[0_8px_28px_-12px_rgba(11,37,69,0.12)] transition-all hover:border-[#1F8A7E] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="inline-flex items-center rounded-full bg-[#134074]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#134074]">
                           {shelter.type}
@@ -287,7 +287,10 @@ export function FamilyAssistanceScreen({
                         </span>
                       </div>
 
-                      <h2 className="font-display mt-3 text-lg font-bold text-[#0B2545]">
+                      <h2
+                        title={shelter.name}
+                        className="font-display mt-3 truncate text-lg font-bold text-[#0B2545]"
+                      >
                         {shelter.name}
                       </h2>
 
@@ -295,15 +298,18 @@ export function FamilyAssistanceScreen({
                         {shelter.resolvedAddress}
                       </p>
 
-                      <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-[#486581]">
-                        <span className="inline-flex items-center gap-1 font-semibold text-[#1F8A7E]">
-                          <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                      <div className="mt-2 flex min-w-0 flex-wrap items-center gap-3 text-xs text-[#486581]">
+                        <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#1F8A7E]">
+                          <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           {shelter.distanceLabel} away
                         </span>
                         {shelter.hospitalName && (
-                          <span className="inline-flex items-center gap-1">
-                            <Building2 className="h-3.5 w-3.5 text-[#829AB1]" aria-hidden="true" />
-                            Near {shelter.hospitalName}
+                          <span
+                            title={`Near ${shelter.hospitalName}`}
+                            className="inline-flex min-w-0 max-w-full items-center gap-1"
+                          >
+                            <Building2 className="h-3.5 w-3.5 shrink-0 text-[#829AB1]" aria-hidden="true" />
+                            <span className="truncate">Near {shelter.hospitalName}</span>
                           </span>
                         )}
                       </div>

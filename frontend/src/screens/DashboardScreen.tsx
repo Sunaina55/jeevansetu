@@ -373,15 +373,15 @@ export function DashboardScreen({
                         handleCardOpen();
                       }
                     }}
-                    className={`flex flex-col justify-between rounded-3xl border border-[#DCE7F2] bg-white p-5 shadow-[0_8px_28px_-12px_rgba(11,37,69,0.12)] transition hover:border-[#1F8A7E]/45 hover:shadow-[0_14px_34px_-12px_rgba(11,37,69,0.18)] ${
+                    className={`flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-[#DCE7F2] bg-white p-5 shadow-[0_8px_28px_-12px_rgba(11,37,69,0.12)] transition hover:border-[#1F8A7E]/45 hover:shadow-[0_14px_34px_-12px_rgba(11,37,69,0.18)] ${
                       onSelectHospital
                         ? 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E]'
                         : ''
                     }`}
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-start justify-between gap-3">
-                        <div>
+                        <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <h2 className="font-display text-lg font-bold text-[#0B2545]">
                               {hospital.name}
@@ -520,35 +520,41 @@ export function DashboardScreen({
                       </div>
                     </div>
 
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#EDF3F8] pt-3">
-                      {nearbyLodges.length > 0 ? (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedHospitalShelter(
-                              enrichSingleLodge(nearbyLodges[0], hospital, location)
-                            );
-                          }}
-                          onKeyDown={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F8FB] px-2.5 py-1 text-left text-[11px] font-semibold uppercase tracking-wide text-[#486581] transition hover:bg-[#E7F5F2] hover:text-[#0F766E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
-                        >
-                          <Home className="h-3.5 w-3.5 shrink-0 text-[#134074]" aria-hidden="true" />
-                          <span className="truncate">
-                            Nearby Family Shelter ({nearbyLodges[0].name} &bull;{' '}
-                            {nearbyLodges[0].pricePerNight === 0
-                              ? 'Free'
-                              : `₹${nearbyLodges[0].pricePerNight}/night`}
-                            )
-                          </span>
-                        </button>
-                      ) : (
-                        <span />
-                      )}
+                    <div className="mt-4 flex min-w-0 flex-col gap-2 border-t border-[#EDF3F8] pt-3">
+                      {nearbyLodges.length > 0 && (() => {
+                        const primaryLodge = nearbyLodges[0];
+                        const fullShelterText = `Nearby Family Shelter (${primaryLodge.name} • ${
+                          primaryLodge.pricePerNight === 0
+                            ? 'Free'
+                            : `₹${primaryLodge.pricePerNight}/night`
+                        })`;
+
+                        return (
+                          <button
+                            type="button"
+                            title={fullShelterText}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedHospitalShelter(
+                                enrichSingleLodge(primaryLodge, hospital, location)
+                              );
+                            }}
+                            onKeyDown={(e) => e.stopPropagation()}
+                            className="w-full max-w-full min-w-0 flex items-center gap-1.5 overflow-hidden text-left cursor-pointer rounded-full bg-[#F4F8FB] px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#486581] transition hover:bg-[#E7F5F2] hover:text-[#0F766E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E]"
+                          >
+                            <Home className="h-3.5 w-3.5 shrink-0 text-[#134074]" aria-hidden="true" />
+                            <span className="truncate block min-w-0 flex-1">
+                              {fullShelterText}
+                            </span>
+                          </button>
+                        );
+                      })()}
                       {onSelectHospital && (
-                        <span className="text-xs font-semibold text-[#1F8A7E]">
-                          View details &amp; book &rarr;
-                        </span>
+                        <div className="flex justify-end">
+                          <span className="text-xs font-semibold text-[#1F8A7E]">
+                            View details &amp; book &rarr;
+                          </span>
+                        </div>
                       )}
                     </div>
                   </article>

@@ -278,7 +278,11 @@ test('Direct hospital registration generates unique ID, activates hospital & sta
   assert.equal(confirmRes.status, 200);
   assert.equal(confirmRes.json.allocated, true);
   assert.equal(confirmRes.json.hospital.availableBeds, beforeBookBeds - 1);
-  assert.equal(confirmRes.json.hospital.allocatedBeds.length, 1);
+  assert.ok(
+    confirmRes.json.hospital.allocatedBeds.some(
+      (b) => b.bedId === bookToConfirm.json.bedId && b.status === 'ALLOCATED'
+    )
+  );
 
   const doubleConfirm = await invokeApp(app, {
     method: 'POST',

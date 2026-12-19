@@ -74,17 +74,17 @@ export function WinterSheltersPreview({
                   key={shelter.lodgeId}
                   type="button"
                   onClick={() => setSelectedShelter(shelter)}
-                  className="flex flex-col justify-between rounded-2xl border border-[#DCE7F2] bg-white p-3.5 text-left shadow-2xs transition-all hover:border-[#1F8A7E] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
+                  className="flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[#DCE7F2] bg-white p-3.5 text-left shadow-2xs transition-all hover:border-[#1F8A7E] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
                 >
-                  <div className="w-full">
+                  <div className="w-full min-w-0">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#627D98]">
-                        <MapPin className="h-3 w-3 text-[#1F8A7E]" aria-hidden="true" />
+                      <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-[#627D98]">
+                        <MapPin className="h-3 w-3 shrink-0 text-[#1F8A7E]" aria-hidden="true" />
                         {shelter.distanceLabel}
                       </span>
 
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                           isFree
                             ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
                             : 'bg-[#134074]/10 text-[#134074]'
@@ -94,11 +94,17 @@ export function WinterSheltersPreview({
                       </span>
                     </div>
 
-                    <p className="mt-2 line-clamp-1 text-sm font-bold text-[#0B2545]">
+                    <p
+                      title={shelter.name}
+                      className="mt-2 truncate text-sm font-bold text-[#0B2545]"
+                    >
                       {shelter.name}
                     </p>
 
-                    <p className="mt-0.5 line-clamp-1 text-[11px] text-[#627D98]">
+                    <p
+                      title={shelter.hospitalName ? `Near ${shelter.hospitalName}` : shelter.resolvedAddress}
+                      className="mt-0.5 truncate text-[11px] text-[#627D98]"
+                    >
                       {shelter.hospitalName ? `Near ${shelter.hospitalName}` : shelter.resolvedAddress}
                     </p>
                   </div>

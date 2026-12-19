@@ -340,13 +340,14 @@ export function AmbulanceAssistanceScreen({
                 {nearestEmergencyHospitals.map((hospital) => (
                   <div
                     key={hospital.hospitalId}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-[#DCE7F2] bg-white p-3.5"
+                    className="flex min-w-0 items-center justify-between gap-3 overflow-hidden rounded-2xl border border-[#DCE7F2] bg-white p-3.5"
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <button
                         type="button"
                         onClick={() => onOpenHospital(hospital)}
-                        className="truncate text-left text-sm font-bold text-[#0B2545] hover:text-[#1F8A7E] cursor-pointer"
+                        title={hospital.name}
+                        className="block w-full truncate text-left text-sm font-bold text-[#0B2545] hover:text-[#1F8A7E] cursor-pointer"
                       >
                         {hospital.name}
                       </button>

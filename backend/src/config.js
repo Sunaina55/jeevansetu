@@ -68,10 +68,11 @@ const config = {
     region: awsRegion || 'ap-south-1',
     accessKeyId: awsAccessKeyId,
     secretAccessKey: awsSecretAccessKey,
-    hospitalsTable: (process.env.DYNAMODB_HOSPITALS_TABLE || 'Hospitals').trim(),
+    hospitalsTable: 'JeevanSetu_Hospitals',
+    bedsTable: 'JeevanSetu_Beds',
     lodgesTable: (process.env.DYNAMODB_LODGES_TABLE || 'NearbyLodges').trim(),
     bedHoldsTable: (process.env.DYNAMODB_BED_HOLDS_TABLE || 'BedHolds').trim(),
-    usersTable: (process.env.DYNAMODB_USERS_TABLE || 'Users').trim(),
+    usersTable: 'JeevanSetu_Users',
     registeredHospitalsTable: (
       process.env.DYNAMODB_REGISTERED_HOSPITALS_TABLE || 'RegisteredHospitals'
     ).trim(),

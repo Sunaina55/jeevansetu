@@ -105,10 +105,12 @@ function buildLodgeMapsUrl(lodge: Lodge, fallbackAddress?: string): string {
   if (hasCoords) {
     return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
       `${lodge.lat},${lodge.lng}`
-    )}`;
+    )}&travelmode=driving&dir_action=navigate`;
   }
   const dest = fallbackAddress ? `${lodge.name}, ${fallbackAddress}` : lodge.name;
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+    dest
+  )}&travelmode=driving&dir_action=navigate`;
 }
 
 function formatHospitalShelterTravelTime(distanceMeters: number): string {
@@ -385,7 +387,7 @@ export function HospitalDetailScreen({
     if (!hospital) return;
     const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
       `${hospital.lat},${hospital.lng}`
-    )}`;
+    )}&travelmode=driving&dir_action=navigate`;
     window.open(url, '_blank', 'noopener,noreferrer');
     setIsMapsModalOpen(false);
   };
@@ -946,13 +948,13 @@ export function HospitalDetailScreen({
                               handleToggleLodgeSelection(lodge);
                             }
                           }}
-                          className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 text-left cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] ${
+                          className={`flex min-w-0 flex-col justify-between gap-3 overflow-hidden rounded-2xl border p-4 text-left cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] ${
                             isSelected
                               ? 'ring-2 ring-[#002545] border-[#002545] bg-[#F4FAFA] shadow-sm'
                               : 'border-[#DCE7F2] bg-[#F8FBFE] hover:border-[#1F8A7E]/60 hover:bg-white'
                           }`}
                         >
-                          <div>
+                          <div className="min-w-0">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <span

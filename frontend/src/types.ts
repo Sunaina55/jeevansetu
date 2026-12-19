@@ -13,25 +13,59 @@ export interface BedTypeStatus {
   waiting: number;
 }
 
+export interface BedRecord {
+  NINId: string;
+  bed_id: string;
+  city: string;
+  bedType: BedTypeKey;
+  available: boolean;
+  locked: boolean;
+  allocated: boolean;
+  waiting: number;
+  dischargeTimeMins: number | null;
+  patientId: string | null;
+  userId: string | null;
+  expiresAt: string | null;
+}
+
+export interface WaitlistQueueEntry {
+  token: string;
+  patientId: string;
+  targetKey: string;
+  bedType?: BedTypeKey | null;
+  specialty?: SpecialtyKey | null;
+  userId?: string | null;
+  joinedAt: string;
+}
+
 export interface LockedBed {
   bedId: string;
+  bed_id?: string;
   specialty?: SpecialtyKey | null;
   bedType?: BedTypeKey | null;
   lockedAt: string;
   expiresAt: string;
+  patientId?: string | null;
+  userId?: string | null;
   status: 'LOCKED';
 }
 
 export interface AllocatedBed {
   bedId: string;
+  bed_id?: string;
   specialty?: SpecialtyKey | null;
   bedType?: BedTypeKey | null;
   lockedAt?: string;
   allocatedAt: string;
+  dischargeTimeMins?: number | null;
+  patientId?: string | null;
+  userId?: string | null;
   status: 'ALLOCATED';
 }
 
 export interface Hospital {
+  NINId?: string;
+  city?: string;
   hospitalId: string;
   name: string;
   address?: string;
@@ -40,6 +74,13 @@ export interface Hospital {
   lng: number;
   phone: string;
   receptionPhone?: string;
+  totalBeds?: number;
+  totalDoctors?: number;
+  available?: number;
+  allocated?: number;
+  locked?: number;
+  waiting?: number;
+  waitlistQueue?: WaitlistQueueEntry[];
   availableBeds?: number;
   waitingBeds?: number;
   nextDischargeMins?: number;
@@ -100,12 +141,14 @@ export interface Lodge {
 }
 
 export interface AuthUser {
+  userId?: string;
   id: string;
   email: string;
   name: string;
   givenName: string;
   familyName?: string;
   picture: string;
+  patientId?: string | null;
 }
 
 export interface AuthConfig {

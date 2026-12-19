@@ -7,7 +7,11 @@ const {
   UpdateCommand,
 } = require('@aws-sdk/lib-dynamodb');
 const config = require('../config');
-const { getDynamoDocClient } = require('../utils/db');
+const {
+  getDynamoDocClient,
+  isDynamoConnectivityError,
+  markDynamoUnavailable,
+} = require('../utils/db');
 const { hashPassword } = require('../utils/password');
 const { formatUniqueHospitalId, getStateCode } = require('../utils/stateCodes');
 const {
@@ -70,10 +74,18 @@ function isValidPhone(phone) {
 async function listApplicationsRaw() {
   const client = getDynamoDocClient();
   if (client) {
-    const res = await client.send(
-      new ScanCommand({ TableName: config.aws.hospitalApplicationsTable })
-    );
-    return (res.Items || []).map((item) => createHospitalApplicationRecord(item));
+    try {
+      const res = await client.send(
+        new ScanCommand({ TableName: config.aws.hospitalApplicationsTable })
+      );
+      return (res.Items || []).map((item) => createHospitalApplicationRecord(item));
+    } catch (err) {
+      if (isDynamoConnectivityError(err)) {
+        markDynamoUnavailable(err);
+      } else {
+        throw err;
+      }
+    }
   }
 
   return Array.from(memoryApplications.values());
@@ -83,13 +95,21 @@ async function getApplicationRaw(applicationId) {
   if (!applicationId) return null;
   const client = getDynamoDocClient();
   if (client) {
-    const res = await client.send(
-      new GetCommand({
-        TableName: config.aws.hospitalApplicationsTable,
-        Key: { applicationId },
-      })
-    );
-    return res.Item ? createHospitalApplicationRecord(res.Item) : null;
+    try {
+      const res = await client.send(
+        new GetCommand({
+          TableName: config.aws.hospitalApplicationsTable,
+          Key: { applicationId },
+        })
+      );
+      return res.Item ? createHospitalApplicationRecord(res.Item) : null;
+    } catch (err) {
+      if (isDynamoConnectivityError(err)) {
+        markDynamoUnavailable(err);
+      } else {
+        throw err;
+      }
+    }
   }
 
   return memoryApplications.get(applicationId) || null;
@@ -104,22 +124,30 @@ async function nextUniqueHospitalId(stateName) {
   const client = getDynamoDocClient();
 
   if (client) {
-    const counterRes = await client.send(
-      new UpdateCommand({
-        TableName: config.aws.hospitalIdCountersTable,
-        Key: { stateCode },
-        UpdateExpression: 'ADD #counter :inc',
-        ExpressionAttributeNames: { '#counter': 'counter' },
-        ExpressionAttributeValues: { ':inc': 1 },
-        ReturnValues: 'UPDATED_NEW',
-      })
-    );
-    const seq = Number(counterRes.Attributes?.counter ?? 1);
-    return {
-      stateCode,
-      counter: seq,
-      uniqueHospitalId: formatUniqueHospitalId(stateCode, seq),
-    };
+    try {
+      const counterRes = await client.send(
+        new UpdateCommand({
+          TableName: config.aws.hospitalIdCountersTable,
+          Key: { stateCode },
+          UpdateExpression: 'ADD #counter :inc',
+          ExpressionAttributeNames: { '#counter': 'counter' },
+          ExpressionAttributeValues: { ':inc': 1 },
+          ReturnValues: 'UPDATED_NEW',
+        })
+      );
+      const seq = Number(counterRes.Attributes?.counter ?? 1);
+      return {
+        stateCode,
+        counter: seq,
+        uniqueHospitalId: formatUniqueHospitalId(stateCode, seq),
+      };
+    } catch (err) {
+      if (isDynamoConnectivityError(err)) {
+        markDynamoUnavailable(err);
+      } else {
+        throw err;
+      }
+    }
   }
 
   const next = (memoryCounters.get(stateCode) || 0) + 1;
@@ -865,7 +893,17 @@ async function registerHospitalDirectly(payload = {}) {
           'Registration could not be completed due to a conflicting record. Please try again.'
         );
       }
-      throw err;
+      if (isDynamoConnectivityError(err)) {
+        markDynamoUnavailable(err);
+        await registerApprovedHospitalAndStaff({
+          hospital: registeredHospitalRecord,
+          staff: staffRecord,
+        });
+        registerApprovedHospitalInMemory(hospitalDynamoItem);
+        memoryApplications.set(applicationId, appRecord);
+      } else {
+        throw err;
+      }
     }
   } else {
     await registerApprovedHospitalAndStaff({

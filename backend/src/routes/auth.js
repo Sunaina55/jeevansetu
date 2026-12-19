@@ -3,7 +3,12 @@ const express = require('express');
 const { OAuth2Client } = require('google-auth-library');
 const jwt = require('jsonwebtoken');
 const config = require('../config');
-const { upsertUserOnLogin } = require('../services/userService');
+const {
+  deleteUserById,
+  getUserByIdAsync,
+  upsertUserOnLogin,
+} = require('../services/userService');
+const { releaseBed, releaseUserLockedBeds } = require('../services/hospitalStore');
 
 const router = express.Router();
 
@@ -193,7 +198,7 @@ router.post('/google/token', async (req, res) => {
   }
 });
 
-router.get('/me', (req, res) => {
+router.get('/me', async (req, res) => {
   const token = req.cookies[config.sessionCookieName];
   if (!token) {
     return res.status(401).json({ authenticated: false, user: null });
@@ -201,15 +206,18 @@ router.get('/me', (req, res) => {
 
   try {
     const decoded = jwt.verify(token, config.sessionSecret);
+    const storedUser = await getUserByIdAsync(decoded.sub).catch(() => null);
     return res.json({
       authenticated: true,
       user: {
+        userId: decoded.sub,
         id: decoded.sub,
         email: decoded.email || '',
         name: decoded.name,
         givenName: decoded.givenName,
         familyName: decoded.familyName || '',
         picture: decoded.picture || '',
+        patientId: storedUser?.patientId ?? null,
       },
     });
   } catch (_err) {
@@ -218,10 +226,31 @@ router.get('/me', (req, res) => {
   }
 });
 
-router.post('/logout', (_req, res) => {
+router.post('/logout', async (req, res) => {
+  let userId = null;
+  const token = req.cookies[config.sessionCookieName];
+  if (token) {
+    try {
+      const decoded = jwt.verify(token, config.sessionSecret);
+      userId = decoded?.sub ? String(decoded.sub) : null;
+    } catch {
+      userId = null;
+    }
+  }
+
+  const hospitalId = typeof req.body?.hospitalId === 'string' ? req.body.hospitalId.trim() : '';
+  const bedId = typeof req.body?.bedId === 'string' ? req.body.bedId.trim() : '';
+  if (hospitalId && bedId) {
+    await releaseBed(hospitalId, bedId).catch(() => null);
+  }
+  if (userId) {
+    await releaseUserLockedBeds(userId).catch(() => null);
+    await deleteUserById(userId);
+  }
+
   res.clearCookie(config.sessionCookieName, { path: '/' });
   res.clearCookie(config.oauthStateCookieName, { path: '/' });
-  return res.json({ ok: true });
+  return res.json({ ok: true, deleted: Boolean(userId) });
 });
 
 module.exports = router;

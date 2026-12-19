@@ -1,72 +1,45 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { DynamoDBClient } = require('@aws-sdk/client-dynamodb');
 const {
-  DeleteCommand,
-  DynamoDBDocumentClient,
-  GetCommand,
   PutCommand,
+  QueryCommand,
   ScanCommand,
   UpdateCommand,
 } = require('@aws-sdk/lib-dynamodb');
-const config = require('../config');
-const { CITY_FALLBACK_DATASETS } = require('../data/cityHospitalsFallback');
+const {
+  TABLE_NAMES,
+  getBedPartitionKeyName,
+  getDynamoDocClient,
+  getHospitalSortKeyName,
+  isDynamoConnectivityError,
+  markDynamoUnavailable,
+} = require('../config/dynamoClient');
+const {
+  GOVT_HOSPITALS_BY_CITY,
+  canonicalizeCity,
+  generateNinId,
+} = require('../data/govtHospitalsSeed');
+const {
+  assignBookingToUser,
+  assignWaitlistToUser,
+  clearUserBookingLink,
+} = require('./userService');
 
-const DATA_PATH = path.resolve(__dirname, '../../../ai-seed/mockData.json');
+const MOCK_DATA_PATH = path.resolve(__dirname, '../../../ai-seed/mockData.json');
 const VALID_SPECIALTIES = ['cardiac', 'neuro', 'trauma', 'respiratory'];
 const VALID_BED_TYPES = ['emergency', 'icu', 'normal'];
+const BED_POOL_SIZES = [10, 15, 20];
 const BED_TYPE_LABELS = {
   emergency: 'Emergency',
   icu: 'ICU',
   normal: 'Normal Ward',
 };
+
 const LOCK_DURATION_MS = 20 * 60 * 1000; // 20 minutes
-const SEEDED_RADIUS_KM = 25;
-const OVERPASS_RADIUS_METERS = 20000; // 20 km
-const DEDUPE_RADIUS_KM = 0.2; // 200m
-const MIN_HOSPITALS_TARGET = 10;
+const MAX_RADIUS_KM = 20;
 const MAX_HOSPITALS_RETURNED = 15;
 const BED_ID_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-
-const HOSPITAL_EXTRAS = {
-  hosp_1: {
-    address: '244, AJC Bose Road, Bhowanipore, Kolkata 700020',
-    receptionPhone: '+91-33-22041101',
-    waitingBeds: 2,
-    nextDischargeMins: 15,
-  },
-  hosp_2: {
-    address: '58, Canal Circular Road, Kadapara, Kolkata 700054',
-    receptionPhone: '+91-33-23203041',
-    waitingBeds: 1,
-    nextDischargeMins: 25,
-  },
-  hosp_3: {
-    address: '127, Mukundapur, E.M. Bypass, Kolkata 700099',
-    receptionPhone: '+91-33-66520001',
-    waitingBeds: 3,
-    nextDischargeMins: 40,
-  },
-  hosp_4: {
-    address: 'P-4 & 5, CIT Scheme LXXII, Gariahat Road, Dhakuria, Kolkata 700029',
-    receptionPhone: '+91-33-66800001',
-    waitingBeds: 2,
-    nextDischargeMins: 20,
-  },
-  hosp_5: {
-    address: 'Kasba Golpark, E.M. Bypass, Kolkata 700107',
-    receptionPhone: '+91-33-66871801',
-    waitingBeds: 4,
-    nextDischargeMins: 30,
-  },
-  hosp_6: {
-    address: '360, Panchasayar, Kolkata 700094',
-    receptionPhone: '+91-33-40111223',
-    waitingBeds: 1,
-    nextDischargeMins: 18,
-  },
-};
 
 function normalizeHospitalName(name) {
   return String(name || '')
@@ -76,37 +49,8 @@ function normalizeHospitalName(name) {
     .trim();
 }
 
-function isDuplicateHospital(existingList, candidate) {
-  const candNorm = normalizeHospitalName(candidate.name);
-  for (const existing of existingList) {
-    if (existing.hospitalId === candidate.hospitalId) return true;
-    const existNorm = normalizeHospitalName(existing.name);
-    if (candNorm && existNorm && (candNorm === existNorm || (candNorm.length >= 8 && existNorm.includes(candNorm)) || (existNorm.length >= 8 && candNorm.includes(existNorm)))) {
-      return true;
-    }
-    if (
-      typeof existing.lat === 'number' &&
-      typeof existing.lng === 'number' &&
-      typeof candidate.lat === 'number' &&
-      typeof candidate.lng === 'number' &&
-      haversineKm(existing.lat, existing.lng, candidate.lat, candidate.lng) <= DEDUPE_RADIUS_KM
-    ) {
-      return true;
-    }
-  }
-  return false;
-}
-
-function mergeUniqueHospitals(baseList, candidates) {
-  const merged = [...baseList];
-  const added = [];
-  for (const cand of candidates) {
-    if (!isDuplicateHospital(merged, cand)) {
-      merged.push(cand);
-      added.push(cand);
-    }
-  }
-  return { merged, added };
+function normalizeCityKey(city) {
+  return canonicalizeCity(city);
 }
 
 function haversineKm(lat1, lng1, lat2, lng2) {
@@ -127,169 +71,6 @@ function deterministicHash(str) {
     hash = Math.imul(hash, 16777619);
   }
   return hash >>> 0;
-}
-
-function buildDeterministicSpecialties(seedKey) {
-  const h = deterministicHash(seedKey);
-  const cardiacAvail = h % 5; // 0..4
-  const neuroAvail = (h >>> 3) % 4; // 0..3
-  const traumaAvail = 1 + ((h >>> 6) % 5); // 1..5
-  const respAvail = (h >>> 9) % 6; // 0..5
-
-  return {
-    cardiac: {
-      bedsAvailable: cardiacAvail,
-      doctorsOnDuty: 1 + (h % 3),
-      waiting: cardiacAvail > 0 ? 0 : 1 + (h % 4),
-    },
-    neuro: {
-      bedsAvailable: neuroAvail,
-      doctorsOnDuty: 1 + ((h >>> 4) % 2),
-      waiting: neuroAvail > 0 ? 0 : 1 + ((h >>> 2) % 3),
-    },
-    trauma: {
-      bedsAvailable: traumaAvail,
-      doctorsOnDuty: 1 + ((h >>> 8) % 3),
-      waiting: traumaAvail > 0 ? 0 : 1 + ((h >>> 5) % 4),
-    },
-    respiratory: {
-      bedsAvailable: respAvail,
-      doctorsOnDuty: 1 + ((h >>> 12) % 2),
-      waiting: respAvail > 0 ? 0 : 1 + ((h >>> 7) % 5),
-    },
-  };
-}
-
-function enforceSpecialtyInvariant(specialties, seedKey) {
-  const hash = deterministicHash(seedKey);
-  const out = {};
-  VALID_SPECIALTIES.forEach((key, idx) => {
-    const rawSpec = specialties?.[key] || {};
-    const beds = Math.max(0, Number(rawSpec.bedsAvailable ?? 0));
-    const docs = Math.max(1, Number(rawSpec.doctorsOnDuty ?? 1));
-    const waiting =
-      beds > 0 ? 0 : Math.max(1, Number(rawSpec.waiting ?? 1 + ((hash >>> (idx * 2)) % 4)));
-    out[key] = {
-      bedsAvailable: beds,
-      doctorsOnDuty: docs,
-      waiting,
-    };
-  });
-  return out;
-}
-
-function buildDefaultBedTypes(seedKey) {
-  const h = deterministicHash(seedKey);
-  const emergencyAvail = h % 5; // 0..4
-  const icuAvail = (h >>> 4) % 4; // 0..3
-  const normalAvail = 2 + ((h >>> 8) % 7); // 2..8
-
-  return {
-    emergency: {
-      label: BED_TYPE_LABELS.emergency,
-      available: emergencyAvail,
-      waiting: emergencyAvail > 0 ? 0 : 1 + (h % 4),
-    },
-    icu: {
-      label: BED_TYPE_LABELS.icu,
-      available: icuAvail,
-      waiting: icuAvail > 0 ? 0 : 1 + ((h >>> 2) % 5),
-    },
-    normal: {
-      label: BED_TYPE_LABELS.normal,
-      available: normalAvail,
-      waiting: normalAvail > 0 ? 0 : 1 + ((h >>> 5) % 4),
-    },
-  };
-}
-
-function enforceBedTypesInvariant(bedTypes, seedKey) {
-  if (!bedTypes || typeof bedTypes !== 'object') {
-    return buildDefaultBedTypes(seedKey);
-  }
-  const hash = deterministicHash(seedKey);
-  const out = {};
-  VALID_BED_TYPES.forEach((key, idx) => {
-    const raw = bedTypes[key] || {};
-    const available = Math.max(0, Number(raw.available ?? 0));
-    const waiting =
-      available > 0 ? 0 : Math.max(1, Number(raw.waiting ?? 1 + ((hash >>> (idx * 3)) % 4)));
-    out[key] = {
-      label: raw.label || BED_TYPE_LABELS[key],
-      available,
-      waiting,
-    };
-  });
-  return out;
-}
-
-function computeSpecialtyTotal(specialties) {
-  if (!specialties || typeof specialties !== 'object') return 0;
-  return VALID_SPECIALTIES.reduce(
-    (sum, key) => sum + Number(specialties[key]?.bedsAvailable ?? 0),
-    0
-  );
-}
-
-function computeWaitingTotal(bedTypes, specialties) {
-  const bedTypeWait = VALID_BED_TYPES.reduce(
-    (sum, key) => sum + Number(bedTypes?.[key]?.waiting ?? 0),
-    0
-  );
-  if (bedTypeWait > 0) return bedTypeWait;
-  return VALID_SPECIALTIES.reduce(
-    (sum, key) => sum + Number(specialties?.[key]?.waiting ?? 0),
-    0
-  );
-}
-
-function normalizeHospital(raw) {
-  const seedKey = raw.hospitalId || raw.name || 'hosp';
-  const extras = HOSPITAL_EXTRAS[raw.hospitalId] || {};
-  const specialties = enforceSpecialtyInvariant(
-    raw.specialties || buildDeterministicSpecialties(seedKey),
-    seedKey
-  );
-  const bedTypes = enforceBedTypesInvariant(raw.bedTypes, seedKey);
-  const availableBeds =
-    typeof raw.availableBeds === 'number'
-      ? raw.availableBeds
-      : computeSpecialtyTotal(specialties);
-
-  const hash = deterministicHash(seedKey);
-  const computedWaiting = computeWaitingTotal(bedTypes, specialties);
-
-  return {
-    ...raw,
-    specialties,
-    bedTypes,
-    address: raw.address || extras.address || 'India',
-    availableBeds,
-    waitingBeds:
-      typeof raw.waitingBeds === 'number' ? raw.waitingBeds : extras.waitingBeds ?? computedWaiting,
-    nextDischargeMins:
-      typeof raw.nextDischargeMins === 'number'
-        ? raw.nextDischargeMins
-        : extras.nextDischargeMins ?? (15 + (hash % 25)),
-    receptionPhone: raw.receptionPhone || extras.receptionPhone || raw.phone,
-    lockedBeds: Array.isArray(raw.lockedBeds) ? raw.lockedBeds : [],
-    allocatedBeds: Array.isArray(raw.allocatedBeds) ? raw.allocatedBeds : [],
-    lastUpdated: raw.lastUpdated || new Date().toISOString(),
-  };
-}
-
-function buildShelterForHospital(hospital) {
-  return {
-    lodgeId: `lodge_${hospital.hospitalId}`,
-    hospitalId: hospital.hospitalId,
-    name: `${hospital.name.split(',')[0].slice(0, 28)} Attendant Shelter`,
-    type: 'Shelter',
-    distanceMeters: 280,
-    pricePerNight: 0,
-    phone: hospital.receptionPhone || hospital.phone,
-    lat: Number((hospital.lat + 0.0015).toFixed(4)),
-    lng: Number((hospital.lng + 0.0015).toFixed(4)),
-  };
 }
 
 function generateBedId() {
@@ -317,604 +98,997 @@ function parseExpiryMs(expiresAt) {
   return 0;
 }
 
-function cloneSeedStore() {
-  const raw = JSON.parse(fs.readFileSync(DATA_PATH, 'utf-8'));
+function buildDoctorCounts(NINId, declaredSpecialties = null) {
+  const h = deterministicHash(String(NINId));
+  // Ensure totalDoctors falls cleanly between 10 and 12
+  const targetTotal = 10 + (h % 3); // 10, 11, or 12
+  const activeSet = Array.isArray(declaredSpecialties)
+    ? new Set(declaredSpecialties.map((s) => String(s).toLowerCase()))
+    : null;
+
+  const weights = {
+    cardiac: !activeSet || activeSet.has('cardiac') ? 3 : 2,
+    neuro: !activeSet || activeSet.has('neuro') ? 3 : 2,
+    trauma: !activeSet || activeSet.has('trauma') ? 3 : 2,
+    respiratory: 0,
+  };
+  weights.respiratory = Math.max(2, targetTotal - weights.cardiac - weights.neuro - weights.trauma);
+  const sum = weights.cardiac + weights.neuro + weights.trauma + weights.respiratory;
+  if (sum !== targetTotal) {
+    weights.trauma += targetTotal - sum;
+  }
+
   return {
-    hospitals: (raw.hospitals || []).map(normalizeHospital),
-    lodges: raw.lodges || [],
-    bedHolds: new Map(),
+    doctors: weights,
+    totalDoctors:
+      weights.cardiac + weights.neuro + weights.trauma + weights.respiratory,
   };
 }
 
+/**
+ * Seeds beds ONCE for a hospital using totalBeds in [10, 15, 20] and exact 1:1:3 ratio:
+ *   10 -> 2 E (E-01..E-02), 2 I (I-03..I-04), 6 N (N-05..N-10)
+ *   15 -> 3 E (E-01..E-03), 3 I (I-04..I-06), 9 N (N-07..N-15)
+ *   20 -> 4 E (E-01..E-04), 4 I (I-05..E-08), 12 N (N-09..N-20)
+ */
+function buildInitialBedsForHospital({
+  NINId,
+  city,
+  hospitalId = '',
+  totalBedsOverride = null,
+  seedSpecialties = null,
+  seedAllAvailable = false,
+}) {
+  const hash = deterministicHash(String(NINId));
+  const totalBeds =
+    totalBedsOverride && BED_POOL_SIZES.includes(totalBedsOverride)
+      ? totalBedsOverride
+      : BED_POOL_SIZES[hash % BED_POOL_SIZES.length];
+
+  const emergencyCount = Math.floor(totalBeds / 5);
+  const icuCount = Math.floor(totalBeds / 5);
+  const normalizedCity = normalizeCityKey(city);
+
+  const zeroSpecs = new Set();
+  if (!seedAllAvailable && seedSpecialties && !Array.isArray(seedSpecialties)) {
+    for (const sp of VALID_SPECIALTIES) {
+      if (Number(seedSpecialties?.[sp]?.bedsAvailable ?? 1) <= 0) {
+        zeroSpecs.add(sp);
+      }
+    }
+  }
+
+  // Deterministically make a minority of non-SSKM facilities have 0 ICU or 0 Emergency for waitlist demos
+  const forceFullEmergency =
+    !seedAllAvailable && !String(hospitalId).startsWith('hosp_') && hash % 7 === 0;
+  const forceFullIcu =
+    !seedAllAvailable && !String(hospitalId).startsWith('hosp_') && hash % 5 === 1;
+
+  const beds = [];
+  const availableSpecsAssigned = new Set();
+
+  for (let seq = 1; seq <= totalBeds; seq += 1) {
+    let bedType = 'normal';
+    let prefix = 'N';
+    if (seq <= emergencyCount) {
+      bedType = 'emergency';
+      prefix = 'E';
+    } else if (seq <= emergencyCount + icuCount) {
+      bedType = 'icu';
+      prefix = 'I';
+    }
+
+    const bed_id = `${prefix}-${String(seq).padStart(2, '0')}`;
+    const specialty = VALID_SPECIALTIES[(seq - 1) % VALID_SPECIALTIES.length];
+
+    let isAllocated = false;
+    if (!seedAllAvailable) {
+      if (zeroSpecs.has(specialty)) {
+        isAllocated = true;
+      } else if (bedType === 'emergency' && forceFullEmergency) {
+        isAllocated = true;
+      } else if (bedType === 'icu' && forceFullIcu) {
+        isAllocated = true;
+      } else if (availableSpecsAssigned.has(specialty) && (seq + hash) % 4 === 0) {
+        isAllocated = true;
+      } else if (seq === totalBeds && beds.every((b) => !b.allocated)) {
+        isAllocated = true;
+      }
+    }
+
+    if (!isAllocated) {
+      availableSpecsAssigned.add(specialty);
+    }
+
+    const isAvailable = !isAllocated;
+    const dischargeTimeMins = isAllocated ? 10 + ((hash + seq * 13) % 51) : null;
+
+    beds.push({
+      NINId: String(NINId),
+      bed_id,
+      city: normalizedCity,
+      bedType,
+      specialty,
+      available: isAvailable,
+      locked: false,
+      allocated: isAllocated,
+      waiting: 0,
+      dischargeTimeMins,
+      patientId: null,
+      userId: null,
+      expiresAt: null,
+    });
+  }
+
+  if (beds.every((b) => !b.available)) {
+    const candidate = beds.find((b) => !zeroSpecs.has(b.specialty)) || beds[beds.length - 1];
+    if (candidate) {
+      candidate.available = true;
+      candidate.allocated = false;
+      candidate.locked = false;
+      candidate.dischargeTimeMins = null;
+    }
+  }
+
+  return beds;
+}
+
+/**
+ * Derives hospital summary counts, bedTypes, specialties, lockedBeds, allocatedBeds,
+ * waitlistQueue, and discharge timing strictly from JeevanSetu_Beds.
+ */
+function buildHospitalFromBeds(rawHospital, bedsList = []) {
+  const NINId = String(rawHospital.NINId || rawHospital.NINid);
+  const city = normalizeCityKey(rawHospital.city);
+  const hash = deterministicHash(NINId);
+  const beds = Array.isArray(bedsList) ? [...bedsList] : [];
+  beds.sort((a, b) => String(a.bed_id).localeCompare(String(b.bed_id)));
+
+  const doctorInfo = buildDoctorCounts(NINId, rawHospital.declaredSpecialties);
+  const totalDoctors =
+    typeof rawHospital.totalDoctors === 'number'
+      ? rawHospital.totalDoctors
+      : doctorInfo.totalDoctors;
+
+  const totalBeds = beds.length > 0 ? beds.length : Number(rawHospital.totalBeds ?? 15);
+  const availableCount = beds.filter((b) => b.available === true).length;
+  const allocatedCount = beds.filter((b) => b.allocated === true).length;
+  const lockedCount = beds.filter((b) => b.locked === true).length;
+
+  const waitlistQueue = Array.isArray(rawHospital.waitlistQueue) ? rawHospital.waitlistQueue : [];
+  const storedBedTypeWait = rawHospital.bedTypeWaiting || {};
+  const storedSpecWait = rawHospital.specialtyWaiting || {};
+
+  const bedTypes = {};
+  for (let i = 0; i < VALID_BED_TYPES.length; i += 1) {
+    const bt = VALID_BED_TYPES[i];
+    const matching = beds.filter((b) => b.bedType === bt);
+    const btAvail = matching.filter((b) => b.available === true).length;
+    const queuedForBt = waitlistQueue.filter((q) => q.bedType === bt).length;
+    const bedWaitingSum = matching.reduce((sum, b) => sum + Number(b.waiting ?? 0), 0);
+    const rawWait = Number(storedBedTypeWait[bt] ?? bedWaitingSum);
+    const btWaiting =
+      btAvail > 0
+        ? 0
+        : Math.max(1, queuedForBt, bedWaitingSum, rawWait || 1 + ((hash >>> (i * 3)) % 3));
+
+    bedTypes[bt] = {
+      label: BED_TYPE_LABELS[bt],
+      available: btAvail,
+      waiting: btWaiting,
+    };
+  }
+
+  const specialties = {};
+  for (let i = 0; i < VALID_SPECIALTIES.length; i += 1) {
+    const sp = VALID_SPECIALTIES[i];
+    const matching = beds.filter((b) => (b.specialty || VALID_SPECIALTIES[i]) === sp);
+    const spAvail = matching.filter((b) => b.available === true).length;
+    const queuedForSp = waitlistQueue.filter((q) => q.specialty === sp).length;
+    const rawWait = Number(storedSpecWait[sp] ?? 0);
+    const spWaiting =
+      spAvail > 0
+        ? 0
+        : Math.max(1, queuedForSp, rawWait || 1 + ((hash >>> (i * 2)) % 3));
+
+    specialties[sp] = {
+      bedsAvailable: spAvail,
+      doctorsOnDuty: doctorInfo.doctors[sp],
+      waiting: spWaiting,
+    };
+  }
+
+  const lockedBeds = beds
+    .filter((b) => b.locked === true)
+    .map((b) => ({
+      bedId: b.holdCode || b.bed_id,
+      bed_id: b.bed_id,
+      specialty: b.specialty || null,
+      bedType: b.bedType,
+      lockedAt: b.lockedAt || rawHospital.lastUpdated || new Date().toISOString(),
+      expiresAt: b.expiresAt,
+      patientId: b.patientId || null,
+      userId: b.userId || null,
+      status: 'LOCKED',
+    }));
+
+  const allocatedBeds = beds
+    .filter((b) => b.allocated === true)
+    .map((b) => ({
+      bedId: b.holdCode || b.bed_id,
+      bed_id: b.bed_id,
+      specialty: b.specialty || null,
+      bedType: b.bedType,
+      lockedAt: b.lockedAt || undefined,
+      allocatedAt: b.allocatedAt || rawHospital.lastUpdated || new Date().toISOString(),
+      dischargeTimeMins: b.dischargeTimeMins ?? 45,
+      patientId: b.patientId || null,
+      userId: b.userId || null,
+      status: 'ALLOCATED',
+    }));
+
+  const dischargeCandidates = beds
+    .filter((b) => b.allocated === true && typeof b.dischargeTimeMins === 'number')
+    .map((b) => b.dischargeTimeMins);
+  const derivedNextDischarge =
+    typeof rawHospital.staffNextDischargeOverride === 'number'
+      ? rawHospital.staffNextDischargeOverride
+      : dischargeCandidates.length > 0
+        ? Math.min(...dischargeCandidates)
+        : rawHospital.nextDischargeMins ?? 25;
+
+  const waitingFromTypes = VALID_BED_TYPES.reduce(
+    (sum, bt) => sum + Number(bedTypes[bt]?.waiting ?? 0),
+    0
+  );
+  const bedWaitingTotal = beds.reduce((sum, b) => sum + Number(b.waiting ?? 0), 0);
+  const derivedWaiting =
+    typeof rawHospital.staffWaitingOverride === 'number'
+      ? rawHospital.staffWaitingOverride
+      : Math.max(waitlistQueue.length, bedWaitingTotal, waitingFromTypes);
+
+  const effectiveAvailable =
+    typeof rawHospital.staffAvailableOverride === 'number'
+      ? rawHospital.staffAvailableOverride
+      : availableCount;
+
+  return {
+    NINId,
+    city,
+    hospitalId: rawHospital.hospitalId || NINId,
+    name: rawHospital.name,
+    address: rawHospital.address || 'India',
+    verified: true,
+    lat: Number(rawHospital.lat),
+    lng: Number(rawHospital.lng),
+    phone: rawHospital.phone || '+91-108',
+    receptionPhone: rawHospital.receptionPhone || rawHospital.phone || '+91-108',
+    totalBeds,
+    totalDoctors,
+    available: effectiveAvailable,
+    allocated: allocatedCount,
+    locked: lockedCount,
+    waiting: derivedWaiting,
+    waitlistQueue,
+    availableBeds: effectiveAvailable,
+    waitingBeds: derivedWaiting,
+    nextDischargeMins: derivedNextDischarge,
+    bedTypes,
+    specialties,
+    lockedBeds,
+    allocatedBeds,
+    lastUpdated: rawHospital.lastUpdated || new Date().toISOString(),
+  };
+}
+
+function toPersistedHospitalRecord(hospitalView) {
+  const nin = String(hospitalView.NINId || hospitalView.NINid);
+  return {
+    city: normalizeCityKey(hospitalView.city),
+    NINId: nin,
+    NINid: nin,
+    hospitalId: hospitalView.hospitalId,
+    name: hospitalView.name,
+    address: hospitalView.address,
+    verified: true,
+    lat: hospitalView.lat,
+    lng: hospitalView.lng,
+    phone: hospitalView.phone,
+    receptionPhone: hospitalView.receptionPhone,
+    totalBeds: hospitalView.totalBeds,
+    totalDoctors: hospitalView.totalDoctors,
+    available: hospitalView.available,
+    allocated: hospitalView.allocated,
+    locked: hospitalView.locked,
+    waiting: hospitalView.waiting,
+    waitlistQueue: Array.isArray(hospitalView.waitlistQueue) ? hospitalView.waitlistQueue : [],
+    bedTypeWaiting: {
+      emergency: hospitalView.bedTypes?.emergency?.waiting ?? 0,
+      icu: hospitalView.bedTypes?.icu?.waiting ?? 0,
+      normal: hospitalView.bedTypes?.normal?.waiting ?? 0,
+    },
+    specialtyWaiting: {
+      cardiac: hospitalView.specialties?.cardiac?.waiting ?? 0,
+      neuro: hospitalView.specialties?.neuro?.waiting ?? 0,
+      trauma: hospitalView.specialties?.trauma?.waiting ?? 0,
+      respiratory: hospitalView.specialties?.respiratory?.waiting ?? 0,
+    },
+    ...(typeof hospitalView.staffAvailableOverride === 'number'
+      ? { staffAvailableOverride: hospitalView.staffAvailableOverride }
+      : {}),
+    ...(typeof hospitalView.staffWaitingOverride === 'number'
+      ? { staffWaitingOverride: hospitalView.staffWaitingOverride }
+      : {}),
+    ...(typeof hospitalView.staffNextDischargeOverride === 'number'
+      ? { staffNextDischargeOverride: hospitalView.staffNextDischargeOverride }
+      : {}),
+    lastUpdated: hospitalView.lastUpdated || new Date().toISOString(),
+  };
+}
+
+function buildShelterForHospital(hospital) {
+  return {
+    lodgeId: `lodge_${hospital.hospitalId}`,
+    hospitalId: hospital.hospitalId,
+    NINId: hospital.NINId,
+    name: `${String(hospital.name || 'Hospital').split(',')[0].slice(0, 28)} Attendant Shelter`,
+    type: 'Shelter',
+    address: hospital.address || 'India',
+    distanceMeters: 280,
+    pricePerNight: 0,
+    phone: hospital.receptionPhone || hospital.phone || '+91-108',
+    lat: Number((Number(hospital.lat) + 0.0015).toFixed(4)),
+    lng: Number((Number(hospital.lng) + 0.0015).toFixed(4)),
+  };
+}
+
+function loadStaticLodges() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(MOCK_DATA_PATH, 'utf-8'));
+    return raw.lodges || [];
+  } catch {
+    return [];
+  }
+}
+
+function createGovtSeedRecords() {
+  const hospitalsByNin = new Map();
+  const bedsByNin = new Map();
+  const idToNin = new Map();
+  const lodges = [...loadStaticLodges()];
+  const seenHospIds = new Set();
+
+  // 1. Seed all 14 curated government hospital cities
+  for (const [cityKey, entries] of Object.entries(GOVT_HOSPITALS_BY_CITY)) {
+    const city = normalizeCityKey(cityKey);
+    for (const entry of entries) {
+      const NINId = generateNinId(city, entry.name);
+      const hospitalId = entry.hospitalId || NINId;
+      seenHospIds.add(hospitalId);
+
+      const beds = buildInitialBedsForHospital({
+        NINId,
+        city,
+        hospitalId,
+        totalBedsOverride: entry.totalBeds,
+      });
+
+      const view = buildHospitalFromBeds(
+        {
+          NINId,
+          city,
+          hospitalId,
+          name: entry.name,
+          address: entry.address,
+          lat: entry.lat,
+          lng: entry.lng,
+          phone: entry.phone,
+          receptionPhone: entry.phone,
+          declaredSpecialties: entry.specialties,
+          waitlistQueue: [],
+          lastUpdated: new Date().toISOString(),
+        },
+        beds
+      );
+
+      hospitalsByNin.set(NINId, toPersistedHospitalRecord(view));
+      bedsByNin.set(NINId, beds);
+      idToNin.set(NINId, NINId);
+      idToNin.set(hospitalId, NINId);
+
+      if (!lodges.some((l) => l.hospitalId === hospitalId)) {
+        lodges.push(buildShelterForHospital(view));
+      }
+    }
+  }
+
+  // 2. Preserve legacy hosp_2..hosp_6 entries from mockData.json so existing staff auth tests continue working
+  try {
+    const mockRaw = JSON.parse(fs.readFileSync(MOCK_DATA_PATH, 'utf-8'));
+    for (const item of mockRaw.hospitals || []) {
+      if (seenHospIds.has(item.hospitalId)) continue;
+      const city = 'kolkata';
+      const NINId = generateNinId(city, item.name);
+      if (hospitalsByNin.has(NINId)) continue;
+
+      const beds = buildInitialBedsForHospital({
+        NINId,
+        city,
+        hospitalId: item.hospitalId,
+        totalBedsOverride: 15,
+        seedSpecialties: item.specialties,
+      });
+
+      const view = buildHospitalFromBeds(
+        {
+          NINId,
+          city,
+          hospitalId: item.hospitalId,
+          name: item.name,
+          address: item.address || 'Kolkata, West Bengal',
+          lat: item.lat,
+          lng: item.lng,
+          phone: item.phone,
+          receptionPhone: item.phone,
+          waitlistQueue: [],
+          lastUpdated: item.lastUpdated || new Date().toISOString(),
+        },
+        beds
+      );
+
+      hospitalsByNin.set(NINId, toPersistedHospitalRecord(view));
+      bedsByNin.set(NINId, beds);
+      idToNin.set(NINId, NINId);
+      idToNin.set(item.hospitalId, NINId);
+
+      if (!lodges.some((l) => l.hospitalId === item.hospitalId)) {
+        lodges.push(buildShelterForHospital(view));
+      }
+    }
+  } catch {
+    // Ignore missing mockData.json cleanly
+  }
+
+  return { hospitalsByNin, bedsByNin, idToNin, lodges };
+}
+
 let memoryStore = null;
+
 function getMemoryStore() {
   if (!memoryStore) {
-    memoryStore = cloneSeedStore();
+    memoryStore = createGovtSeedRecords();
   }
   return memoryStore;
 }
 
 function resetInMemoryStore() {
-  memoryStore = cloneSeedStore();
+  memoryStore = createGovtSeedRecords();
 }
 
-let docClient = null;
-function getDocClient() {
-  if (!config.aws.enabled) return null;
-  if (!docClient) {
-    const client = new DynamoDBClient({
-      region: config.aws.region,
-      credentials: {
-        accessKeyId: config.aws.accessKeyId,
-        secretAccessKey: config.aws.secretAccessKey,
-      },
-    });
-    docClient = DynamoDBDocumentClient.from(client);
+function getLodgesForHospitals(hospitalsList) {
+  const store = getMemoryStore();
+  const ids = new Set(hospitalsList.map((h) => h.hospitalId));
+  const result = [];
+  const seen = new Set();
+
+  for (const l of store.lodges) {
+    if (ids.has(l.hospitalId) && !seen.has(l.lodgeId)) {
+      seen.add(l.lodgeId);
+      result.push({ ...l });
+    }
   }
-  return docClient;
+
+  // Ensure every returned hospital has at least one shelter entry
+  for (const h of hospitalsList) {
+    if (!result.some((l) => l.hospitalId === h.hospitalId)) {
+      result.push(buildShelterForHospital(h));
+    }
+  }
+
+  return result;
 }
 
-async function ensureDynamoHospitalDefaults(client, rawHospital) {
-  const normalized = normalizeHospital(rawHospital);
-  const needsInit =
-    typeof rawHospital.availableBeds !== 'number' ||
-    !rawHospital.bedTypes ||
-    !Array.isArray(rawHospital.lockedBeds) ||
-    !Array.isArray(rawHospital.allocatedBeds) ||
-    typeof rawHospital.waitingBeds !== 'number' ||
-    typeof rawHospital.nextDischargeMins !== 'number' ||
-    !rawHospital.receptionPhone;
-
-  if (!needsInit) {
-    return normalized;
+function indexHospitalInMemory(hospitalView, beds = []) {
+  const store = getMemoryStore();
+  const persisted = toPersistedHospitalRecord(hospitalView);
+  store.hospitalsByNin.set(persisted.NINId, persisted);
+  store.idToNin.set(persisted.NINId, persisted.NINId);
+  store.idToNin.set(persisted.hospitalId, persisted.NINId);
+  if (Array.isArray(beds) && beds.length > 0) {
+    store.bedsByNin.set(persisted.NINId, beds.map((b) => ({ ...b })));
   }
+  if (!store.lodges.some((l) => l.hospitalId === persisted.hospitalId)) {
+    store.lodges.push(buildShelterForHospital(hospitalView));
+  }
+}
 
-  await client.send(
-    new UpdateCommand({
-      TableName: config.aws.hospitalsTable,
-      Key: { hospitalId: normalized.hospitalId },
-      UpdateExpression:
-        'SET #addr = if_not_exists(#addr, :addr), availableBeds = if_not_exists(availableBeds, :avail), bedTypes = if_not_exists(bedTypes, :btypes), specialties = :specs, waitingBeds = if_not_exists(waitingBeds, :wait), nextDischargeMins = if_not_exists(nextDischargeMins, :disc), receptionPhone = if_not_exists(receptionPhone, :rphone), lockedBeds = if_not_exists(lockedBeds, :emptyArr), allocatedBeds = if_not_exists(allocatedBeds, :emptyArr)',
-      ExpressionAttributeNames: {
-        '#addr': 'address',
-      },
-      ExpressionAttributeValues: {
-        ':addr': normalized.address,
-        ':avail': normalized.availableBeds,
-        ':btypes': normalized.bedTypes,
-        ':specs': normalized.specialties,
-        ':wait': normalized.waitingBeds,
-        ':disc': normalized.nextDischargeMins,
-        ':rphone': normalized.receptionPhone,
-        ':emptyArr': [],
-      },
+async function fetchBedsForHospitalDynamo(client, NINId) {
+  const bedPk = getBedPartitionKeyName();
+  const res = await client.send(
+    new QueryCommand({
+      TableName: TABLE_NAMES.BEDS,
+      KeyConditionExpression: '#nin = :nin',
+      ExpressionAttributeNames: { '#nin': bedPk },
+      ExpressionAttributeValues: { ':nin': String(NINId) },
     })
   );
-
-  return normalized;
+  return res.Items || [];
 }
 
-function splitExpiredLocks(hospital, nowMs = Date.now()) {
-  const lockedBeds = Array.isArray(hospital.lockedBeds) ? hospital.lockedBeds : [];
-  const active = [];
-  const expired = [];
-
-  for (const lock of lockedBeds) {
-    const expMs = parseExpiryMs(lock.expiresAt);
-    if (expMs > 0 && expMs <= nowMs) {
-      expired.push(lock);
-    } else {
-      active.push(lock);
-    }
-  }
-
-  return { active, expired };
-}
-
-function applyReleasedLocksToObject(hospital, locksToRelease, nowIso) {
-  const count = locksToRelease.length;
-  const nextSpecialties = hospital.specialties ? { ...hospital.specialties } : undefined;
-  const nextBedTypes = hospital.bedTypes ? { ...hospital.bedTypes } : undefined;
-
-  for (const lock of locksToRelease) {
-    if (nextSpecialties && lock.specialty && nextSpecialties[lock.specialty]) {
-      nextSpecialties[lock.specialty] = {
-        ...nextSpecialties[lock.specialty],
-        bedsAvailable: Number(nextSpecialties[lock.specialty].bedsAvailable ?? 0) + 1,
-        waiting: 0,
-      };
-    }
-    if (nextBedTypes && lock.bedType && nextBedTypes[lock.bedType]) {
-      nextBedTypes[lock.bedType] = {
-        ...nextBedTypes[lock.bedType],
-        available: Number(nextBedTypes[lock.bedType].available ?? 0) + 1,
-        waiting: 0,
-      };
-    }
-  }
-
-  const remaining = (hospital.lockedBeds || []).filter(
-    (entry) => !locksToRelease.some((rel) => rel.bedId === entry.bedId)
-  );
-
-  return {
-    ...hospital,
-    availableBeds: Number(hospital.availableBeds ?? 0) + count,
-    lockedBeds: remaining,
-    specialties: nextSpecialties,
-    bedTypes: nextBedTypes,
-    lastUpdated: nowIso,
-  };
-}
-
-async function releaseExpiredLocksIfNeeded(hospital, client = getDocClient()) {
-  const nowMs = Date.now();
-  const { active, expired } = splitExpiredLocks(hospital, nowMs);
-  if (expired.length === 0) {
-    return hospital;
-  }
-
-  const nowIso = new Date(nowMs).toISOString();
-  const updated = applyReleasedLocksToObject(hospital, expired, nowIso);
-  updated.lockedBeds = active;
-
-  if (client) {
-    await client.send(
+async function syncHospitalSummaryDynamo(client, city, NINId, hospitalView) {
+  const nowIso = new Date().toISOString();
+  const hospSk = getHospitalSortKeyName();
+  await client
+    .send(
       new UpdateCommand({
-        TableName: config.aws.hospitalsTable,
-        Key: { hospitalId: hospital.hospitalId },
+        TableName: TABLE_NAMES.HOSPITALS,
+        Key: { city: normalizeCityKey(city), [hospSk]: String(NINId) },
         UpdateExpression:
-          'SET availableBeds = :avail, lockedBeds = :locked, specialties = :specs, bedTypes = :btypes, lastUpdated = :now',
+          'SET #totBeds = :tb, #totDocs = :td, #avail = :av, #alloc = :al, #locked = :lk, #wait = :wt, #wq = :wq, #btw = :btw, #spw = :spw, #lastUpd = :now',
+        ExpressionAttributeNames: {
+          '#totBeds': 'totalBeds',
+          '#totDocs': 'totalDoctors',
+          '#avail': 'available',
+          '#alloc': 'allocated',
+          '#locked': 'locked',
+          '#wait': 'waiting',
+          '#wq': 'waitlistQueue',
+          '#btw': 'bedTypeWaiting',
+          '#spw': 'specialtyWaiting',
+          '#lastUpd': 'lastUpdated',
+        },
         ExpressionAttributeValues: {
-          ':avail': updated.availableBeds,
-          ':locked': updated.lockedBeds,
-          ':specs': updated.specialties,
-          ':btypes': updated.bedTypes,
+          ':tb': hospitalView.totalBeds,
+          ':td': hospitalView.totalDoctors,
+          ':av': hospitalView.available,
+          ':al': hospitalView.allocated,
+          ':lk': hospitalView.locked,
+          ':wt': hospitalView.waiting,
+          ':wq': hospitalView.waitlistQueue || [],
+          ':btw': {
+            emergency: hospitalView.bedTypes?.emergency?.waiting ?? 0,
+            icu: hospitalView.bedTypes?.icu?.waiting ?? 0,
+            normal: hospitalView.bedTypes?.normal?.waiting ?? 0,
+          },
+          ':spw': {
+            cardiac: hospitalView.specialties?.cardiac?.waiting ?? 0,
+            neuro: hospitalView.specialties?.neuro?.waiting ?? 0,
+            trauma: hospitalView.specialties?.trauma?.waiting ?? 0,
+            respiratory: hospitalView.specialties?.respiratory?.waiting ?? 0,
+          },
           ':now': nowIso,
         },
       })
-    );
+    )
+    .catch((err) => {
+      if (isDynamoConnectivityError(err)) {
+        markDynamoUnavailable(err);
+      } else if (err?.name !== 'ConditionalCheckFailedException') {
+        console.warn('[DDB] Hospital summary sync warning:', err.message);
+      }
+    });
+}
 
+/**
+ * Releases expired locked beds in JeevanSetu_Beds and clears user links in JeevanSetu_Users.
+ */
+async function releaseExpiredLocksIfNeeded(rawHospital, beds, client = getDynamoDocClient()) {
+  const nowMs = Date.now();
+  const expiredBeds = beds.filter(
+    (b) =>
+      b.locked === true &&
+      b.expiresAt &&
+      parseExpiryMs(b.expiresAt) > 0 &&
+      parseExpiryMs(b.expiresAt) <= nowMs
+  );
+
+  if (expiredBeds.length === 0) {
+    return { view: buildHospitalFromBeds(rawHospital, beds), beds };
+  }
+
+  const nextBeds = beds.map((b) => {
+    const isExpired = expiredBeds.some((exp) => exp.bed_id === b.bed_id);
+    if (!isExpired) return b;
+    return {
+      ...b,
+      available: true,
+      locked: false,
+      allocated: false,
+      dischargeTimeMins: null,
+      patientId: null,
+      userId: null,
+      expiresAt: null,
+      holdCode: null,
+    };
+  });
+
+  const view = buildHospitalFromBeds(
+    { ...rawHospital, lastUpdated: new Date(nowMs).toISOString() },
+    nextBeds
+  );
+
+  if (client) {
     await Promise.all(
-      expired.map((lock) =>
+      expiredBeds.map((b) =>
         client
           .send(
-            new DeleteCommand({
-              TableName: config.aws.bedHoldsTable,
-              Key: { bedId: lock.bedId },
+            new UpdateCommand({
+              TableName: TABLE_NAMES.BEDS,
+              Key: { NINId: String(view.NINId), bed_id: String(b.bed_id) },
+              ConditionExpression: '#locked = :t',
+              UpdateExpression:
+                'SET #avail = :t, #locked = :f, #alloc = :f, #disc = :nullVal, #pid = :nullVal, #uid = :nullVal, #exp = :nullVal, #hold = :nullVal',
+              ExpressionAttributeNames: {
+                '#avail': 'available',
+                '#locked': 'locked',
+                '#alloc': 'allocated',
+                '#disc': 'dischargeTimeMins',
+                '#pid': 'patientId',
+                '#uid': 'userId',
+                '#exp': 'expiresAt',
+                '#hold': 'holdCode',
+              },
+              ExpressionAttributeValues: {
+                ':t': true,
+                ':f': false,
+                ':nullVal': null,
+              },
             })
           )
           .catch(() => null)
       )
     );
-  } else {
-    const store = getMemoryStore();
-    const idx = store.hospitals.findIndex((h) => h.hospitalId === hospital.hospitalId);
-    if (idx !== -1) {
-      store.hospitals[idx] = updated;
-    }
-    for (const lock of expired) {
-      store.bedHolds.delete(lock.bedId);
+    await syncHospitalSummaryDynamo(client, view.city, view.NINId, view);
+  }
+
+  for (const expired of expiredBeds) {
+    if (expired.userId) {
+      await clearUserBookingLink(expired.userId).catch(() => null);
     }
   }
 
-  return updated;
+  indexHospitalInMemory(view, nextBeds);
+  return { view, beds: nextBeds };
 }
 
-function buildOverpassAddress(tags, fallbackCity) {
-  const parts = [
-    tags['addr:housenumber'],
-    tags['addr:street'],
-    tags['addr:suburb'] || tags['addr:neighbourhood'],
-    tags['addr:city'] || tags['addr:district'] || fallbackCity,
-    tags['addr:postcode'],
-  ].filter(Boolean);
-  return parts.length > 0 ? parts.join(', ') : fallbackCity || 'India';
-}
-
-async function resolveCityNameFromCoords(lat, lng) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 3500);
-  try {
-    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(
-      lat
-    )}&lon=${encodeURIComponent(lng)}&zoom=12`;
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: { Accept: 'application/json', 'User-Agent': 'JeevanSetu/1.0' },
-    });
-    if (!res.ok) return '';
-    const data = await res.json();
-    const addr = data.address || {};
-    return addr.city || addr.town || addr.state_district || addr.county || addr.state || '';
-  } catch {
-    return '';
-  } finally {
-    clearTimeout(timer);
+/**
+ * Seeds all 14 cities into JeevanSetu_Hospitals (attribute_not_exists(NINId))
+ * and JeevanSetu_Beds (attribute_not_exists(bed_id)) idempotently.
+ */
+async function seedAllGovtHospitalsToDynamo() {
+  const client = getDynamoDocClient();
+  if (!client) {
+    return { seeded: false, fallback: true, hospitalsCount: 0, bedsCount: 0 };
   }
-}
 
-async function queryOverpassHospitals(lat, lng, cityHint = '') {
-  const query = `[out:json][timeout:15];(nwr["amenity"~"hospital|clinic"](around:${OVERPASS_RADIUS_METERS},${lat},${lng});nwr["healthcare"~"hospital|clinic"](around:${OVERPASS_RADIUS_METERS},${lat},${lng}););out center 30;`;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 14000);
+  const store = getMemoryStore();
+  const hospSk = getHospitalSortKeyName();
+  const bedPk = getBedPartitionKeyName();
+  let hospitalsInserted = 0;
+  let bedsInserted = 0;
 
-  try {
-    const res = await fetch('https://overpass-api.de/api/interpreter', {
-      method: 'POST',
-      signal: controller.signal,
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
-        'User-Agent': 'JeevanSetu/1.0',
-      },
-      body: `data=${encodeURIComponent(query)}`,
-    });
-    if (!res.ok) return [];
-    const data = await res.json();
-    const elements = Array.isArray(data.elements) ? data.elements : [];
+  for (const rawHospital of store.hospitalsByNin.values()) {
+    if (!getDynamoDocClient()) break;
 
-    const mapped = [];
+    const ninVal = String(rawHospital.NINId || rawHospital.NINid);
+    const hospitalItem = {
+      ...rawHospital,
+      city: normalizeCityKey(rawHospital.city),
+      NINId: ninVal,
+      NINid: ninVal,
+    };
 
-    for (const el of elements) {
-      const tags = el.tags || {};
-      const name = (tags['name:en'] || tags.name || '').trim();
-      if (!name) continue;
-
-      const hLat = typeof el.lat === 'number' ? el.lat : el.center?.lat;
-      const hLng = typeof el.lon === 'number' ? el.lon : el.center?.lon;
-      if (typeof hLat !== 'number' || typeof hLng !== 'number') continue;
-
-      const hospitalId = `osm_${el.type}_${el.id}`;
-      const rawPhone = tags.phone || tags['contact:phone'] || '+91-108';
-      const distKm = Number(haversineKm(lat, lng, hLat, hLng).toFixed(2));
-
-      mapped.push({
-        hospital: normalizeHospital({
-          hospitalId,
-          name,
-          address: buildOverpassAddress(tags, cityHint),
-          lat: Number(hLat.toFixed(6)),
-          lng: Number(hLng.toFixed(6)),
-          phone: rawPhone,
-          receptionPhone: rawPhone,
-          specialties: buildDeterministicSpecialties(hospitalId),
-          bedTypes: buildDefaultBedTypes(hospitalId),
-          lastUpdated: new Date().toISOString(),
-        }),
-        distKm,
-      });
-    }
-
-    mapped.sort((a, b) => a.distKm - b.distKm);
-    return mapped.map((item) => item.hospital);
-  } catch {
-    return [];
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function queryNominatimHospitals(lat, lng, cityName) {
-  if (!cityName) return [];
-  const queries = [`hospital in ${cityName}`, `nursing home in ${cityName}`];
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5500);
-
-  try {
-    const responses = await Promise.all(
-      queries.map((q) =>
-        fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&limit=15&q=${encodeURIComponent(
-            q
-          )}`,
-          {
-            signal: controller.signal,
-            headers: { Accept: 'application/json', 'User-Agent': 'JeevanSetu/1.0' },
-          }
-        )
-          .then((r) => (r.ok ? r.json() : []))
-          .catch(() => [])
-      )
-    );
-
-    const mapped = [];
-
-    for (const list of responses) {
-      for (const item of Array.isArray(list) ? list : []) {
-        const displayParts = String(item.display_name || '')
-          .split(',')
-          .map((p) => p.trim())
-          .filter(Boolean);
-        const name = (item.name || displayParts[0] || '').trim();
-        if (!name || name.toLowerCase() === cityName.toLowerCase()) continue;
-
-        const hLat = Number(item.lat);
-        const hLng = Number(item.lon);
-        if (!Number.isFinite(hLat) || !Number.isFinite(hLng)) continue;
-
-        const distKm = Number(haversineKm(lat, lng, hLat, hLng).toFixed(2));
-        if (distKm > 35) continue;
-
-        const hospitalId = `nom_${item.place_id}`;
-        mapped.push({
-          hospital: normalizeHospital({
-            hospitalId,
-            name,
-            address: displayParts.slice(1, 4).join(', ') || cityName,
-            lat: Number(hLat.toFixed(6)),
-            lng: Number(hLng.toFixed(6)),
-            phone: '+91-108',
-            receptionPhone: '+91-108',
-            specialties: buildDeterministicSpecialties(hospitalId),
-            bedTypes: buildDefaultBedTypes(hospitalId),
-            lastUpdated: new Date().toISOString(),
-          }),
-          distKm,
-        });
+    let insertedHospital = false;
+    try {
+      await client.send(
+        new PutCommand({
+          TableName: TABLE_NAMES.HOSPITALS,
+          Item: hospitalItem,
+          ConditionExpression: 'attribute_not_exists(#nin)',
+          ExpressionAttributeNames: { '#nin': hospSk },
+        })
+      );
+      insertedHospital = true;
+      hospitalsInserted += 1;
+    } catch (err) {
+      if (err?.name !== 'ConditionalCheckFailedException') {
+        if (isDynamoConnectivityError(err)) {
+          markDynamoUnavailable(err);
+          break;
+        }
+        console.warn(`[SEED] Hospital insert warning (${rawHospital.name}):`, err.message);
       }
     }
 
-    mapped.sort((a, b) => a.distKm - b.distKm);
-    return mapped.map((entry) => entry.hospital);
-  } catch {
-    return [];
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-function getCityFallbackHospitals(lat, lng, cityHint = '') {
-  let nearestCity = null;
-  let nearestDist = Infinity;
-
-  for (const dataset of CITY_FALLBACK_DATASETS) {
-    const dist = haversineKm(lat, lng, dataset.lat, dataset.lng);
-    if (dist <= 50 && dist < nearestDist) {
-      nearestDist = dist;
-      nearestCity = dataset;
+    // Ensure all beds exist idempotently (even if hospital row existed from an earlier partial run)
+    const beds = store.bedsByNin.get(ninVal) || [];
+    for (const rawBed of beds) {
+      const bedItem = {
+        ...rawBed,
+        [bedPk]: String(rawBed.NINId || ninVal),
+        NINId: String(rawBed.NINId || ninVal),
+        bed_id: String(rawBed.bed_id),
+        city: normalizeCityKey(rawBed.city || rawHospital.city),
+      };
+      try {
+        await client.send(
+          new PutCommand({
+            TableName: TABLE_NAMES.BEDS,
+            Item: bedItem,
+            ConditionExpression: 'attribute_not_exists(#bid)',
+            ExpressionAttributeNames: { '#bid': 'bed_id' },
+          })
+        );
+        bedsInserted += 1;
+      } catch (err) {
+        if (err?.name !== 'ConditionalCheckFailedException') {
+          if (isDynamoConnectivityError(err)) {
+            markDynamoUnavailable(err);
+            break;
+          }
+          console.warn(`[SEED] Bed insert warning (${bedItem.bed_id}):`, err.message);
+        }
+      }
     }
+    void insertedHospital;
   }
-
-  if (nearestCity) {
-    return nearestCity.hospitals.map((item) =>
-      normalizeHospital({
-        ...item,
-        specialties: buildDeterministicSpecialties(item.hospitalId),
-        bedTypes: buildDefaultBedTypes(item.hospitalId),
-        lastUpdated: new Date().toISOString(),
-      })
-    );
-  }
-
-  // Generic local fallback list (10 facilities) using city name so any searched Indian city returns >=10 hospitals
-  const cleanCity = (cityHint || 'Local City').split(',')[0].trim() || 'Local City';
-  const slug = cleanCity.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'city';
-
-  const templates = [
-    { suffix: 'district_govt', name: `${cleanCity} District Government Hospital`, dLat: 0.012, dLng: 0.014, phone: '+91-108' },
-    { suffix: 'medical_college', name: `${cleanCity} Medical College & Emergency Hospital`, dLat: 0.019, dLng: -0.011, phone: '+91-108' },
-    { suffix: 'multispeciality', name: `${cleanCity} Multispeciality Hospital & Trauma Centre`, dLat: -0.016, dLng: 0.011, phone: '+91-102' },
-    { suffix: 'sadar', name: `${cleanCity} Sadar Hospital`, dLat: -0.009, dLng: 0.019, phone: '+91-108' },
-    { suffix: 'nursing_home', name: `Sanjeevani Nursing Home & Emergency Care, ${cleanCity}`, dLat: 0.008, dLng: -0.018, phone: '+91-108' },
-    { suffix: 'lifeline', name: `LifeLine Critical Care & Nursing Home, ${cleanCity}`, dLat: -0.021, dLng: -0.015, phone: '+91-108' },
-    { suffix: 'heart_neuro', name: `${cleanCity} Heart & Neuro Medical Institute`, dLat: 0.024, dLng: 0.009, phone: '+91-108' },
-    { suffix: 'apex_care', name: `Apex Care Hospital & ICU, ${cleanCity}`, dLat: -0.027, dLng: 0.021, phone: '+91-108' },
-    { suffix: 'city_clinic', name: `${cleanCity} City Polyclinic & Nursing Home`, dLat: 0.014, dLng: 0.028, phone: '+91-108' },
-    { suffix: 'seva_trust', name: `Seva Charitable Hospital & Trauma Unit, ${cleanCity}`, dLat: -0.014, dLng: -0.028, phone: '+91-108' },
-  ];
-
-  return templates.map((tpl) => {
-    const hospitalId = `loc_${slug}_${tpl.suffix}`;
-    return normalizeHospital({
-      hospitalId,
-      name: tpl.name,
-      address: `Central Emergency Zone, ${cleanCity}`,
-      lat: Number((lat + tpl.dLat).toFixed(6)),
-      lng: Number((lng + tpl.dLng).toFixed(6)),
-      phone: tpl.phone,
-      receptionPhone: tpl.phone,
-      specialties: buildDeterministicSpecialties(hospitalId),
-      bedTypes: buildDefaultBedTypes(hospitalId),
-      lastUpdated: new Date().toISOString(),
-    });
-  });
-}
-
-async function cacheDynamicHospitalsAndLodges(hospitals, client) {
-  if (!hospitals || hospitals.length === 0) return;
-  const lodges = hospitals.map(buildShelterForHospital);
-
-  if (client) {
-    await Promise.all(
-      hospitals.map((h) =>
-        client
-          .send(
-            new PutCommand({
-              TableName: config.aws.hospitalsTable,
-              Item: h,
-              ConditionExpression: 'attribute_not_exists(hospitalId)',
-            })
-          )
-          .catch(() => null)
-      )
-    );
-    await Promise.all(
-      lodges.map((l) =>
-        client
-          .send(
-            new PutCommand({
-              TableName: config.aws.lodgesTable,
-              Item: l,
-              ConditionExpression: 'attribute_not_exists(lodgeId)',
-            })
-          )
-          .catch(() => null)
-      )
-    );
-    return;
-  }
-
-  const store = getMemoryStore();
-  for (const h of hospitals) {
-    if (!store.hospitals.some((existing) => existing.hospitalId === h.hospitalId)) {
-      store.hospitals.push(h);
-    }
-  }
-  for (const l of lodges) {
-    if (!store.lodges.some((existing) => existing.lodgeId === l.lodgeId)) {
-      store.lodges.push(l);
-    }
-  }
-}
-
-async function listHospitalsAndLodges({ lat = null, lng = null, city = '' } = {}) {
-  const client = getDocClient();
-  let allHospitals = [];
-  let allLodges = [];
-
-  if (client) {
-    const [hospRes, lodgeRes] = await Promise.all([
-      client.send(new ScanCommand({ TableName: config.aws.hospitalsTable })),
-      client.send(new ScanCommand({ TableName: config.aws.lodgesTable })),
-    ]);
-
-    const normalized = await Promise.all(
-      (hospRes.Items || []).map((item) => ensureDynamoHospitalDefaults(client, item))
-    );
-    allHospitals = await Promise.all(
-      normalized.map((hospital) => releaseExpiredLocksIfNeeded(hospital, client))
-    );
-    allLodges = lodgeRes.Items || [];
-  } else {
-    const store = getMemoryStore();
-    allHospitals = await Promise.all(
-      store.hospitals.map((hospital) => releaseExpiredLocksIfNeeded(hospital, null))
-    );
-    allLodges = store.lodges.map((l) => ({ ...l }));
-  }
-
-  const hasCoords =
-    lat !== null && lng !== null && Number.isFinite(lat) && Number.isFinite(lng);
-
-  if (!hasCoords) {
-    return {
-      hospitals: allHospitals.map((h) => ({ ...h })),
-      lodges: allLodges,
-    };
-  }
-
-  // Layer 1: Seeded & previously cached hospitals within 25 km (seeded marked verified)
-  const nearbyCached = allHospitals
-    .filter((h) => haversineKm(lat, lng, h.lat, h.lng) <= SEEDED_RADIUS_KM)
-    .map((h) => (h.hospitalId.startsWith('hosp_') ? { ...h, verified: true } : { ...h }));
-
-  // Prioritize verified seeded entries first so they always win deduplication
-  nearbyCached.sort((a, b) => {
-    if (Boolean(a.verified) !== Boolean(b.verified)) {
-      return a.verified ? -1 : 1;
-    }
-    return haversineKm(lat, lng, a.lat, a.lng) - haversineKm(lat, lng, b.lat, b.lng);
-  });
-
-  if (nearbyCached.length >= MIN_HOSPITALS_TARGET) {
-    nearbyCached.sort((a, b) => haversineKm(lat, lng, a.lat, a.lng) - haversineKm(lat, lng, b.lat, b.lng));
-    return {
-      hospitals: nearbyCached.slice(0, MAX_HOSPITALS_RETURNED),
-      lodges: allLodges,
-    };
-  }
-
-  let merged = [...nearbyCached];
-  const newlyDiscovered = [];
-  let resolvedCity = (city || '').split(',')[0].trim();
-
-  // Layer 2: Always query Overpass API (20 km radius) when < 10 hospitals cached
-  const overpassResults = await queryOverpassHospitals(lat, lng, resolvedCity);
-  if (overpassResults.length > 0) {
-    const res2 = mergeUniqueHospitals(merged, overpassResults);
-    merged = res2.merged;
-    newlyDiscovered.push(...res2.added);
-  }
-
-  // Layer 3: Nominatim fallback if total < 10
-  if (merged.length < MIN_HOSPITALS_TARGET) {
-    if (!resolvedCity) {
-      resolvedCity = await resolveCityNameFromCoords(lat, lng);
-    }
-    const nominatimResults = await queryNominatimHospitals(lat, lng, resolvedCity);
-    if (nominatimResults.length > 0) {
-      const res3 = mergeUniqueHospitals(merged, nominatimResults);
-      merged = res3.merged;
-      newlyDiscovered.push(...res3.added);
-    }
-  }
-
-  // Layer 4: Major city static fallback (10+ real hospitals) if still < 10
-  if (merged.length < MIN_HOSPITALS_TARGET) {
-    const fallbackResults = getCityFallbackHospitals(lat, lng, resolvedCity);
-    const res4 = mergeUniqueHospitals(merged, fallbackResults);
-    merged = res4.merged;
-    newlyDiscovered.push(...res4.added);
-  }
-
-  // Sort nearest first and cap to 15 (guaranteeing 10-15 hospitals)
-  merged.sort((a, b) => haversineKm(lat, lng, a.lat, a.lng) - haversineKm(lat, lng, b.lat, b.lng));
-  const finalHospitals = merged.slice(0, MAX_HOSPITALS_RETURNED);
-
-  // Cache only the hospitals included in the response (plus their nearby shelters)
-  const toCache = newlyDiscovered.filter((item) =>
-    finalHospitals.some((finalItem) => finalItem.hospitalId === item.hospitalId)
-  );
-  if (toCache.length > 0) {
-    await cacheDynamicHospitalsAndLodges(toCache, client);
-  }
-  const freshLodges = toCache.map(buildShelterForHospital);
 
   return {
-    hospitals: finalHospitals,
-    lodges: [...allLodges, ...freshLodges],
+    seeded: true,
+    fallback: false,
+    hospitalsInserted,
+    bedsInserted,
+    totalCatalogHospitals: store.hospitalsByNin.size,
   };
 }
 
-async function getHospitalDetail(hospitalId) {
-  const client = getDocClient();
-
-  if (client) {
-    const res = await client.send(
-      new GetCommand({
-        TableName: config.aws.hospitalsTable,
-        Key: { hospitalId },
-      })
+async function hydrateDynamoHospital(client, rawHospital) {
+  const nin = String(rawHospital.NINId || rawHospital.NINid);
+  let beds = await fetchBedsForHospitalDynamo(client, nin).catch(() => []);
+  if (beds.length === 0) {
+    beds = buildInitialBedsForHospital({
+      NINId: nin,
+      city: rawHospital.city,
+      hospitalId: rawHospital.hospitalId,
+      totalBedsOverride: rawHospital.totalBeds,
+    });
+    const bedPk = getBedPartitionKeyName();
+    await Promise.all(
+      beds.map((bed) =>
+        client
+          .send(
+            new PutCommand({
+              TableName: TABLE_NAMES.BEDS,
+              Item: { ...bed, [bedPk]: nin, NINId: nin },
+              ConditionExpression: 'attribute_not_exists(#bid)',
+              ExpressionAttributeNames: { '#bid': 'bed_id' },
+            })
+          )
+          .catch(() => null)
+      )
     );
-    if (!res.Item) return null;
-
-    const normalized = await ensureDynamoHospitalDefaults(client, res.Item);
-    const hospital = await releaseExpiredLocksIfNeeded(normalized, client);
-
-    const lodgeRes = await client.send(
-      new ScanCommand({
-        TableName: config.aws.lodgesTable,
-        FilterExpression: 'hospitalId = :hid',
-        ExpressionAttributeValues: { ':hid': hospitalId },
-      })
-    );
-    const lodges = (lodgeRes.Items || []).sort(
-      (a, b) => Number(a.distanceMeters ?? 0) - Number(b.distanceMeters ?? 0)
-    );
-
-    return { hospital, lodges };
   }
 
+  const checked = await releaseExpiredLocksIfNeeded({ ...rawHospital, NINId: nin }, beds, client);
+  indexHospitalInMemory(checked.view, checked.beds);
+  return checked.view;
+}
+
+async function queryHospitalsByCityDynamo(client, cityKey) {
+  try {
+    const res = await client.send(
+      new QueryCommand({
+        TableName: TABLE_NAMES.HOSPITALS,
+        KeyConditionExpression: '#city = :city',
+        ExpressionAttributeNames: { '#city': 'city' },
+        ExpressionAttributeValues: { ':city': normalizeCityKey(cityKey) },
+      })
+    );
+    const items = res.Items || [];
+    if (items.length === 0) return [];
+    return Promise.all(items.map((raw) => hydrateDynamoHospital(client, raw)));
+  } catch (err) {
+    if (isDynamoConnectivityError(err)) {
+      markDynamoUnavailable(err);
+    } else {
+      console.warn('[DDB] City query warning:', err.message);
+    }
+    return [];
+  }
+}
+
+async function scanAllHospitalsDynamo(client) {
+  try {
+    const items = [];
+    let lastKey = undefined;
+    do {
+      const res = await client.send(
+        new ScanCommand({
+          TableName: TABLE_NAMES.HOSPITALS,
+          ExclusiveStartKey: lastKey,
+        })
+      );
+      if (Array.isArray(res.Items)) {
+        items.push(...res.Items);
+      }
+      lastKey = res.LastEvaluatedKey;
+    } while (lastKey);
+
+    if (items.length === 0) return [];
+    return Promise.all(items.map((raw) => hydrateDynamoHospital(client, raw)));
+  } catch (err) {
+    if (isDynamoConnectivityError(err)) {
+      markDynamoUnavailable(err);
+    } else {
+      console.warn('[DDB] Hospitals scan warning:', err.message);
+    }
+    return [];
+  }
+}
+
+/**
+ * Queries JeevanSetu_Hospitals by city (or scans across cities if city is omitted or near a border),
+ * filters within 20 km using Haversine when (lat, lng) is provided, sorts nearest-first,
+ * and caps to the top 15 hospitals — zero Overpass calls, never fails.
+ */
+async function listHospitalsAndLodges({ lat = null, lng = null, city = '' } = {}) {
+  const hasCoords = lat !== null && lng !== null && Number.isFinite(lat) && Number.isFinite(lng);
+  const cityKey = normalizeCityKey(city);
+
+  try {
+    const client = getDynamoDocClient();
+    const store = getMemoryStore();
+
+    let candidateViews = [];
+
+    if (client) {
+      if (cityKey) {
+        candidateViews = await queryHospitalsByCityDynamo(client, cityKey);
+      }
+      if (candidateViews.length === 0) {
+        candidateViews = await scanAllHospitalsDynamo(client);
+      }
+    }
+
+    // If DynamoDB is disabled or empty for the requested city, fall back seamlessly to curated seed store
+    if (candidateViews.length === 0) {
+      for (const rawHospital of store.hospitalsByNin.values()) {
+        if (cityKey && rawHospital.city !== cityKey && hasCoords) {
+          // Include cross-border check only if within 20km
+          if (haversineKm(lat, lng, rawHospital.lat, rawHospital.lng) > MAX_RADIUS_KM) {
+            continue;
+          }
+        } else if (cityKey && !hasCoords && rawHospital.city !== cityKey) {
+          continue;
+        }
+        const beds = store.bedsByNin.get(rawHospital.NINId) || [];
+        const checked = await releaseExpiredLocksIfNeeded(rawHospital, beds, null);
+        candidateViews.push(checked.view);
+      }
+    }
+
+    if (hasCoords) {
+      let within20Km = candidateViews.filter(
+        (h) => haversineKm(lat, lng, h.lat, h.lng) <= MAX_RADIUS_KM
+      );
+
+      // Border fallback: if querying by city missed border hospitals in DynamoDB, scan across all cities
+      if (within20Km.length === 0 && cityKey) {
+        if (client && getDynamoDocClient()) {
+          const scanned = await scanAllHospitalsDynamo(client);
+          within20Km = scanned.filter(
+            (h) => haversineKm(lat, lng, h.lat, h.lng) <= MAX_RADIUS_KM
+          );
+        } else {
+          const memAll = [];
+          for (const rawHospital of store.hospitalsByNin.values()) {
+            const beds = store.bedsByNin.get(rawHospital.NINId) || [];
+            const checked = await releaseExpiredLocksIfNeeded(rawHospital, beds, null);
+            memAll.push(checked.view);
+          }
+          within20Km = memAll.filter(
+            (h) => haversineKm(lat, lng, h.lat, h.lng) <= MAX_RADIUS_KM
+          );
+        }
+      }
+
+      within20Km.sort(
+        (a, b) => haversineKm(lat, lng, a.lat, a.lng) - haversineKm(lat, lng, b.lat, b.lng)
+      );
+      const topHospitals = within20Km.slice(0, MAX_HOSPITALS_RETURNED);
+      return {
+        hospitals: topHospitals,
+        lodges: getLodgesForHospitals(topHospitals),
+      };
+    }
+
+    const capped = candidateViews.slice(0, MAX_HOSPITALS_RETURNED);
+    return {
+      hospitals: capped,
+      lodges: getLodgesForHospitals(capped),
+    };
+  } catch (err) {
+    console.warn('[hospitalStore] Safe fallback for listHospitalsAndLodges:', err.message);
+    return { hospitals: [], lodges: [] };
+  }
+}
+
+async function resolveHospitalRecord(hospitalIdOrNin) {
+  const target = String(hospitalIdOrNin || '').trim();
+  if (!target) return null;
+
   const store = getMemoryStore();
-  const found = store.hospitals.find((h) => h.hospitalId === hospitalId);
-  if (!found) return null;
+  const mappedNin = store.idToNin.get(target) || target;
+  const memHospital = store.hospitalsByNin.get(mappedNin);
+  const client = getDynamoDocClient();
 
-  const hospital = await releaseExpiredLocksIfNeeded(found, null);
-  const lodges = store.lodges
-    .filter((lodge) => lodge.hospitalId === hospitalId)
-    .sort((a, b) => Number(a.distanceMeters ?? 0) - Number(b.distanceMeters ?? 0));
+  if (client && memHospital) {
+    try {
+      const beds = await fetchBedsForHospitalDynamo(client, memHospital.NINId);
+      if (beds.length > 0) {
+        return releaseExpiredLocksIfNeeded(memHospital, beds, client);
+      }
+    } catch (err) {
+      if (isDynamoConnectivityError(err)) {
+        markDynamoUnavailable(err);
+      }
+    }
+  }
 
-  return { hospital: { ...hospital }, lodges };
+  if (client) {
+    try {
+      const scanRes = await client.send(
+        new ScanCommand({
+          TableName: TABLE_NAMES.HOSPITALS,
+          FilterExpression: '#nin = :id OR #ninAlt = :id OR #hid = :id',
+          ExpressionAttributeNames: {
+            '#nin': 'NINId',
+            '#ninAlt': 'NINid',
+            '#hid': 'hospitalId',
+          },
+          ExpressionAttributeValues: { ':id': target },
+          Limit: 1,
+        })
+      );
+      const item = scanRes.Items?.[0];
+      if (item) {
+        const nin = String(item.NINId || item.NINid);
+        const beds = await fetchBedsForHospitalDynamo(client, nin).catch(() => []);
+        const effectiveBeds =
+          beds.length > 0
+            ? beds
+            : buildInitialBedsForHospital({
+                NINId: nin,
+                city: item.city,
+                hospitalId: item.hospitalId,
+                totalBedsOverride: item.totalBeds,
+              });
+        return releaseExpiredLocksIfNeeded({ ...item, NINId: nin }, effectiveBeds, client);
+      }
+    } catch (err) {
+      if (isDynamoConnectivityError(err)) {
+        markDynamoUnavailable(err);
+      }
+    }
+  }
+
+  if (memHospital) {
+    const beds = store.bedsByNin.get(memHospital.NINId) || [];
+    return releaseExpiredLocksIfNeeded(memHospital, beds, getDynamoDocClient());
+  }
+
+  return null;
+}
+
+async function getHospitalDetail(hospitalIdOrNin) {
+  const resolved = await resolveHospitalRecord(hospitalIdOrNin);
+  if (!resolved) return null;
+
+  const lodges = getLodgesForHospitals([resolved.view]).sort(
+    (a, b) => Number(a.distanceMeters ?? 0) - Number(b.distanceMeters ?? 0)
+  );
+
+  return { hospital: resolved.view, lodges };
 }
 
 class StoreError extends Error {
@@ -925,7 +1099,7 @@ class StoreError extends Error {
   }
 }
 
-async function bookBed(hospitalId, { specialty = null, bedType = null } = {}) {
+async function bookBed(hospitalIdOrNin, { specialty = null, bedType = null, userId = null } = {}) {
   const validSpec = specialty && VALID_SPECIALTIES.includes(specialty) ? specialty : null;
   const validBedType = bedType && VALID_BED_TYPES.includes(bedType) ? bedType : null;
 
@@ -937,18 +1111,12 @@ async function bookBed(hospitalId, { specialty = null, bedType = null } = {}) {
     );
   }
 
-  const detail = await getHospitalDetail(hospitalId);
-  if (!detail) {
+  const resolved = await resolveHospitalRecord(hospitalIdOrNin);
+  if (!resolved) {
     throw new StoreError('hospital_not_found', 404, 'Hospital not found.');
   }
 
-  const currentHospital = detail.hospital;
-  const targetBedType =
-    validBedType ||
-    (Number(currentHospital.bedTypes?.emergency?.available ?? 0) > 0
-      ? 'emergency'
-      : VALID_BED_TYPES.find((bt) => Number(currentHospital.bedTypes?.[bt]?.available ?? 0) > 0) ||
-        null);
+  const { view: currentHospital, beds } = resolved;
 
   if (validBedType && Number(currentHospital.bedTypes?.[validBedType]?.available ?? 0) <= 0) {
     throw new StoreError(
@@ -961,9 +1129,26 @@ async function bookBed(hospitalId, { specialty = null, bedType = null } = {}) {
   if (
     !validBedType &&
     validSpec &&
-    Number(currentHospital.specialties?.[validSpec]?.bedsAvailable ?? 0) <= 0 &&
-    Number(currentHospital.availableBeds ?? 0) <= 0
+    Number(currentHospital.specialties?.[validSpec]?.bedsAvailable ?? 0) <= 0
   ) {
+    throw new StoreError(
+      'no_beds_available',
+      409,
+      'No available beds remain in this specialty right now.'
+    );
+  }
+
+  let targetBed = null;
+  if (validBedType) {
+    targetBed = beds.find((b) => b.available === true && b.bedType === validBedType) || null;
+  } else if (validSpec) {
+    targetBed =
+      beds.find((b) => b.available === true && b.specialty === validSpec && b.bedType === 'emergency') ||
+      beds.find((b) => b.available === true && b.specialty === validSpec) ||
+      null;
+  }
+
+  if (!targetBed) {
     throw new StoreError(
       'no_beds_available',
       409,
@@ -973,237 +1158,265 @@ async function bookBed(hospitalId, { specialty = null, bedType = null } = {}) {
 
   const nowMs = Date.now();
   const lockedAt = new Date(nowMs).toISOString();
-  const expiresAtMs = nowMs + LOCK_DURATION_MS;
-  const expiresAt = new Date(expiresAtMs).toISOString();
-  const ttlEpochSeconds = Math.floor(expiresAtMs / 1000);
-  const bedId = generateBedId();
+  const expiresAt = new Date(nowMs + LOCK_DURATION_MS).toISOString();
+  const holdBedId = generateBedId();
 
-  const lockEntry = {
-    bedId,
+  // Strictly generate patientId ONLY on booking and link user -> NINId -> activeBooking
+  const patientId = await assignBookingToUser(userId, {
     specialty: validSpec,
-    bedType: targetBedType,
-    lockedAt,
-    expiresAt,
-    status: 'LOCKED',
-  };
+    bedType: validBedType || targetBed.bedType,
+    linkedNINId: currentHospital.NINId,
+    activeBooking: {
+      NINId: currentHospital.NINId,
+      city: currentHospital.city,
+      hospitalName: currentHospital.name,
+      bed_id: targetBed.bed_id,
+      bedId: holdBedId,
+      bedType: targetBed.bedType,
+      expiresAt,
+    },
+  });
 
-  const client = getDocClient();
+  const client = getDynamoDocClient();
   if (client) {
-    const specBeds = validSpec
-      ? Number(currentHospital.specialties?.[validSpec]?.bedsAvailable ?? 0)
-      : 0;
-    const decSpec = Boolean(validSpec && specBeds > 0);
-    const btBeds = targetBedType
-      ? Number(currentHospital.bedTypes?.[targetBedType]?.available ?? 0)
-      : 0;
-    const decBt = Boolean(targetBedType && btBeds > 0);
-
-    const setClauses = [
-      'availableBeds = availableBeds - :one',
-      'lockedBeds = list_append(if_not_exists(lockedBeds, :emptyList), :newLock)',
-      'lastUpdated = :now',
-    ];
-    const condClauses = ['availableBeds > :zero'];
-    const exprNames = {};
-
-    if (decSpec) {
-      setClauses.push('specialties.#spec.bedsAvailable = specialties.#spec.bedsAvailable - :one');
-      condClauses.push('specialties.#spec.bedsAvailable > :zero');
-      exprNames['#spec'] = validSpec;
-    }
-    if (decBt) {
-      setClauses.push('bedTypes.#bt.available = bedTypes.#bt.available - :one');
-      condClauses.push('bedTypes.#bt.available > :zero');
-      exprNames['#bt'] = targetBedType;
-    }
-
     try {
-      const updateParams = {
-        TableName: config.aws.hospitalsTable,
-        Key: { hospitalId },
-        ConditionExpression: condClauses.join(' AND '),
-        UpdateExpression: `SET ${setClauses.join(', ')}`,
-        ExpressionAttributeValues: {
-          ':zero': 0,
-          ':one': 1,
-          ':emptyList': [],
-          ':newLock': [lockEntry],
-          ':now': lockedAt,
-        },
-        ReturnValues: 'ALL_NEW',
-      };
-      if (Object.keys(exprNames).length > 0) {
-        updateParams.ExpressionAttributeNames = exprNames;
-      }
-
-      const updatedRes = await client.send(new UpdateCommand(updateParams));
-
-      await client
-        .send(
-          new PutCommand({
-            TableName: config.aws.bedHoldsTable,
-            Item: {
-              bedId,
-              hospitalId,
-              specialty: validSpec,
-              bedType: targetBedType,
-              lockedAt,
-              expiresAt: ttlEpochSeconds,
-              expiresAtIso: expiresAt,
-              status: 'LOCKED',
-            },
-          })
-        )
-        .catch((err) => {
-          console.warn('[BedHolds] Could not write hold record:', err.message);
-        });
-
-      return {
-        bedId,
-        expiresAt,
-        hospital: normalizeHospital(updatedRes.Attributes),
-      };
+      await client.send(
+        new UpdateCommand({
+          TableName: TABLE_NAMES.BEDS,
+          Key: { NINId: String(currentHospital.NINId), bed_id: String(targetBed.bed_id) },
+          ConditionExpression: '#avail = :t AND #locked = :f AND #alloc = :f',
+          UpdateExpression:
+            'SET #avail = :f, #locked = :t, #alloc = :f, #disc = :nullVal, #pid = :pid, #uid = :uid, #exp = :exp, #hold = :hold, #lockedAt = :now',
+          ExpressionAttributeNames: {
+            '#avail': 'available',
+            '#locked': 'locked',
+            '#alloc': 'allocated',
+            '#disc': 'dischargeTimeMins',
+            '#pid': 'patientId',
+            '#uid': 'userId',
+            '#exp': 'expiresAt',
+            '#hold': 'holdCode',
+            '#lockedAt': 'lockedAt',
+          },
+          ExpressionAttributeValues: {
+            ':t': true,
+            ':f': false,
+            ':nullVal': null,
+            ':pid': patientId,
+            ':uid': userId ? String(userId) : null,
+            ':exp': expiresAt,
+            ':hold': holdBedId,
+            ':now': lockedAt,
+          },
+        })
+      );
     } catch (err) {
-      if (err && err.name === 'ConditionalCheckFailedException') {
+      if (err?.name === 'ConditionalCheckFailedException') {
         throw new StoreError(
           'no_beds_available',
           409,
-          'No available beds remain at this hospital right now.'
+          'This bed was just reserved. Please try another option.'
         );
       }
-      throw err;
+      if (isDynamoConnectivityError(err)) {
+        markDynamoUnavailable(err);
+      } else {
+        throw new StoreError('no_beds_available', 409, 'Unable to lock bed right now.');
+      }
     }
   }
 
+  const nextBeds = beds.map((b) =>
+    b.bed_id === targetBed.bed_id
+      ? {
+          ...b,
+          available: false,
+          locked: true,
+          allocated: false,
+          dischargeTimeMins: null,
+          patientId,
+          userId: userId ? String(userId) : null,
+          expiresAt,
+          holdCode: holdBedId,
+          lockedAt,
+        }
+      : b
+  );
+
   const store = getMemoryStore();
-  const idx = store.hospitals.findIndex((h) => h.hospitalId === hospitalId);
-  const hospital = store.hospitals[idx];
-
-  if (!hospital || Number(hospital.availableBeds ?? 0) <= 0) {
-    throw new StoreError(
-      'no_beds_available',
-      409,
-      'No available beds remain at this hospital right now.'
-    );
-  }
-
-  const nextSpecialties = { ...hospital.specialties };
-  if (validSpec && nextSpecialties[validSpec] && Number(nextSpecialties[validSpec].bedsAvailable ?? 0) > 0) {
-    nextSpecialties[validSpec] = {
-      ...nextSpecialties[validSpec],
-      bedsAvailable: Number(nextSpecialties[validSpec].bedsAvailable) - 1,
-    };
-  }
-
-  const nextBedTypes = { ...hospital.bedTypes };
-  if (targetBedType && nextBedTypes[targetBedType] && Number(nextBedTypes[targetBedType].available ?? 0) > 0) {
-    nextBedTypes[targetBedType] = {
-      ...nextBedTypes[targetBedType],
-      available: Number(nextBedTypes[targetBedType].available) - 1,
-    };
-  }
-
-  const updatedHospital = {
-    ...hospital,
-    availableBeds: Math.max(0, Number(hospital.availableBeds) - 1),
-    specialties: nextSpecialties,
-    bedTypes: nextBedTypes,
-    lockedBeds: [...(hospital.lockedBeds || []), lockEntry],
+  const rawHospital = store.hospitalsByNin.get(currentHospital.NINId) || currentHospital;
+  const nextRaw = {
+    ...rawHospital,
     lastUpdated: lockedAt,
+    ...(typeof rawHospital.staffAvailableOverride === 'number'
+      ? { staffAvailableOverride: Math.max(0, rawHospital.staffAvailableOverride - 1) }
+      : {}),
   };
+  const updatedView = buildHospitalFromBeds(nextRaw, nextBeds);
+  indexHospitalInMemory(updatedView, nextBeds);
 
-  store.hospitals[idx] = updatedHospital;
-  store.bedHolds.set(bedId, {
-    bedId,
-    hospitalId,
-    specialty: validSpec,
-    bedType: targetBedType,
-    lockedAt,
-    expiresAt: ttlEpochSeconds,
-    expiresAtIso: expiresAt,
-    status: 'LOCKED',
-  });
+  if (getDynamoDocClient()) {
+    await syncHospitalSummaryDynamo(getDynamoDocClient(), updatedView.city, updatedView.NINId, updatedView);
+  }
 
   return {
-    bedId,
+    bedId: holdBedId,
+    bed_id: targetBed.bed_id,
+    patientId,
     expiresAt,
-    hospital: { ...updatedHospital },
+    hospital: updatedView,
   };
 }
 
-async function releaseBed(hospitalId, bedId) {
-  if (!bedId || typeof bedId !== 'string') {
+async function releaseBed(hospitalIdOrNin, bedIdOrCode, { userId = null } = {}) {
+  if (!bedIdOrCode || typeof bedIdOrCode !== 'string') {
     throw new StoreError('invalid_bed_id', 400, 'bedId is required.');
   }
 
-  const detail = await getHospitalDetail(hospitalId);
-  if (!detail) {
+  const resolved = await resolveHospitalRecord(hospitalIdOrNin);
+  if (!resolved) {
     throw new StoreError('hospital_not_found', 404, 'Hospital not found.');
   }
 
-  const hospital = detail.hospital;
-  const targetLock = (hospital.lockedBeds || []).find((lock) => lock.bedId === bedId);
+  const { view: currentHospital, beds } = resolved;
+  const targetBed = beds.find(
+    (b) => b.locked === true && (b.holdCode === bedIdOrCode || b.bed_id === bedIdOrCode)
+  );
 
-  if (!targetLock) {
+  if (!targetBed) {
+    if (userId) {
+      await clearUserBookingLink(userId).catch(() => null);
+    }
     return {
       released: false,
       alreadyReleased: true,
-      hospital,
+      hospital: currentHospital,
     };
   }
 
   const nowIso = new Date().toISOString();
-  const updatedHospital = applyReleasedLocksToObject(hospital, [targetLock], nowIso);
-
-  const client = getDocClient();
+  const client = getDynamoDocClient();
   if (client) {
-    await client.send(
-      new UpdateCommand({
-        TableName: config.aws.hospitalsTable,
-        Key: { hospitalId },
-        UpdateExpression:
-          'SET availableBeds = :avail, lockedBeds = :locked, specialties = :specs, bedTypes = :btypes, lastUpdated = :now',
-        ExpressionAttributeValues: {
-          ':avail': updatedHospital.availableBeds,
-          ':locked': updatedHospital.lockedBeds,
-          ':specs': updatedHospital.specialties,
-          ':btypes': updatedHospital.bedTypes,
-          ':now': nowIso,
-        },
-      })
-    );
-
     await client
       .send(
-        new DeleteCommand({
-          TableName: config.aws.bedHoldsTable,
-          Key: { bedId },
+        new UpdateCommand({
+          TableName: TABLE_NAMES.BEDS,
+          Key: { NINId: String(currentHospital.NINId), bed_id: String(targetBed.bed_id) },
+          ConditionExpression: '#locked = :t',
+          UpdateExpression:
+            'SET #avail = :t, #locked = :f, #alloc = :f, #disc = :nullVal, #pid = :nullVal, #uid = :nullVal, #exp = :nullVal, #hold = :nullVal',
+          ExpressionAttributeNames: {
+            '#avail': 'available',
+            '#locked': 'locked',
+            '#alloc': 'allocated',
+            '#disc': 'dischargeTimeMins',
+            '#pid': 'patientId',
+            '#uid': 'userId',
+            '#exp': 'expiresAt',
+            '#hold': 'holdCode',
+          },
+          ExpressionAttributeValues: {
+            ':t': true,
+            ':f': false,
+            ':nullVal': null,
+          },
         })
       )
-      .catch(() => null);
-
-    return {
-      released: true,
-      alreadyReleased: false,
-      hospital: updatedHospital,
-    };
+      .catch((err) => {
+        if (isDynamoConnectivityError(err)) markDynamoUnavailable(err);
+        return null;
+      });
   }
+
+  const nextBeds = beds.map((b) =>
+    b.bed_id === targetBed.bed_id
+      ? {
+          ...b,
+          available: true,
+          locked: false,
+          allocated: false,
+          dischargeTimeMins: null,
+          patientId: null,
+          userId: null,
+          expiresAt: null,
+          holdCode: null,
+        }
+      : b
+  );
 
   const store = getMemoryStore();
-  const idx = store.hospitals.findIndex((h) => h.hospitalId === hospitalId);
-  if (idx !== -1) {
-    store.hospitals[idx] = updatedHospital;
+  const rawHospital = store.hospitalsByNin.get(currentHospital.NINId) || currentHospital;
+  const nextRaw = {
+    ...rawHospital,
+    lastUpdated: nowIso,
+    ...(typeof rawHospital.staffAvailableOverride === 'number'
+      ? { staffAvailableOverride: rawHospital.staffAvailableOverride + 1 }
+      : {}),
+  };
+  const updatedView = buildHospitalFromBeds(nextRaw, nextBeds);
+  indexHospitalInMemory(updatedView, nextBeds);
+
+  if (getDynamoDocClient()) {
+    await syncHospitalSummaryDynamo(getDynamoDocClient(), updatedView.city, updatedView.NINId, updatedView);
   }
-  store.bedHolds.delete(bedId);
+
+  const ownerUserId = targetBed.userId || userId;
+  if (ownerUserId) {
+    await clearUserBookingLink(ownerUserId).catch(() => null);
+  }
 
   return {
     released: true,
     alreadyReleased: false,
-    hospital: { ...updatedHospital },
+    hospital: updatedView,
   };
 }
 
-async function joinWaitlist(hospitalId, { bedType = null, specialty = null } = {}) {
+/**
+ * Releases any unallocated (LOCKED) bed holds belonging to a user on sign-out.
+ */
+async function releaseUserLockedBeds(userId) {
+  if (!userId) return 0;
+  const normalizedUserId = String(userId);
+  let releasedCount = 0;
+
+  const store = getMemoryStore();
+  for (const [ninId, beds] of store.bedsByNin.entries()) {
+    const userLocks = beds.filter((b) => b.locked === true && b.userId === normalizedUserId);
+    for (const lock of userLocks) {
+      const res = await releaseBed(ninId, lock.holdCode || lock.bed_id, {
+        userId: normalizedUserId,
+      }).catch(() => null);
+      if (res?.released) releasedCount += 1;
+    }
+  }
+
+  const client = getDynamoDocClient();
+  if (client) {
+    try {
+      const scanRes = await client.send(
+        new ScanCommand({
+          TableName: TABLE_NAMES.BEDS,
+          FilterExpression: '#locked = :t AND #uid = :uid',
+          ExpressionAttributeNames: { '#locked': 'locked', '#uid': 'userId' },
+          ExpressionAttributeValues: { ':t': true, ':uid': normalizedUserId },
+        })
+      );
+      for (const item of scanRes.Items || []) {
+        const res = await releaseBed(item.NINId, item.bed_id, {
+          userId: normalizedUserId,
+        }).catch(() => null);
+        if (res?.released) releasedCount += 1;
+      }
+    } catch (err) {
+      if (isDynamoConnectivityError(err)) markDynamoUnavailable(err);
+    }
+  }
+
+  return releasedCount;
+}
+
+async function joinWaitlist(hospitalIdOrNin, { bedType = null, specialty = null, userId = null } = {}) {
   const validBedType = bedType && VALID_BED_TYPES.includes(bedType) ? bedType : null;
   const validSpec = specialty && VALID_SPECIALTIES.includes(specialty) ? specialty : null;
 
@@ -1215,16 +1428,15 @@ async function joinWaitlist(hospitalId, { bedType = null, specialty = null } = {
     );
   }
 
-  const detail = await getHospitalDetail(hospitalId);
-  if (!detail) {
+  const resolved = await resolveHospitalRecord(hospitalIdOrNin);
+  if (!resolved) {
     throw new StoreError('hospital_not_found', 404, 'Hospital not found.');
   }
 
-  const hospital = detail.hospital;
-  const nowIso = new Date().toISOString();
+  const { view: currentHospital, beds } = resolved;
 
   if (validBedType) {
-    const bt = hospital.bedTypes?.[validBedType];
+    const bt = currentHospital.bedTypes?.[validBedType];
     if (bt && bt.available > 0) {
       throw new StoreError(
         'beds_available_no_waitlist',
@@ -1233,7 +1445,7 @@ async function joinWaitlist(hospitalId, { bedType = null, specialty = null } = {
       );
     }
   } else if (validSpec) {
-    const sp = hospital.specialties?.[validSpec];
+    const sp = currentHospital.specialties?.[validSpec];
     if (sp && sp.bedsAvailable > 0) {
       throw new StoreError(
         'beds_available_no_waitlist',
@@ -1243,285 +1455,396 @@ async function joinWaitlist(hospitalId, { bedType = null, specialty = null } = {
     }
   }
 
-  const nextBedTypes = { ...hospital.bedTypes };
-  const nextSpecialties = { ...hospital.specialties };
-  let newPosition = 1;
-  let targetKey = validBedType || validSpec;
+  const nowIso = new Date().toISOString();
+  const targetKey = validBedType || validSpec;
+  const currentWaiting = validBedType
+    ? Number(currentHospital.bedTypes?.[validBedType]?.waiting ?? 0)
+    : Number(currentHospital.specialties?.[validSpec]?.waiting ?? 0);
+  const newPosition = currentWaiting + 1;
+  const queueToken = generateWaitlistToken(newPosition);
 
-  if (validBedType && nextBedTypes[validBedType]) {
-    newPosition = Number(nextBedTypes[validBedType].waiting ?? 0) + 1;
-    nextBedTypes[validBedType] = {
-      ...nextBedTypes[validBedType],
-      waiting: newPosition,
-    };
-  } else if (validSpec && nextSpecialties[validSpec]) {
-    newPosition = Number(nextSpecialties[validSpec].waiting ?? 0) + 1;
-    nextSpecialties[validSpec] = {
-      ...nextSpecialties[validSpec],
-      waiting: newPosition,
-    };
-  }
+  // Pick shortest-discharge allocated bed (preferring matching bedType/specialty)
+  const allocatedCandidates = beds
+    .filter((b) => b.allocated === true)
+    .sort((a, b) => Number(a.dischargeTimeMins ?? 99) - Number(b.dischargeTimeMins ?? 99));
 
-  const nextWaitingBeds = Number(hospital.waitingBeds ?? 0) + 1;
-  const token = generateWaitlistToken(newPosition);
+  const shortestAllocatedBed =
+    allocatedCandidates.find((b) =>
+      validBedType ? b.bedType === validBedType : b.specialty === validSpec
+    ) ||
+    allocatedCandidates[0] ||
+    beds[0];
 
-  const client = getDocClient();
-  if (client) {
-    const updatedRes = await client.send(
-      new UpdateCommand({
-        TableName: config.aws.hospitalsTable,
-        Key: { hospitalId },
-        UpdateExpression:
-          'SET bedTypes = :btypes, specialties = :specs, waitingBeds = :wait, lastUpdated = :now',
-        ExpressionAttributeValues: {
-          ':btypes': nextBedTypes,
-          ':specs': nextSpecialties,
-          ':wait': nextWaitingBeds,
-          ':now': nowIso,
-        },
-        ReturnValues: 'ALL_NEW',
-      })
-    );
+  const estimatedWaitMins = Number(shortestAllocatedBed?.dischargeTimeMins ?? 25);
+  const linkedBedId = shortestAllocatedBed?.bed_id || 'E-01';
 
-    return {
-      token,
-      position: newPosition,
-      targetKey,
-      waitingCount: newPosition,
-      hospital: normalizeHospital(updatedRes.Attributes),
-    };
+  const patientId = await assignWaitlistToUser(userId, {
+    specialty: validSpec,
+    bedType: validBedType,
+    linkedNINId: currentHospital.NINId,
+    activeWaitlist: {
+      NINId: currentHospital.NINId,
+      city: currentHospital.city,
+      hospitalName: currentHospital.name,
+      queueToken,
+      bedType: validBedType || shortestAllocatedBed?.bedType || 'emergency',
+      bedId: linkedBedId,
+      joinedAt: nowIso,
+      estimatedWaitMins,
+    },
+  });
+
+  const nextBeds = beds.map((b) =>
+    b.bed_id === linkedBedId ? { ...b, waiting: Number(b.waiting ?? 0) + 1 } : b
+  );
+
+  const client = getDynamoDocClient();
+  if (client && shortestAllocatedBed) {
+    await client
+      .send(
+        new UpdateCommand({
+          TableName: TABLE_NAMES.BEDS,
+          Key: {
+            NINId: String(currentHospital.NINId),
+            bed_id: String(shortestAllocatedBed.bed_id),
+          },
+          UpdateExpression: 'SET #wait = if_not_exists(#wait, :zero) + :one',
+          ExpressionAttributeNames: { '#wait': 'waiting' },
+          ExpressionAttributeValues: { ':zero': 0, ':one': 1 },
+        })
+      )
+      .catch((err) => {
+        if (isDynamoConnectivityError(err)) markDynamoUnavailable(err);
+      });
   }
 
   const store = getMemoryStore();
-  const idx = store.hospitals.findIndex((h) => h.hospitalId === hospitalId);
-  const updatedHospital = {
-    ...hospital,
-    bedTypes: nextBedTypes,
-    specialties: nextSpecialties,
-    waitingBeds: nextWaitingBeds,
+  const rawHospital = store.hospitalsByNin.get(currentHospital.NINId) || currentHospital;
+  const nextRaw = {
+    ...rawHospital,
+    bedTypeWaiting: { ...(rawHospital.bedTypeWaiting || {}) },
+    specialtyWaiting: { ...(rawHospital.specialtyWaiting || {}) },
+    waitlistQueue: [
+      ...(Array.isArray(rawHospital.waitlistQueue) ? rawHospital.waitlistQueue : []),
+      {
+        queueToken,
+        token: queueToken,
+        patientId,
+        userId: userId ? String(userId) : null,
+        bedType: validBedType || shortestAllocatedBed?.bedType || null,
+        specialty: validSpec,
+        bedId: linkedBedId,
+        targetKey,
+        joinedAt: nowIso,
+        estimatedWaitMins,
+      },
+    ],
     lastUpdated: nowIso,
   };
-  if (idx !== -1) {
-    store.hospitals[idx] = updatedHospital;
+
+  if (validBedType) {
+    nextRaw.bedTypeWaiting[validBedType] = newPosition;
+  } else if (validSpec) {
+    nextRaw.specialtyWaiting[validSpec] = newPosition;
+  }
+
+  const updatedView = buildHospitalFromBeds(nextRaw, nextBeds);
+  indexHospitalInMemory(updatedView, nextBeds);
+
+  if (getDynamoDocClient()) {
+    await syncHospitalSummaryDynamo(getDynamoDocClient(), updatedView.city, updatedView.NINId, updatedView);
   }
 
   return {
-    token,
+    token: queueToken,
+    queueToken,
+    patientId,
     position: newPosition,
     targetKey,
     waitingCount: newPosition,
-    hospital: { ...updatedHospital },
+    estimatedWaitMins,
+    hospital: updatedView,
   };
 }
 
-async function allocateBed(hospitalId, bedId) {
-  if (!bedId || typeof bedId !== 'string') {
+async function allocateBed(hospitalIdOrNin, bedIdOrCode) {
+  if (!bedIdOrCode || typeof bedIdOrCode !== 'string') {
     throw new StoreError('invalid_bed_id', 400, 'bedId is required.');
   }
 
-  const detail = await getHospitalDetail(hospitalId);
-  if (!detail) {
+  const resolved = await resolveHospitalRecord(hospitalIdOrNin);
+  if (!resolved) {
     throw new StoreError('hospital_not_found', 404, 'Hospital not found.');
   }
 
-  const hospital = detail.hospital;
-  const targetLock = (hospital.lockedBeds || []).find((lock) => lock.bedId === bedId);
-  if (!targetLock) {
+  const { view: currentHospital, beds } = resolved;
+  const targetBed = beds.find(
+    (b) => b.locked === true && (b.holdCode === bedIdOrCode || b.bed_id === bedIdOrCode)
+  );
+
+  if (!targetBed) {
     throw new StoreError(
       'lock_not_found',
       404,
-      `Locked bed ${bedId} was not found or already expired.`
+      `Locked bed ${bedIdOrCode} was not found or already expired.`
     );
   }
 
   const nowIso = new Date().toISOString();
-  const allocatedEntry = {
-    bedId: targetLock.bedId,
-    specialty: targetLock.specialty || null,
-    bedType: targetLock.bedType || null,
-    lockedAt: targetLock.lockedAt,
-    allocatedAt: nowIso,
-    status: 'ALLOCATED',
-  };
+  const dischargeTimeMins = 45;
 
-  const nextLocked = (hospital.lockedBeds || []).filter((lock) => lock.bedId !== bedId);
-  const nextAllocated = [allocatedEntry, ...(hospital.allocatedBeds || [])];
-
-  const client = getDocClient();
+  const client = getDynamoDocClient();
   if (client) {
-    const updatedRes = await client.send(
-      new UpdateCommand({
-        TableName: config.aws.hospitalsTable,
-        Key: { hospitalId },
-        UpdateExpression:
-          'SET lockedBeds = :locked, allocatedBeds = :allocated, lastUpdated = :now',
-        ExpressionAttributeValues: {
-          ':locked': nextLocked,
-          ':allocated': nextAllocated,
-          ':now': nowIso,
-        },
-        ReturnValues: 'ALL_NEW',
-      })
-    );
-
     await client
       .send(
-        new DeleteCommand({
-          TableName: config.aws.bedHoldsTable,
-          Key: { bedId },
+        new UpdateCommand({
+          TableName: TABLE_NAMES.BEDS,
+          Key: { NINId: String(currentHospital.NINId), bed_id: String(targetBed.bed_id) },
+          ConditionExpression: '#locked = :t',
+          UpdateExpression:
+            'SET #avail = :f, #locked = :f, #alloc = :t, #disc = :disc, #exp = :nullVal, #allocAt = :now',
+          ExpressionAttributeNames: {
+            '#avail': 'available',
+            '#locked': 'locked',
+            '#alloc': 'allocated',
+            '#disc': 'dischargeTimeMins',
+            '#exp': 'expiresAt',
+            '#allocAt': 'allocatedAt',
+          },
+          ExpressionAttributeValues: {
+            ':t': true,
+            ':f': false,
+            ':disc': dischargeTimeMins,
+            ':nullVal': null,
+            ':now': nowIso,
+          },
         })
       )
-      .catch(() => null);
-
-    return {
-      allocated: true,
-      allocatedBed: allocatedEntry,
-      hospital: normalizeHospital(updatedRes.Attributes),
-    };
+      .catch((err) => {
+        if (isDynamoConnectivityError(err)) markDynamoUnavailable(err);
+        return null;
+      });
   }
+
+  const nextBeds = beds.map((b) =>
+    b.bed_id === targetBed.bed_id
+      ? {
+          ...b,
+          available: false,
+          locked: false,
+          allocated: true,
+          dischargeTimeMins,
+          expiresAt: null,
+          allocatedAt: nowIso,
+        }
+      : b
+  );
 
   const store = getMemoryStore();
-  const idx = store.hospitals.findIndex((h) => h.hospitalId === hospitalId);
-  const updatedHospital = {
-    ...hospital,
-    lockedBeds: nextLocked,
-    allocatedBeds: nextAllocated,
-    lastUpdated: nowIso,
-  };
-  if (idx !== -1) {
-    store.hospitals[idx] = updatedHospital;
+  const rawHospital = store.hospitalsByNin.get(currentHospital.NINId) || currentHospital;
+  const updatedView = buildHospitalFromBeds({ ...rawHospital, lastUpdated: nowIso }, nextBeds);
+  indexHospitalInMemory(updatedView, nextBeds);
+
+  if (getDynamoDocClient()) {
+    await syncHospitalSummaryDynamo(getDynamoDocClient(), updatedView.city, updatedView.NINId, updatedView);
   }
-  store.bedHolds.delete(bedId);
+
+  const allocatedEntry = updatedView.allocatedBeds.find(
+    (entry) => entry.bed_id === targetBed.bed_id || entry.bedId === bedIdOrCode
+  );
 
   return {
     allocated: true,
     allocatedBed: allocatedEntry,
-    hospital: { ...updatedHospital },
+    hospital: updatedView,
   };
 }
 
-async function updateHospitalStaffStatus(
-  hospitalId,
-  { availableBeds, waitingBeds, nextDischargeMins } = {}
-) {
-  const detail = await getHospitalDetail(hospitalId);
-  if (!detail) {
-    throw new StoreError('hospital_not_found', 404, 'Hospital not found.');
-  }
-
-  const hospital = detail.hospital;
-  const nowIso = new Date().toISOString();
-
-  const nextAvailable =
-    availableBeds !== undefined && Number.isFinite(Number(availableBeds))
-      ? Math.max(0, Math.round(Number(availableBeds)))
-      : Number(hospital.availableBeds ?? 0);
-
-  const nextWaiting =
-    waitingBeds !== undefined && Number.isFinite(Number(waitingBeds))
-      ? Math.max(0, Math.round(Number(waitingBeds)))
-      : Number(hospital.waitingBeds ?? 0);
-
-  const nextDischarge =
-    nextDischargeMins !== undefined && Number.isFinite(Number(nextDischargeMins))
-      ? Math.max(0, Math.round(Number(nextDischargeMins)))
-      : Number(hospital.nextDischargeMins ?? 20);
-
-  const client = getDocClient();
-  if (client) {
-    const updatedRes = await client.send(
-      new UpdateCommand({
-        TableName: config.aws.hospitalsTable,
-        Key: { hospitalId },
-        UpdateExpression:
-          'SET availableBeds = :avail, waitingBeds = :wait, nextDischargeMins = :disc, lastUpdated = :now',
-        ExpressionAttributeValues: {
-          ':avail': nextAvailable,
-          ':wait': nextWaiting,
-          ':disc': nextDischarge,
-          ':now': nowIso,
-        },
-        ReturnValues: 'ALL_NEW',
-      })
-    );
-
-    return {
-      updated: true,
-      hospital: normalizeHospital(updatedRes.Attributes),
-    };
-  }
-
-  const store = getMemoryStore();
-  const idx = store.hospitals.findIndex((h) => h.hospitalId === hospitalId);
-  const updatedHospital = {
-    ...hospital,
-    availableBeds: nextAvailable,
-    waitingBeds: nextWaiting,
-    nextDischargeMins: nextDischarge,
-    lastUpdated: nowIso,
-  };
-  if (idx !== -1) {
-    store.hospitals[idx] = updatedHospital;
-  }
-
-  return {
-    updated: true,
-    hospital: { ...updatedHospital },
-  };
-}
-
-async function rejectBed(hospitalId, bedId, reason = '') {
-  if (!bedId || typeof bedId !== 'string') {
+async function rejectBed(hospitalIdOrNin, bedIdOrCode, reason = '') {
+  if (!bedIdOrCode || typeof bedIdOrCode !== 'string') {
     throw new StoreError('invalid_bed_id', 400, 'bedId is required.');
   }
 
-  // Reuse releaseBed so bed counts (availableBeds, bedTypes, specialties) are restored cleanly
-  const releasedResult = await releaseBed(hospitalId, bedId);
+  const releasedResult = await releaseBed(hospitalIdOrNin, bedIdOrCode);
   if (!releasedResult.released) {
     throw new StoreError(
       'lock_not_found',
       404,
-      `Locked bed ${bedId} was not found or already processed.`
+      `Locked bed ${bedIdOrCode} was not found or already processed.`
     );
   }
 
   return {
     rejected: true,
-    bedId,
+    bedId: bedIdOrCode,
     reason: String(reason || '').trim() || 'Rejected by hospital reception desk.',
     hospital: releasedResult.hospital,
   };
 }
 
-function registerApprovedHospitalInMemory(rawHospital) {
+async function updateHospitalStaffStatus(
+  hospitalIdOrNin,
+  { availableBeds, waitingBeds, nextDischargeMins } = {}
+) {
+  const resolved = await resolveHospitalRecord(hospitalIdOrNin);
+  if (!resolved) {
+    throw new StoreError('hospital_not_found', 404, 'Hospital not found.');
+  }
+
+  const { view: currentHospital, beds } = resolved;
+  const nowIso = new Date().toISOString();
+  const nextBeds = beds.map((b) => ({ ...b }));
+  const changedBeds = [];
+
+  if (availableBeds !== undefined && Number.isFinite(Number(availableBeds))) {
+    const targetAvail = Math.max(0, Math.round(Number(availableBeds)));
+    const unlocked = nextBeds.filter((b) => !b.locked);
+    const cappedTarget = Math.min(unlocked.length, targetAvail);
+
+    for (let i = 0; i < unlocked.length; i += 1) {
+      const shouldBeAvail = i < cappedTarget;
+      const bed = unlocked[i];
+      if (bed.available !== shouldBeAvail) {
+        bed.available = shouldBeAvail;
+        bed.allocated = !shouldBeAvail;
+        bed.locked = false;
+        bed.dischargeTimeMins = shouldBeAvail ? null : bed.dischargeTimeMins || 25;
+        changedBeds.push(bed);
+      }
+    }
+  }
+
   const store = getMemoryStore();
-  const normalized = normalizeHospital(rawHospital);
-  const existingIdx = store.hospitals.findIndex((h) => h.hospitalId === normalized.hospitalId);
-  if (existingIdx !== -1) {
-    store.hospitals[existingIdx] = normalized;
+  const rawHospital = store.hospitalsByNin.get(currentHospital.NINId) || currentHospital;
+  const nextRaw = {
+    ...rawHospital,
+    lastUpdated: nowIso,
+  };
+
+  if (
+    availableBeds !== undefined &&
+    Number.isFinite(Number(availableBeds)) &&
+    Math.round(Number(availableBeds)) > nextBeds.filter((b) => !b.locked).length
+  ) {
+    nextRaw.staffAvailableOverride = Math.max(0, Math.round(Number(availableBeds)));
   } else {
-    store.hospitals.push(normalized);
+    delete nextRaw.staffAvailableOverride;
   }
-  if (!store.lodges.some((l) => l.hospitalId === normalized.hospitalId)) {
-    store.lodges.push(buildShelterForHospital(normalized));
+
+  if (waitingBeds !== undefined && Number.isFinite(Number(waitingBeds))) {
+    nextRaw.staffWaitingOverride = Math.max(0, Math.round(Number(waitingBeds)));
   }
-  return { ...normalized };
+  if (nextDischargeMins !== undefined && Number.isFinite(Number(nextDischargeMins))) {
+    nextRaw.staffNextDischargeOverride = Math.max(0, Math.round(Number(nextDischargeMins)));
+  }
+
+  const updatedView = buildHospitalFromBeds(nextRaw, nextBeds);
+  indexHospitalInMemory(updatedView, nextBeds);
+
+  const client = getDynamoDocClient();
+  if (client) {
+    await Promise.all(
+      changedBeds.map((bed) =>
+        client
+          .send(
+            new UpdateCommand({
+              TableName: TABLE_NAMES.BEDS,
+              Key: { NINId: String(updatedView.NINId), bed_id: String(bed.bed_id) },
+              UpdateExpression: 'SET #avail = :av, #alloc = :al, #disc = :disc',
+              ExpressionAttributeNames: {
+                '#avail': 'available',
+                '#alloc': 'allocated',
+                '#disc': 'dischargeTimeMins',
+              },
+              ExpressionAttributeValues: {
+                ':av': bed.available,
+                ':al': bed.allocated,
+                ':disc': bed.dischargeTimeMins,
+              },
+            })
+          )
+          .catch(() => null)
+      )
+    );
+    await syncHospitalSummaryDynamo(client, updatedView.city, updatedView.NINId, updatedView);
+  }
+
+  return {
+    updated: true,
+    hospital: updatedView,
+  };
+}
+
+function normalizeHospital(raw) {
+  const city = normalizeCityKey(raw.city || raw.location?.city || raw.district || raw.address || 'kolkata');
+  const NINId = generateNinId(city, raw.name || raw.hospitalName || 'Hospital');
+  const beds = buildInitialBedsForHospital({
+    NINId,
+    city,
+    hospitalId: raw.hospitalId || NINId,
+    totalBedsOverride: 20,
+    seedAllAvailable: true,
+  });
+  const view = buildHospitalFromBeds(
+    {
+      ...raw,
+      NINId,
+      city,
+      hospitalId: raw.hospitalId || NINId,
+      name: raw.name || raw.hospitalName || 'Hospital',
+    },
+    beds
+  );
+  return {
+    ...raw,
+    ...view,
+  };
+}
+
+function registerApprovedHospitalInMemory(rawHospital) {
+  const city = normalizeCityKey(rawHospital.city || rawHospital.address || 'kolkata');
+  const NINId = generateNinId(city, rawHospital.name);
+  const beds = buildInitialBedsForHospital({
+    NINId,
+    city,
+    hospitalId: rawHospital.hospitalId || NINId,
+    totalBedsOverride: 20,
+    seedAllAvailable: true,
+  });
+  const view = buildHospitalFromBeds(
+    {
+      ...rawHospital,
+      NINId,
+      city,
+      hospitalId: rawHospital.hospitalId || NINId,
+    },
+    beds
+  );
+  indexHospitalInMemory(view, beds);
+  return view;
 }
 
 module.exports = {
   VALID_SPECIALTIES,
   VALID_BED_TYPES,
+  BED_POOL_SIZES,
   LOCK_DURATION_MS,
+  MAX_RADIUS_KM,
   StoreError,
+  generateNinId,
+  buildInitialBedsForHospital,
+  normalizeCityKey,
+  normalizeHospital,
+  seedAllGovtHospitalsToDynamo,
   listHospitalsAndLodges,
   getHospitalDetail,
   bookBed,
   releaseBed,
+  releaseUserLockedBeds,
   joinWaitlist,
   allocateBed,
   rejectBed,
   updateHospitalStaffStatus,
   registerApprovedHospitalInMemory,
-  normalizeHospital,
   resetInMemoryStore,
 };

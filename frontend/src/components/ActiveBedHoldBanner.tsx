@@ -82,7 +82,7 @@ export function ActiveBedHoldBanner({
     if (!activeHold) return;
     const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
       `${activeHold.lat},${activeHold.lng}`
-    )}`;
+    )}&travelmode=driving&dir_action=navigate`;
     window.open(url, '_blank', 'noopener,noreferrer');
     setIsMapsConfirmOpen(false);
   };
