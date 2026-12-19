@@ -21,7 +21,11 @@ import {
   UserCheck,
 } from 'lucide-react';
 import type { Hospital, StaffSession, UserLocation } from '../types';
-import { allocateHospitalBed, updateHospitalStaffStatus } from '../services/hospitalService';
+import {
+  allocateHospitalBed,
+  rejectHospitalBed,
+  updateHospitalStaffStatus,
+} from '../services/hospitalService';
 import { fetchStaffHospitalDetail, StaffApiError } from '../services/staffAuthService';
 
 interface HospitalStaffPortalScreenProps {
@@ -50,6 +54,7 @@ export function HospitalStaffPortalScreen({
   const [isLoading, setIsLoading] = useState(true);
   const [isSavingMetrics, setIsSavingMetrics] = useState(false);
   const [allocatingBedId, setAllocatingBedId] = useState<string | null>(null);
+  const [rejectingBedId, setRejectingBedId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -83,6 +88,54 @@ export function HospitalStaffPortalScreen({
   useEffect(() => {
     void loadAssignedHospital();
   }, [loadAssignedHospital, refreshTrigger]);
+
+  // Real-time polling fallback every 5 seconds so new booking requests appear automatically
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      void fetchStaffHospitalDetail()
+        .then((res) => {
+          setHospital(res.hospital);
+          setDraftAvailable(Number(res.hospital.availableBeds ?? 0));
+          setDraftWaiting(Number(res.hospital.waitingBeds ?? 0));
+          setDraftDischargeMins(Number(res.hospital.nextDischargeMins ?? 20));
+        })
+        .catch(() => {
+          // Silently ignore transient polling failures
+        });
+    }, 5000);
+    return () => window.clearInterval(intervalId);
+  }, []);
+
+  const handleRejectRequest = async (bedId: string) => {
+    if (!hospital || rejectingBedId) return;
+    setRejectingBedId(bedId);
+    setErrorMessage(null);
+    setStatusMessage(null);
+
+    try {
+      const res = await rejectHospitalBed(
+        staffSession.hospital.hospitalId,
+        bedId,
+        'Rejected by hospital reception desk.',
+        { lat: location.lat, lng: location.lng }
+      );
+      setHospital(res.hospital);
+      setDraftAvailable(Number(res.hospital.availableBeds ?? 0));
+      setDraftWaiting(Number(res.hospital.waitingBeds ?? 0));
+      setDraftDischargeMins(Number(res.hospital.nextDischargeMins ?? 20));
+      setStatusMessage(`Request rejected — Bed ${bedId} has been released back to available capacity.`);
+      onMetricsUpdated();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to reject bed request.';
+      if (msg.toLowerCase().includes('expired') || msg.toLowerCase().includes('authentication')) {
+        onSessionExpired(msg);
+        return;
+      }
+      setErrorMessage(msg);
+    } finally {
+      setRejectingBedId(null);
+    }
+  };
 
   const handleConfirmArrival = async (bedId: string) => {
     if (!hospital || allocatingBedId) return;
@@ -426,19 +479,33 @@ export function HospitalStaffPortalScreen({
                         </p>
                       </div>
 
-                      <button
-                        type="button"
-                        disabled={allocatingBedId === lock.bedId}
-                        onClick={() => void handleConfirmArrival(lock.bedId)}
-                        className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B2545] to-[#1F8A7E] px-5 py-2 text-xs font-semibold text-white shadow-sm transition hover:brightness-105 cursor-pointer disabled:opacity-60"
-                      >
-                        {allocatingBedId === lock.bedId ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <CheckCircle2 className="h-4 w-4" />
-                        )}
-                        <span>Confirm Arrival (Move to Allocated)</span>
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={rejectingBedId === lock.bedId || allocatingBedId === lock.bedId}
+                          onClick={() => void handleRejectRequest(lock.bedId)}
+                          className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-red-200 bg-white px-4 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 cursor-pointer disabled:opacity-60"
+                        >
+                          {rejectingBedId === lock.bedId && (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          )}
+                          <span>Reject</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={allocatingBedId === lock.bedId || rejectingBedId === lock.bedId}
+                          onClick={() => void handleConfirmArrival(lock.bedId)}
+                          className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B2545] to-[#1F8A7E] px-5 py-2 text-xs font-semibold text-white shadow-sm transition hover:brightness-105 cursor-pointer disabled:opacity-60"
+                        >
+                          {allocatingBedId === lock.bedId ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <CheckCircle2 className="h-4 w-4" />
+                          )}
+                          <span>Confirm Arrival (Move to Allocated)</span>
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>

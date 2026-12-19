@@ -180,6 +180,36 @@ export async function allocateHospitalBed(
   return body;
 }
 
+export interface RejectBedResponse {
+  rejected: boolean;
+  bedId: string;
+  reason: string;
+  hospital: Hospital;
+}
+
+export async function rejectHospitalBed(
+  hospitalId: string,
+  bedId: string,
+  reason?: string,
+  params?: { lat?: number; lng?: number }
+): Promise<RejectBedResponse> {
+  const qs = buildCoordQuery(params?.lat, params?.lng);
+  const res = await fetch(
+    `${API_BASE}/api/hospitals/${encodeURIComponent(hospitalId)}/reject-bed${qs}`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bedId, reason }),
+    }
+  );
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(body.message || 'Unable to reject bed request.');
+  }
+  return body;
+}
+
 export async function updateHospitalStaffStatus(
   hospitalId: string,
   updates: {

@@ -7,6 +7,7 @@ const {
   getHospitalDetail,
   joinWaitlist,
   listHospitalsAndLodges,
+  rejectBed,
   releaseBed,
   updateHospitalStaffStatus,
 } = require('../services/hospitalStore');
@@ -191,6 +192,35 @@ router.post(
       return res
         .status(500)
         .json({ error: 'failed_to_allocate_bed', message: 'Unable to allocate bed.' });
+    }
+  }
+);
+
+router.post(
+  '/:id/reject-bed',
+  requireHospitalStaffAuth,
+  requireAssignedHospitalAccess,
+  async (req, res) => {
+    try {
+      const bedId = typeof req.body?.bedId === 'string' ? req.body.bedId.trim() : '';
+      const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+      const result = await rejectBed(req.staff.hospitalId, bedId, reason);
+      const hospital = attachDistance(result.hospital, req.query);
+
+      return res.json({
+        rejected: result.rejected,
+        bedId: result.bedId,
+        reason: result.reason,
+        hospital,
+      });
+    } catch (err) {
+      if (err instanceof StoreError) {
+        return res.status(err.status).json({ error: err.code, message: err.message });
+      }
+      console.error('[hospitals/:id/reject-bed] Rejection failed:', err.message);
+      return res
+        .status(500)
+        .json({ error: 'failed_to_reject_bed', message: 'Unable to reject bed request.' });
     }
   }
 );

@@ -1470,6 +1470,29 @@ async function updateHospitalStaffStatus(
   };
 }
 
+async function rejectBed(hospitalId, bedId, reason = '') {
+  if (!bedId || typeof bedId !== 'string') {
+    throw new StoreError('invalid_bed_id', 400, 'bedId is required.');
+  }
+
+  // Reuse releaseBed so bed counts (availableBeds, bedTypes, specialties) are restored cleanly
+  const releasedResult = await releaseBed(hospitalId, bedId);
+  if (!releasedResult.released) {
+    throw new StoreError(
+      'lock_not_found',
+      404,
+      `Locked bed ${bedId} was not found or already processed.`
+    );
+  }
+
+  return {
+    rejected: true,
+    bedId,
+    reason: String(reason || '').trim() || 'Rejected by hospital reception desk.',
+    hospital: releasedResult.hospital,
+  };
+}
+
 function registerApprovedHospitalInMemory(rawHospital) {
   const store = getMemoryStore();
   const normalized = normalizeHospital(rawHospital);
@@ -1496,6 +1519,7 @@ module.exports = {
   releaseBed,
   joinWaitlist,
   allocateBed,
+  rejectBed,
   updateHospitalStaffStatus,
   registerApprovedHospitalInMemory,
   normalizeHospital,

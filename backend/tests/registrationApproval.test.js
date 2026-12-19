@@ -232,7 +232,63 @@ test('Direct hospital registration generates unique ID, activates hospital & sta
   assert.equal(updateRes.status, 200);
   assert.equal(updateRes.json.hospital.availableBeds, 18);
 
-  // 6. Cross-hospital isolation: Patna staff CANNOT access Gaya updates
+  // 6. Common user books a bed; staff desk sees it, rejects one, and confirms another
+  const beforeBookBeds = updateRes.json.hospital.availableBeds;
+  const bookToReject = await invokeApp(app, {
+    method: 'POST',
+    url: `/api/hospitals/${encodeURIComponent(patnaId)}/book-bed`,
+    body: { bedType: 'icu' },
+  });
+  assert.equal(bookToReject.status, 201);
+  assert.equal(bookToReject.json.hospital.availableBeds, beforeBookBeds - 1);
+
+  const staffDeskWithHold = await invokeApp(app, {
+    url: '/api/staff-auth/hospital',
+    headers: { cookie: staffCookie },
+  });
+  assert.equal(staffDeskWithHold.status, 200);
+  assert.equal(staffDeskWithHold.json.hospital.lockedBeds.length, 1);
+  assert.equal(staffDeskWithHold.json.hospital.lockedBeds[0].bedId, bookToReject.json.bedId);
+
+  // Rejecting releases the bed and restores availability
+  const rejectRes = await invokeApp(app, {
+    method: 'POST',
+    url: `/api/hospitals/${encodeURIComponent(patnaId)}/reject-bed`,
+    headers: { cookie: staffCookie },
+    body: { bedId: bookToReject.json.bedId, reason: 'ICU temporarily full' },
+  });
+  assert.equal(rejectRes.status, 200);
+  assert.equal(rejectRes.json.rejected, true);
+  assert.equal(rejectRes.json.hospital.availableBeds, beforeBookBeds);
+  assert.equal(rejectRes.json.hospital.lockedBeds.length, 0);
+
+  // Booking again and confirming moves to ALLOCATED and blocks double confirmation
+  const bookToConfirm = await invokeApp(app, {
+    method: 'POST',
+    url: `/api/hospitals/${encodeURIComponent(patnaId)}/book-bed`,
+    body: { bedType: 'icu' },
+  });
+  assert.equal(bookToConfirm.status, 201);
+  const confirmRes = await invokeApp(app, {
+    method: 'POST',
+    url: `/api/hospitals/${encodeURIComponent(patnaId)}/allocate-bed`,
+    headers: { cookie: staffCookie },
+    body: { bedId: bookToConfirm.json.bedId },
+  });
+  assert.equal(confirmRes.status, 200);
+  assert.equal(confirmRes.json.allocated, true);
+  assert.equal(confirmRes.json.hospital.availableBeds, beforeBookBeds - 1);
+  assert.equal(confirmRes.json.hospital.allocatedBeds.length, 1);
+
+  const doubleConfirm = await invokeApp(app, {
+    method: 'POST',
+    url: `/api/hospitals/${encodeURIComponent(patnaId)}/allocate-bed`,
+    headers: { cookie: staffCookie },
+    body: { bedId: bookToConfirm.json.bedId },
+  });
+  assert.equal(doubleConfirm.status, 404);
+
+  // 7. Cross-hospital isolation: Patna staff CANNOT access Gaya updates or reject-bed
   const crossGaya = await invokeApp(app, {
     method: 'PATCH',
     url: `/api/hospitals/${encodeURIComponent(gayaId)}/staff-status`,
@@ -241,7 +297,15 @@ test('Direct hospital registration generates unique ID, activates hospital & sta
   });
   assert.equal(crossGaya.status, 403);
 
-  // 7. Admin Portal routes are no longer mounted
+  const crossReject = await invokeApp(app, {
+    method: 'POST',
+    url: `/api/hospitals/${encodeURIComponent(gayaId)}/reject-bed`,
+    headers: { cookie: staffCookie },
+    body: { bedId: 'JS-FAKE' },
+  });
+  assert.equal(crossReject.status, 403);
+
+  // 8. Admin Portal routes are no longer mounted
   const adminRemoved = await invokeApp(app, { url: '/api/admin/applications' });
   assert.equal(adminRemoved.status, 404);
 });
