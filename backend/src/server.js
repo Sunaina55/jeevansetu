@@ -4,7 +4,6 @@ const cookieParser = require('cookie-parser');
 const config = require('./config');
 const authRouter = require('./routes/auth');
 const staffAuthRouter = require('./routes/staffAuth');
-const adminRouter = require('./routes/admin');
 const hospitalsRouter = require('./routes/hospitals');
 
 function createApp() {
@@ -25,7 +24,6 @@ function createApp() {
 
   app.use('/api/auth', authRouter);
   app.use('/api/staff-auth', staffAuthRouter);
-  app.use('/api/admin', adminRouter);
   app.use('/api/hospitals', hospitalsRouter);
 
   return app;

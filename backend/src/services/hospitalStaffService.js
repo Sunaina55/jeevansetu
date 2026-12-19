@@ -442,21 +442,37 @@ async function createHospitalStaff({
 }
 
 const GENERIC_AUTH_FAILURE =
-  'Invalid hospital credentials. Verify the selected hospital, Unique Hospital ID, staff email/username, and password.';
+  'Invalid hospital credentials. Verify the hospital name, Unique Hospital ID, staff email/username, and password.';
+
+function normalizeHospitalNameForMatch(value) {
+  return String(value || '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+}
+
+async function getHospitalRecordByUniqueId(uniqueHospitalId) {
+  const normalized = String(uniqueHospitalId || '').trim().toUpperCase();
+  if (!normalized) return null;
+  const all = await listAllRegisteredHospitalsRaw();
+  return all.find((h) => h.uniqueHospitalId === normalized) || null;
+}
 
 async function authenticateHospitalStaff({
+  hospitalName,
   hospitalId,
   uniqueHospitalId,
   identifier,
   password,
 }) {
+  const cleanHospitalName = typeof hospitalName === 'string' ? hospitalName.trim() : '';
   const cleanHospitalId = typeof hospitalId === 'string' ? hospitalId.trim() : '';
   const cleanUniqueId =
     typeof uniqueHospitalId === 'string' ? uniqueHospitalId.trim().toUpperCase() : '';
   const cleanIdentifier = typeof identifier === 'string' ? identifier.trim().toLowerCase() : '';
   const cleanPassword = typeof password === 'string' ? password : '';
 
-  if (!cleanHospitalId || !cleanUniqueId || !cleanIdentifier || !cleanPassword) {
+  if ((!cleanHospitalName && !cleanHospitalId) || !cleanUniqueId || !cleanIdentifier || !cleanPassword) {
     throw new StaffAuthError(
       400,
       'missing_fields',
@@ -464,7 +480,10 @@ async function authenticateHospitalStaff({
     );
   }
 
-  const hospital = await getHospitalRecordById(cleanHospitalId);
+  const hospital = cleanHospitalId
+    ? await getHospitalRecordById(cleanHospitalId)
+    : await getHospitalRecordByUniqueId(cleanUniqueId);
+
   if (!hospital || hospital.status !== 'ACTIVE') {
     throw new StaffAuthError(401, 'invalid_credentials', GENERIC_AUTH_FAILURE);
   }
@@ -473,12 +492,23 @@ async function authenticateHospitalStaff({
     throw new StaffAuthError(401, 'invalid_credentials', GENERIC_AUTH_FAILURE);
   }
 
+  // Strictly verify entered hospital name matches the hospital record for the supplied Hospital ID
+  if (
+    cleanHospitalName &&
+    !timingSafeStringEqual(
+      normalizeHospitalNameForMatch(cleanHospitalName),
+      normalizeHospitalNameForMatch(hospital.hospitalName)
+    )
+  ) {
+    throw new StaffAuthError(401, 'invalid_credentials', GENERIC_AUTH_FAILURE);
+  }
+
   const staff = await findStaffByIdentifier(cleanIdentifier);
   if (!staff || staff.status !== 'ACTIVE') {
     throw new StaffAuthError(401, 'invalid_credentials', GENERIC_AUTH_FAILURE);
   }
 
-  // Strictly enforce that the staff account belongs to the selected hospital
+  // Strictly enforce that the staff account belongs to the verified hospital
   if (staff.hospitalId !== hospital.hospitalId) {
     throw new StaffAuthError(401, 'invalid_credentials', GENERIC_AUTH_FAILURE);
   }

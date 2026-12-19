@@ -31,7 +31,6 @@ import { FamilyAssistanceScreen } from './screens/FamilyAssistanceScreen';
 import { AmbulanceAssistanceScreen } from './screens/AmbulanceAssistanceScreen';
 import { HospitalStaffLoginScreen } from './screens/HospitalStaffLoginScreen';
 import { HospitalRegistrationScreen } from './screens/HospitalRegistrationScreen';
-import { AdminPortalScreen } from './screens/AdminPortalScreen';
 import { HospitalStaffPortalScreen } from './screens/HospitalStaffPortalScreen';
 
 type InAppView =
@@ -42,7 +41,6 @@ type InAppView =
   | 'ambulance'
   | 'staff-login'
   | 'staff-register'
-  | 'admin-portal'
   | 'staff-portal';
 
 interface AppHistoryState {
@@ -101,8 +99,6 @@ function buildHashForScreen(state: AppHistoryState): string {
       return '#/staff-login';
     case 'staff-register':
       return '#/staff-register';
-    case 'admin-portal':
-      return '#/admin';
     case 'staff-portal':
       return '#/staff-portal';
     default:
@@ -178,17 +174,6 @@ function parseInitialScreenFromLocation(): AppHistoryState {
     };
   }
 
-  if (hash.startsWith('#/admin')) {
-    return {
-      jeevanSetuScreen: 'admin-portal',
-      selectedSpecialty: 'all',
-      searchQuery: '',
-      selectedHospitalId: null,
-      selectedHospital: null,
-      detailPreselectedSpecialty: 'all',
-    };
-  }
-
   if (hash.startsWith('#/staff-login')) {
     return {
       jeevanSetuScreen: 'staff-login',
@@ -234,7 +219,7 @@ function parseInitialScreenFromLocation(): AppHistoryState {
 
 function mapViewToSidebarKey(view: InAppView): SidebarNavKey {
   if (view === 'hospital-detail') return 'dashboard';
-  if (view === 'staff-login' || view === 'staff-register' || view === 'admin-portal') {
+  if (view === 'staff-login' || view === 'staff-register') {
     return 'staff-portal';
   }
   return view;
@@ -810,27 +795,6 @@ export function App() {
                     }
                   />
                 </motion.div>
-              ) : activeView === 'admin-portal' ? (
-                <motion.div
-                  key="admin-portal"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.25 }}
-                >
-                  <AdminPortalScreen
-                    onBackToStaffLogin={() =>
-                      pushAppHistory({
-                        jeevanSetuScreen: 'staff-login',
-                        selectedSpecialty: 'all',
-                        searchQuery: '',
-                        selectedHospitalId: null,
-                        selectedHospital: null,
-                        detailPreselectedSpecialty: 'all',
-                      })
-                    }
-                  />
-                </motion.div>
               ) : activeView === 'staff-login' || activeView === 'staff-portal' ? (
                 <motion.div
                   key="staff-login"
@@ -844,16 +808,6 @@ export function App() {
                     onOpenRegistration={() =>
                       pushAppHistory({
                         jeevanSetuScreen: 'staff-register',
-                        selectedSpecialty: 'all',
-                        searchQuery: '',
-                        selectedHospitalId: null,
-                        selectedHospital: null,
-                        detailPreselectedSpecialty: 'all',
-                      })
-                    }
-                    onOpenAdminPortal={() =>
-                      pushAppHistory({
-                        jeevanSetuScreen: 'admin-portal',
                         selectedSpecialty: 'all',
                         searchQuery: '',
                         selectedHospitalId: null,

@@ -160,7 +160,7 @@ export interface StaffAdminContact {
 }
 
 export interface StaffLoginPayload {
-  hospitalId: string;
+  hospitalName: string;
   uniqueHospitalId: string;
   identifier: string;
   password: string;
@@ -262,5 +262,4 @@ export type AppScreen =
   | 'ambulance'
   | 'staff_login'
   | 'staff_register'
-  | 'admin_portal'
   | 'staff_portal';

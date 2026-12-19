@@ -112,7 +112,15 @@ router.post('/register', async (req, res) => {
  * Authenticates an authorized staff member for their assigned registered hospital.
  */
 router.post('/login', async (req, res) => {
-  const { hospitalId, uniqueHospitalId, email, username, identifier, password } = req.body || {};
+  const {
+    hospitalName,
+    hospitalId,
+    uniqueHospitalId,
+    email,
+    username,
+    identifier,
+    password,
+  } = req.body || {};
   const loginIdentifier = identifier || email || username || '';
   const rateKey = `${req.ip || 'local'}:${String(loginIdentifier).trim().toLowerCase()}`;
 
@@ -125,6 +133,7 @@ router.post('/login', async (req, res) => {
 
   try {
     const { staff, hospital } = await authenticateHospitalStaff({
+      hospitalName,
       hospitalId,
       uniqueHospitalId,
       identifier: loginIdentifier,

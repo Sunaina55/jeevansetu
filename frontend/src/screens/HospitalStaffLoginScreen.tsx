@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   AlertCircle,
@@ -16,9 +16,8 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
-import type { RegisteredHospitalOption, StaffAdminContact, StaffSession } from '../types';
+import type { StaffAdminContact, StaffSession } from '../types';
 import {
-  fetchRegisteredHospitals,
   loginHospitalStaff,
   requestStaffPasswordReset,
 } from '../services/staffAuthService';
@@ -27,7 +26,6 @@ import { JeevanSetuLogo } from '../components/JeevanSetuLogo';
 interface HospitalStaffLoginScreenProps {
   onLoginSuccess: (session: StaffSession) => void;
   onOpenRegistration: () => void;
-  onOpenAdminPortal: () => void;
   onBack: () => void;
   sessionNotice?: string | null;
   onDismissNotice?: () => void;
@@ -36,25 +34,21 @@ interface HospitalStaffLoginScreenProps {
 export function HospitalStaffLoginScreen({
   onLoginSuccess,
   onOpenRegistration,
-  onOpenAdminPortal,
   onBack,
   sessionNotice = null,
   onDismissNotice,
 }: HospitalStaffLoginScreenProps) {
   const prefersReducedMotion = useReducedMotion();
 
-  const [hospitals, setHospitals] = useState<RegisteredHospitalOption[]>([]);
   const [adminContact, setAdminContact] = useState<StaffAdminContact>({
     email: 'admin@jeevansetu.org',
     phone: '+91-33-4000-7388',
   });
-  const [registrationNotice, setRegistrationNotice] = useState(
-    'Only pre-registered hospitals and authorized staff can access this portal. Contact JeevanSetu Administration to onboard a new facility.'
-  );
-  const [isLoadingHospitals, setIsLoadingHospitals] = useState(true);
+  const registrationNotice =
+    'Register your hospital directly to receive your Unique Hospital ID and immediately activate your staff login account.';
 
   // Login form state
-  const [hospitalId, setHospitalId] = useState('');
+  const [hospitalName, setHospitalName] = useState('');
   const [uniqueHospitalId, setUniqueHospitalId] = useState('');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -70,37 +64,6 @@ export function HospitalStaffLoginScreen({
   const [resetError, setResetError] = useState<string | null>(null);
   const [resetSuccess, setResetSuccess] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    async function loadHospitals() {
-      setIsLoadingHospitals(true);
-      try {
-        const res = await fetchRegisteredHospitals();
-        if (cancelled) return;
-        setHospitals(res.hospitals);
-        setRegistrationNotice(res.registrationNotice);
-        setAdminContact(res.adminContact);
-      } catch (err) {
-        if (!cancelled) {
-          setErrorMessage(
-            err instanceof Error
-              ? err.message
-              : 'Unable to load the registered hospitals directory.'
-          );
-        }
-      } finally {
-        if (!cancelled) {
-          setIsLoadingHospitals(false);
-        }
-      }
-    }
-
-    void loadHospitals();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
@@ -108,8 +71,8 @@ export function HospitalStaffLoginScreen({
     setErrorMessage(null);
     if (onDismissNotice) onDismissNotice();
 
-    if (!hospitalId) {
-      setErrorMessage('Please select your registered hospital.');
+    if (!hospitalName.trim()) {
+      setErrorMessage('Please enter your registered hospital name.');
       return;
     }
     if (!uniqueHospitalId.trim()) {
@@ -128,7 +91,7 @@ export function HospitalStaffLoginScreen({
     setIsSubmitting(true);
     try {
       const session = await loginHospitalStaff({
-        hospitalId,
+        hospitalName: hospitalName.trim(),
         uniqueHospitalId: uniqueHospitalId.trim().toUpperCase(),
         identifier: identifier.trim(),
         password,
@@ -174,8 +137,6 @@ export function HospitalStaffLoginScreen({
       setIsResetSubmitting(false);
     }
   };
-
-  const selectedHospital = hospitals.find((h) => h.hospitalId === hospitalId);
 
   return (
     <div className="bg-jeevan-atmosphere min-h-full">
@@ -313,7 +274,7 @@ export function HospitalStaffLoginScreen({
             )}
 
             <form onSubmit={(e) => void handleSubmit(e)} className="mt-6 space-y-4" noValidate>
-              {/* Hospital Name Select */}
+              {/* Hospital Name Input */}
               <div>
                 <label
                   htmlFor="staff-login-hospital"
@@ -322,31 +283,20 @@ export function HospitalStaffLoginScreen({
                   <Building2 className="h-3.5 w-3.5 text-[#1F8A7E]" aria-hidden="true" />
                   Hospital Name
                 </label>
-                <select
+                <input
                   id="staff-login-hospital"
-                  value={hospitalId}
+                  type="text"
+                  autoComplete="organization"
+                  placeholder="Enter your registered hospital name"
+                  value={hospitalName}
                   onChange={(e) => {
-                    setHospitalId(e.target.value);
+                    setHospitalName(e.target.value);
                     setErrorMessage(null);
                   }}
-                  disabled={isLoadingHospitals || isSubmitting}
+                  disabled={isSubmitting}
                   required
-                  className="w-full rounded-2xl border border-[#BCCCDC] bg-[#F8FBFE] px-4 py-3 text-sm font-medium text-[#0B2545] transition focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25 disabled:opacity-60"
-                >
-                  <option value="">
-                    {isLoadingHospitals
-                      ? 'Loading registered hospitals…'
-                      : 'Select your registered hospital'}
-                  </option>
-                  {hospitals.map((h) => (
-                    <option key={h.hospitalId} value={h.hospitalId}>
-                      {h.hospitalName}
-                    </option>
-                  ))}
-                </select>
-                {selectedHospital?.address && (
-                  <p className="mt-1.5 text-[11px] text-[#627D98]">{selectedHospital.address}</p>
-                )}
+                  className="w-full rounded-2xl border border-[#BCCCDC] bg-[#F8FBFE] px-4 py-3 text-sm font-medium text-[#0B2545] placeholder:text-[#829AB1] transition focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25 disabled:opacity-60"
+                />
               </div>
 
               {/* Unique Hospital ID */}
@@ -458,7 +408,7 @@ export function HospitalStaffLoginScreen({
 
               <button
                 type="submit"
-                disabled={isSubmitting || isLoadingHospitals}
+                disabled={isSubmitting}
                 className="mt-2 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B2545] via-[#134074] to-[#1F8A7E] px-6 py-3 text-sm font-semibold text-white shadow-[0_12px_28px_-10px_rgba(11,37,69,0.5)] transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] focus-visible:ring-offset-2 cursor-pointer disabled:opacity-65 disabled:cursor-not-allowed"
               >
                 {isSubmitting ? (
@@ -475,20 +425,13 @@ export function HospitalStaffLoginScreen({
               </button>
             </form>
 
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#EDF3F8] pt-4 text-xs text-[#627D98]">
+            <div className="mt-5 border-t border-[#EDF3F8] pt-4 text-center text-xs text-[#627D98]">
               <button
                 type="button"
                 onClick={onOpenRegistration}
                 className="font-semibold text-[#0F766E] hover:underline cursor-pointer"
               >
                 New facility? Register Your Hospital
-              </button>
-              <button
-                type="button"
-                onClick={onOpenAdminPortal}
-                className="font-semibold text-[#134074] hover:underline cursor-pointer"
-              >
-                JeevanSetu Admin Portal
               </button>
             </div>
           </section>

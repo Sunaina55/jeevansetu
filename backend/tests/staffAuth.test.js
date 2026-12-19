@@ -325,6 +325,63 @@ test('Cross-hospital isolation blocks staff of hosp_1 from modifying hosp_2', as
   assert.ok(clearedCookie.includes(`${config.staffSessionCookieName}=;`));
 });
 
+test('Staff login verifies manually entered hospitalName matches the supplied uniqueHospitalId', async () => {
+  await resetStaffStore();
+  const app = createApp();
+
+  // Exact name (case/whitespace normalized) succeeds
+  const validRes = await invokeApp(app, {
+    method: 'POST',
+    url: '/api/staff-auth/login',
+    body: {
+      hospitalName: '  sskm hospital (ipgmer) ',
+      uniqueHospitalId: 'JS-HOSP-SSKM-001',
+      identifier: 'desk@sskm.jeevansetu.in',
+      password: INITIAL_STAFF_SEED_PASSWORD,
+    },
+  });
+  assert.equal(validRes.status, 200);
+  assert.equal(validRes.json.authenticated, true);
+  assert.equal(validRes.json.hospital.hospitalId, 'hosp_1');
+
+  // Arbitrary / mismatched hospital name fails even with valid ID, email, and password
+  const fakeNameRes = await invokeApp(app, {
+    method: 'POST',
+    url: '/api/staff-auth/login',
+    body: {
+      hospitalName: 'Apollo Multispeciality Hospitals',
+      uniqueHospitalId: 'JS-HOSP-SSKM-001',
+      identifier: 'desk@sskm.jeevansetu.in',
+      password: INITIAL_STAFF_SEED_PASSWORD,
+    },
+  });
+  assert.equal(fakeNameRes.status, 401);
+
+  const arbitraryRes = await invokeApp(app, {
+    method: 'POST',
+    url: '/api/staff-auth/login',
+    body: {
+      hospitalName: 'Fake Bypass Hospital',
+      uniqueHospitalId: 'JS-HOSP-SSKM-001',
+      identifier: 'desk@sskm.jeevansetu.in',
+      password: INITIAL_STAFF_SEED_PASSWORD,
+    },
+  });
+  assert.equal(arbitraryRes.status, 401);
+
+  // Missing both hospitalName and hospitalId fails with 400
+  const missingNameRes = await invokeApp(app, {
+    method: 'POST',
+    url: '/api/staff-auth/login',
+    body: {
+      uniqueHospitalId: 'JS-HOSP-SSKM-001',
+      identifier: 'desk@sskm.jeevansetu.in',
+      password: INITIAL_STAFF_SEED_PASSWORD,
+    },
+  });
+  assert.equal(missingNameRes.status, 400);
+});
+
 test('POST /api/staff-auth/forgot-password returns generic non-enumerating confirmation', async () => {
   await resetStaffStore();
   const app = createApp();
