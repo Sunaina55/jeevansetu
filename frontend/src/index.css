@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --color-brand-navy: #0B2545;
+  --color-brand-blue: #134074;
+  --color-brand-teal: #1F8A7E;
+  --color-brand-teal-light: #3A9685;
+  --color-surface-ice: #F4F8FB;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Subtle medical grid texture for hero atmosphere */
+.bg-jeevan-atmosphere {
+  background-color: #f6fafc;
+  background-image:
+    radial-gradient(65% 55% at 50% 35%, rgba(255, 255, 255, 0.96) 0%, rgba(246, 250, 252, 0.72) 55%, rgba(232, 243, 249, 0.9) 100%),
+    radial-gradient(40% 35% at 15% 15%, rgba(58, 150, 133, 0.08) 0%, transparent 70%),
+    radial-gradient(45% 40% at 85% 85%, rgba(11, 37, 69, 0.07) 0%, transparent 70%);
+}
