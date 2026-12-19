@@ -37,6 +37,7 @@ import {
   rejectApplication,
 } from '../services/adminService';
 import { JeevanSetuLogo } from '../components/JeevanSetuLogo';
+import { ThemeToggleButton } from '../components/ThemeToggleButton';
 
 interface AdminPortalScreenProps {
   onBackToStaffLogin: () => void;
@@ -52,11 +53,11 @@ const STATUS_TABS: Array<{ key: ApplicationStatus | 'ALL'; label: string }> = [
 function statusBadgeClasses(status: ApplicationStatus): string {
   switch (status) {
     case 'APPROVED':
-      return 'bg-emerald-100 text-emerald-800';
+      return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200';
     case 'REJECTED':
-      return 'bg-red-100 text-red-700';
+      return 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-200';
     default:
-      return 'bg-amber-100 text-amber-800';
+      return 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200';
   }
 }
 
@@ -215,7 +216,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
   const renderDocRow = (label: string, doc: UploadedDocument | null) => {
     if (!doc) {
       return (
-        <div className="flex items-center justify-between rounded-xl border border-dashed border-[#DCE7F2] px-3.5 py-2.5 text-xs text-[#829AB1]">
+        <div className="flex items-center justify-between rounded-xl border border-dashed border-[var(--border-soft)] px-3.5 py-2.5 text-xs text-[var(--text-placeholder)]">
           <span>{label}</span>
           <span>Not provided</span>
         </div>
@@ -223,12 +224,12 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
     }
 
     return (
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DCE7F2] bg-[#F8FBFE] px-3.5 py-2.5 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-soft)] bg-[var(--bg-input-soft)] px-3.5 py-2.5 text-xs">
         <div className="flex min-w-0 items-center gap-2">
-          <FileText className="h-4 w-4 shrink-0 text-[#1F8A7E]" />
+          <FileText className="h-4 w-4 shrink-0 text-[var(--accent-teal)]" />
           <div className="min-w-0">
-            <p className="truncate font-semibold text-[#0B2545]">{label}</p>
-            <p className="truncate text-[11px] text-[#627D98]">{doc.fileName}</p>
+            <p className="truncate font-semibold text-[var(--text-primary)]">{label}</p>
+            <p className="truncate text-[11px] text-[var(--text-subtle)]">{doc.fileName}</p>
           </div>
         </div>
         {doc.dataUrl ? (
@@ -237,13 +238,13 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
             download={doc.fileName}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 rounded-full border border-[#1F8A7E]/30 bg-white px-3 py-1 font-semibold text-[#0F766E] hover:bg-[#E7F5F2]"
+            className="inline-flex items-center gap-1 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface)] px-3 py-1 font-semibold text-[var(--accent-teal-strong)] hover:bg-[var(--bg-surface-active)]"
           >
             <Download className="h-3 w-3" />
             <span>View / Download</span>
           </a>
         ) : (
-          <span className="rounded-full bg-[#EEF4FA] px-2.5 py-0.5 text-[10px] font-semibold text-[#486581]">
+          <span className="rounded-full bg-[var(--bg-surface-muted)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--text-muted)]">
             Metadata Saved
           </span>
         )}
@@ -254,7 +255,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
   if (isCheckingSession) {
     return (
       <div className="bg-jeevan-atmosphere flex min-h-full items-center justify-center py-24">
-        <Loader2 className="h-7 w-7 animate-spin text-[#1F8A7E]" />
+        <Loader2 className="h-7 w-7 animate-spin text-[var(--accent-teal)]" />
       </div>
     );
   }
@@ -263,32 +264,35 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
     return (
       <div className="bg-jeevan-atmosphere min-h-full">
         <main className="mx-auto max-w-md space-y-6 px-4 py-10 sm:px-6">
-          <button
-            type="button"
-            onClick={onBackToStaffLogin}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#0B2545]/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#134074] hover:bg-[#F4FAF9] cursor-pointer"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back to Staff Login</span>
-          </button>
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={onBackToStaffLogin}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-surface-tint)] cursor-pointer"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Back to Staff Login</span>
+            </button>
+            <ThemeToggleButton />
+          </div>
 
           <motion.div
             initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="rounded-[28px] border border-[#DCE7F2] bg-white p-7 shadow-[0_20px_50px_-18px_rgba(11,37,69,0.22)]"
+            className="rounded-[28px] border border-[var(--border-soft)] bg-[var(--bg-surface)] p-7 shadow-[var(--shadow-card)]"
           >
             <div className="flex items-center justify-between gap-2">
               <JeevanSetuLogo size="sm" />
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#0B2545] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#0B2545] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white dark:bg-[#1F8A7E]">
                 <Lock className="h-3 w-3" />
                 Admin
               </span>
             </div>
 
-            <h1 className="font-display mt-5 text-2xl font-bold text-[#0B2545]">
+            <h1 className="font-display mt-5 text-2xl font-bold text-[var(--text-primary)]">
               JeevanSetu Admin Portal
             </h1>
-            <p className="mt-1 text-xs text-[#627D98]">
+            <p className="mt-1 text-xs text-[var(--text-subtle)]">
               Review hospital onboarding applications, verify documents, and issue Unique Hospital
               IDs.
             </p>
@@ -296,7 +300,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
             {loginError && (
               <div
                 role="alert"
-                className="mt-4 flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+                className="mt-4 flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-200"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{loginError}</span>
@@ -305,7 +309,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
 
             <form onSubmit={(e) => void handleAdminLogin(e)} className="mt-5 space-y-4">
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#334E68]">
+                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[var(--text-body)]">
                   Administrator Email
                 </label>
                 <input
@@ -314,12 +318,12 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="admin@jeevansetu.org"
-                  className="w-full rounded-2xl border border-[#BCCCDC] bg-[#F8FBFE] px-4 py-3 text-sm text-[#0B2545] focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
+                  className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#334E68]">
+                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[var(--text-body)]">
                   Password
                 </label>
                 <div className="relative">
@@ -329,13 +333,13 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter administrator password"
-                    className="w-full rounded-2xl border border-[#BCCCDC] bg-[#F8FBFE] py-3 pl-4 pr-11 text-sm text-[#0B2545] focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
+                    className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] py-3 pl-4 pr-11 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#486581] hover:bg-[#E7F5F2] cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--text-muted)] hover:bg-[var(--bg-surface-active)] cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -368,18 +372,19 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
           <button
             type="button"
             onClick={onBackToStaffLogin}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#0B2545]/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#134074] hover:bg-[#F4FAF9] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-surface-tint)] cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Staff Login</span>
           </button>
 
           <div className="flex items-center gap-2">
+            <ThemeToggleButton />
             <button
               type="button"
               onClick={() => void loadApplications(activeFilter)}
               disabled={isLoadingApps}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#0B2545]/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#134074] hover:bg-[#F4F8FB] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-surface-soft)] cursor-pointer"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isLoadingApps ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
@@ -387,7 +392,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
             <button
               type="button"
               onClick={() => void handleLogout()}
-              className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 dark:border-red-800/70 dark:text-red-300 dark:hover:bg-red-950/50 cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span>Admin Logout</span>
@@ -422,14 +427,14 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
                 onClick={() => handleFilterChange(tab.key)}
                 className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition cursor-pointer ${
                   isActive
-                    ? 'bg-[#0B2545] text-white shadow-sm'
-                    : 'border border-[#DCE7F2] bg-white text-[#334E68] hover:bg-[#F4F8FB]'
+                    ? 'bg-[#0B2545] text-white shadow-sm dark:bg-[#1F8A7E]'
+                    : 'border border-[var(--border-soft)] bg-[var(--bg-surface)] text-[var(--text-body)] hover:bg-[var(--bg-surface-soft)]'
                 }`}
               >
                 <span>{tab.label}</span>
                 <span
                   className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                    isActive ? 'bg-white/20 text-white' : 'bg-[#EEF4FA] text-[#334E68]'
+                    isActive ? 'bg-white/20 text-white' : 'bg-[var(--bg-surface-muted)] text-[var(--text-body)]'
                   }`}
                 >
                   {counts[tab.key]}
@@ -442,7 +447,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
         {actionMessage && (
           <div
             role="status"
-            className="flex items-center gap-2 rounded-2xl border border-[#1F8A7E]/30 bg-[#F4FAF9] px-4 py-3 text-sm font-semibold text-[#0F766E]"
+            className="flex items-center gap-2 rounded-2xl border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] px-4 py-3 text-sm font-semibold text-[var(--accent-teal-strong)]"
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>{actionMessage}</span>
@@ -452,7 +457,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
         {actionError && (
           <div
             role="alert"
-            className="flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+            className="flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-200"
           >
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{actionError}</span>
@@ -461,16 +466,16 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
 
         {/* Applications List */}
         {isLoadingApps ? (
-          <div className="flex items-center justify-center rounded-[28px] border border-[#DCE7F2] bg-white py-14">
-            <Loader2 className="h-6 w-6 animate-spin text-[#1F8A7E]" />
+          <div className="flex items-center justify-center rounded-[28px] border border-[var(--border-soft)] bg-[var(--bg-surface)] py-14">
+            <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-teal)]" />
           </div>
         ) : applications.length === 0 ? (
-          <div className="rounded-[28px] border border-[#DCE7F2] bg-white p-10 text-center">
-            <Building2 className="mx-auto h-9 w-9 text-[#829AB1]" />
-            <p className="mt-3 text-sm font-semibold text-[#0B2545]">
+          <div className="rounded-[28px] border border-[var(--border-soft)] bg-[var(--bg-surface)] p-10 text-center">
+            <Building2 className="mx-auto h-9 w-9 text-[var(--text-placeholder)]" />
+            <p className="mt-3 text-sm font-semibold text-[var(--text-primary)]">
               No {activeFilter === 'ALL' ? '' : activeFilter.toLowerCase()} applications found
             </p>
-            <p className="mt-1 text-xs text-[#627D98]">
+            <p className="mt-1 text-xs text-[var(--text-subtle)]">
               New hospital registration requests submitted via &ldquo;Register Your Hospital&rdquo;
               will appear here.
             </p>
@@ -480,11 +485,11 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
             {applications.map((app) => (
               <div
                 key={app.applicationId}
-                className="flex flex-col justify-between rounded-[24px] border border-[#DCE7F2] bg-white p-5 shadow-[0_8px_28px_-14px_rgba(11,37,69,0.14)]"
+                className="flex flex-col justify-between rounded-[24px] border border-[var(--border-soft)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)]"
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-bold text-[#486581]">
+                    <span className="font-mono text-xs font-bold text-[var(--text-muted)]">
                       {app.applicationId}
                     </span>
                     <span
@@ -496,44 +501,44 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
                     </span>
                   </div>
 
-                  <h3 className="font-display mt-2 text-lg font-bold text-[#0B2545]">
+                  <h3 className="font-display mt-2 text-lg font-bold text-[var(--text-primary)]">
                     {app.hospitalName}
                   </h3>
-                  <p className="text-xs font-medium text-[#0F766E]">{app.hospitalType}</p>
+                  <p className="text-xs font-medium text-[var(--accent-teal-strong)]">{app.hospitalType}</p>
 
-                  <div className="mt-3 space-y-1 text-xs text-[#486581]">
+                  <div className="mt-3 space-y-1 text-xs text-[var(--text-muted)]">
                     <p className="flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5 text-[#627D98]" />
+                      <MapPin className="h-3.5 w-3.5 text-[var(--text-subtle)]" />
                       <span>
                         {app.district}, {app.state} - {app.pinCode}
                       </span>
                     </p>
                     <p className="flex items-center gap-1.5 font-mono">
-                      <KeyRound className="h-3.5 w-3.5 text-[#627D98]" />
+                      <KeyRound className="h-3.5 w-3.5 text-[var(--text-subtle)]" />
                       <span>License: {app.registrationNumber}</span>
                     </p>
                     <p className="flex items-center gap-1.5">
-                      <UserCheck className="h-3.5 w-3.5 text-[#627D98]" />
+                      <UserCheck className="h-3.5 w-3.5 text-[var(--text-subtle)]" />
                       <span>Admin: {app.initialStaffEmail}</span>
                     </p>
                   </div>
 
                   {app.approvedUniqueHospitalId && (
-                    <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#E7F5F2] px-3 py-1 font-mono text-xs font-bold text-[#0F766E]">
+                    <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-surface-active)] px-3 py-1 font-mono text-xs font-bold text-[var(--accent-teal-strong)]">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       <span>Issued ID: {app.approvedUniqueHospitalId}</span>
                     </div>
                   )}
 
                   {app.status === 'REJECTED' && app.rejectionReason && (
-                    <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">
+                    <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-950/50 dark:text-red-200">
                       <strong>Reason:</strong> {app.rejectionReason}
                     </p>
                   )}
                 </div>
 
-                <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#EDF3F8] pt-3">
-                  <span className="text-[11px] text-[#829AB1]">
+                <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-row-subtle)] pt-3">
+                  <span className="text-[11px] text-[var(--text-placeholder)]">
                     {new Date(app.createdAt).toLocaleString()}
                   </span>
                   <button
@@ -544,7 +549,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
                       setRejectionReason('');
                       setActionError(null);
                     }}
-                    className="rounded-full border border-[#1F8A7E]/30 bg-[#F4FAF9] px-4 py-1.5 text-xs font-semibold text-[#0F766E] hover:bg-[#E7F5F2] cursor-pointer"
+                    className="rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-teal-strong)] hover:bg-[var(--bg-surface-active)] cursor-pointer"
                   >
                     Review Application
                   </button>
@@ -569,18 +574,18 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setSelectedApp(null)}
-              className="fixed inset-0 bg-[#0B2545]/50 backdrop-blur-xs"
+              className="fixed inset-0 bg-[var(--bg-overlay)] backdrop-blur-xs"
             />
             <motion.div
               initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 12 }}
-              className="relative z-10 max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-[28px] border border-[#DCE7F2] bg-white p-6 shadow-2xl sm:p-7"
+              className="relative z-10 max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-[28px] border border-[var(--border-modal)] bg-[var(--bg-modal)] p-6 shadow-[var(--shadow-modal)] sm:p-7"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-[#486581]">
+                    <span className="font-mono text-xs font-bold text-[var(--text-muted)]">
                       {selectedApp.applicationId}
                     </span>
                     <span
@@ -591,23 +596,23 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
                       {selectedApp.status}
                     </span>
                   </div>
-                  <h2 className="font-display mt-1 text-xl font-bold text-[#0B2545]">
+                  <h2 className="font-display mt-1 text-xl font-bold text-[var(--text-primary)]">
                     {selectedApp.hospitalName}
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSelectedApp(null)}
-                  className="rounded-full p-1.5 text-[#486581] hover:bg-[#F4F8FB] cursor-pointer"
+                  className="rounded-full p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-surface-soft)] cursor-pointer"
                   aria-label="Close review modal"
                 >
                   <X className="h-5 w-5" />
                 </button>
               </div>
 
-              <div className="mt-5 grid gap-4 text-xs sm:grid-cols-2">
-                <div className="rounded-2xl border border-[#DCE7F2] bg-[#F8FBFE] p-4 space-y-1.5">
-                  <p className="font-bold uppercase tracking-wider text-[#0B2545]">Facility Info</p>
+              <div className="mt-5 grid gap-4 text-xs text-[var(--text-body)] sm:grid-cols-2">
+                <div className="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-input-soft)] p-4 space-y-1.5">
+                  <p className="font-bold uppercase tracking-wider text-[var(--text-primary)]">Facility Info</p>
                   <p>
                     <strong>Type:</strong> {selectedApp.hospitalType}
                   </p>
@@ -627,8 +632,8 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
                   )}
                 </div>
 
-                <div className="rounded-2xl border border-[#DCE7F2] bg-[#F8FBFE] p-4 space-y-1.5">
-                  <p className="font-bold uppercase tracking-wider text-[#0B2545]">
+                <div className="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-input-soft)] p-4 space-y-1.5">
+                  <p className="font-bold uppercase tracking-wider text-[var(--text-primary)]">
                     Representative &amp; Admin
                   </p>
                   <p>
@@ -648,7 +653,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
               </div>
 
               <div className="mt-5 space-y-2.5">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#0B2545]">
+                <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
                   Verification Documents
                 </p>
                 {renderDocRow(
@@ -665,7 +670,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
               </div>
 
               {selectedApp.approvedUniqueHospitalId && (
-                <div className="mt-5 rounded-2xl border border-[#1F8A7E]/30 bg-[#F4FAF9] p-4 text-xs text-[#0F766E]">
+                <div className="mt-5 rounded-2xl border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] p-4 text-xs text-[var(--accent-teal-strong)]">
                   <strong>Approved!</strong> Unique Hospital ID:{' '}
                   <span className="font-mono font-bold">
                     {selectedApp.approvedUniqueHospitalId}
@@ -675,10 +680,10 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
               )}
 
               {selectedApp.status === 'PENDING' && (
-                <div className="mt-6 space-y-4 border-t border-[#EDF3F8] pt-5">
+                <div className="mt-6 space-y-4 border-t border-[var(--border-row-subtle)] pt-5">
                   {showRejectBox && (
                     <div className="space-y-2">
-                      <label className="block text-xs font-bold text-red-700">
+                      <label className="block text-xs font-bold text-red-700 dark:text-red-300">
                         Rejection Reason (required)
                       </label>
                       <textarea
@@ -686,7 +691,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
                         value={rejectionReason}
                         onChange={(e) => setRejectionReason(e.target.value)}
                         placeholder="Explain what documentation or detail could not be verified..."
-                        className="w-full rounded-2xl border border-red-200 bg-red-50/40 px-3.5 py-2.5 text-sm text-[#0B2545] focus:border-red-400 focus:outline-none"
+                        className="w-full rounded-2xl border border-red-200 bg-red-50/40 px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-red-400 focus:outline-none dark:border-red-800/70 dark:bg-red-950/30"
                       />
                     </div>
                   )}
@@ -696,7 +701,7 @@ export function AdminPortalScreen({ onBackToStaffLogin }: AdminPortalScreenProps
                       <button
                         type="button"
                         onClick={() => setShowRejectBox(true)}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-white px-5 py-2.5 text-xs font-semibold text-red-700 hover:bg-red-50 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-[var(--bg-surface)] px-5 py-2.5 text-xs font-semibold text-red-700 hover:bg-red-50 dark:border-red-800/70 dark:text-red-300 dark:hover:bg-red-950/50 cursor-pointer"
                       >
                         <XCircle className="h-4 w-4" />
                         <span>Reject Application</span>

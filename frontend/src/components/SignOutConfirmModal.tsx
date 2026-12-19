@@ -76,7 +76,7 @@ export function SignOutConfirmModal({
                 onCancel();
               }
             }}
-            className="fixed inset-0 bg-[#0B2545]/45 backdrop-blur-xs"
+            className="fixed inset-0 bg-[var(--bg-overlay)] backdrop-blur-xs"
             aria-hidden="true"
           />
 
@@ -96,33 +96,33 @@ export function SignOutConfirmModal({
               duration: prefersReducedMotion ? 0 : 0.22,
               ease: [0.22, 1, 0.36, 1],
             }}
-            className="relative z-10 w-full max-w-md rounded-[28px] border border-[#DCE7F2] bg-white p-6 shadow-[0_24px_60px_-15px_rgba(11,37,69,0.28)] sm:p-7"
+            className="relative z-10 w-full max-w-md rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-[var(--shadow-modal)] sm:p-7"
           >
             <button
               type="button"
               onClick={onCancel}
               disabled={isSigningOut}
               aria-label="Close sign out confirmation"
-              className="absolute top-5 right-5 flex h-9 w-9 items-center justify-center rounded-full border border-[#DCE7F2] bg-white text-[#486581] transition-colors hover:bg-[#F4F8FB] hover:text-[#0B2545] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F8A7E] disabled:cursor-not-allowed disabled:opacity-50"
+              className="absolute top-5 right-5 flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F8A7E] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
 
             <div className="flex flex-col items-start">
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-red-200 bg-red-50 text-red-600">
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-red-200 bg-red-50 text-red-600 dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300">
                 <LogOut className="h-5 w-5" aria-hidden="true" />
               </div>
 
               <h2
                 id="sign-out-modal-title"
-                className="font-[Poppins,sans-serif] text-xl font-bold tracking-tight text-[#0B2545]"
+                className="font-[Poppins,sans-serif] text-xl font-bold tracking-tight text-[var(--text-primary)]"
               >
                 Confirm to sign out
               </h2>
 
               <p
                 id="sign-out-modal-description"
-                className="mt-2.5 text-sm leading-relaxed text-[#486581]"
+                className="mt-2.5 text-sm leading-relaxed text-[var(--text-muted)]"
               >
                 Your account details will be permanently removed from our
                 database for your privacy, and any unallocated bed hold will be
@@ -132,7 +132,7 @@ export function SignOutConfirmModal({
               {errorMessage && (
                 <div
                   role="alert"
-                  className="mt-4 flex w-full items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+                  className="mt-4 flex w-full items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300"
                 >
                   <AlertCircle
                     className="mt-0.5 h-4 w-4 shrink-0"
@@ -147,7 +147,7 @@ export function SignOutConfirmModal({
                   type="button"
                   onClick={onCancel}
                   disabled={isSigningOut}
-                  className="inline-flex h-11 items-center justify-center rounded-xl border border-[#DCE7F2] bg-white px-5 text-sm font-semibold text-[#334E68] transition-colors hover:border-[#C2D4E6] hover:bg-[#F4F8FB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F8A7E] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex h-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 text-sm font-semibold text-[var(--text-body)] transition-colors hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F8A7E] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Cancel
                 </button>

@@ -45,6 +45,7 @@ import {
   type EnrichedLodge,
 } from '../utils/shelterHelpers';
 import { JeevanSetuLogo } from '../components/JeevanSetuLogo';
+import { ThemeToggleButton } from '../components/ThemeToggleButton';
 import { ShelterDetailModal } from '../components/ShelterDetailModal';
 
 interface HospitalDetailScreenProps {
@@ -404,13 +405,13 @@ export function HospitalDetailScreen({
   return (
     <div className="bg-jeevan-atmosphere min-h-dvh">
       {/* Top Bar */}
-      <header className="relative z-20 border-b border-[#0B2545]/8 bg-white/90 backdrop-blur-md">
+      <header className="relative z-20 border-b border-[var(--border-header)] bg-[var(--bg-chrome-translucent)] backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={onBackToHospitals}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#0B2545]/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#134074] transition hover:border-[#1F8A7E]/40 hover:bg-[#F4FAF9] hover:text-[#0B2545] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[#1F8A7E]/50 hover:bg-[var(--bg-surface-tint)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Back to Hospitals</span>
@@ -419,12 +420,14 @@ export function HospitalDetailScreen({
           </div>
 
           <div className="flex items-center gap-2.5">
-            <div className="hidden items-center gap-1.5 rounded-full border border-[#1F8A7E]/25 bg-[#F4FAF9] px-3 py-1.5 text-xs font-semibold text-[#0B2545] sm:inline-flex">
-              <MapPin className="h-3.5 w-3.5 text-[#1F8A7E]" aria-hidden="true" />
+            <div className="hidden items-center gap-1.5 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] sm:inline-flex">
+              <MapPin className="h-3.5 w-3.5 text-[var(--accent-teal)]" aria-hidden="true" />
               <span className="max-w-[180px] truncate">{location.label}</span>
             </div>
 
-            <div className="flex items-center gap-2 rounded-full border border-[#0B2545]/10 bg-white py-1 pr-3 pl-1">
+            <ThemeToggleButton />
+
+            <div className="flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-1 pr-3 pl-1">
               {user.picture && !avatarFailed ? (
                 <img
                   src={user.picture}
@@ -438,7 +441,7 @@ export function HospitalDetailScreen({
                   {initials}
                 </div>
               )}
-              <span className="hidden text-xs font-semibold text-[#0B2545] sm:inline">
+              <span className="hidden text-xs font-semibold text-[var(--text-primary)] sm:inline">
                 {user.givenName || user.name}
               </span>
             </div>
@@ -447,7 +450,7 @@ export function HospitalDetailScreen({
               type="button"
               onClick={onSignOut}
               aria-label="Sign out"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#0B2545]/12 bg-white px-3 py-1.5 text-xs font-medium text-[#334E68] transition hover:bg-[#F4F8FB] hover:text-[#0B2545] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-body)] transition hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Sign out</span>
@@ -460,15 +463,15 @@ export function HospitalDetailScreen({
         {errorMessage && (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-white px-4 py-3 text-sm text-red-700 shadow-xs"
+            className="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-[var(--bg-surface)] px-4 py-3 text-sm text-red-700 shadow-xs dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300"
           >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
             <span className="flex-1">{errorMessage}</span>
             <button
               type="button"
               onClick={() => setErrorMessage(null)}
               aria-label="Dismiss error"
-              className="rounded-full p-0.5 text-red-500 hover:bg-red-50 cursor-pointer"
+              className="rounded-full p-0.5 text-red-500 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/40 cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -477,10 +480,10 @@ export function HospitalDetailScreen({
 
         {isLoading && !hospital ? (
           <div className="space-y-4">
-            <div className="h-44 animate-pulse rounded-[28px] bg-white/80" />
+            <div className="h-44 animate-pulse rounded-[28px] bg-[var(--bg-surface)]" />
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="h-28 animate-pulse rounded-3xl bg-white/80" />
-              <div className="h-28 animate-pulse rounded-3xl bg-white/80" />
+              <div className="h-28 animate-pulse rounded-3xl bg-[var(--bg-surface)]" />
+              <div className="h-28 animate-pulse rounded-3xl bg-[var(--bg-surface)]" />
             </div>
           </div>
         ) : hospital ? (
@@ -538,24 +541,24 @@ export function HospitalDetailScreen({
                   selectedStats.available === 0 ? 'sm:grid-cols-2' : 'grid-cols-1'
                 }`}
               >
-                <div className="rounded-3xl border border-[#DCE7F2] bg-white p-5 shadow-[0_8px_28px_-12px_rgba(11,37,69,0.12)]">
+                <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)]">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-[#486581]">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                       Available Beds ({selectionLabel})
                     </span>
-                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#1F8A7E]/12 text-[#1F8A7E]">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#1F8A7E]/15 text-[var(--accent-teal)]">
                       <BedDouble className="h-5 w-5" aria-hidden="true" />
                     </div>
                   </div>
                   <div className="mt-2 flex items-baseline gap-3">
-                    <p className="font-display text-3xl font-extrabold text-[#0B2545]">
+                    <p className="font-display text-3xl font-extrabold text-[var(--text-primary)]">
                       {selectedStats.available}
                     </p>
-                    <span className="text-xs font-medium text-[#627D98]">
+                    <span className="text-xs font-medium text-[var(--text-subtle)]">
                       ({availableBeds} total hospital capacity)
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-[#627D98]">
+                  <p className="mt-1 text-xs text-[var(--text-subtle)]">
                     {selectedStats.available > 0
                       ? 'Ready for immediate emergency lock'
                       : '0 beds available in this category'}
@@ -563,19 +566,19 @@ export function HospitalDetailScreen({
                 </div>
 
                 {selectedStats.available === 0 && (
-                  <div className="rounded-3xl border-2 border-red-400 bg-red-50/40 p-5 shadow-[0_8px_28px_-12px_rgba(11,37,69,0.12)]">
+                  <div className="rounded-3xl border-2 border-red-400 bg-red-50/40 p-5 shadow-[var(--shadow-card)] dark:border-red-500/75 dark:bg-red-950/45">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-red-700">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-red-700 dark:text-red-300">
                         Current Queue ({selectionLabel})
                       </span>
-                      <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-red-100 text-red-600">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-red-100 text-red-600 dark:bg-red-900/60 dark:text-red-300">
                         <Hourglass className="h-5 w-5" aria-hidden="true" />
                       </div>
                     </div>
-                    <p className="font-display mt-2 text-2xl font-extrabold text-red-700 sm:text-3xl">
+                    <p className="font-display mt-2 text-2xl font-extrabold text-red-700 dark:text-red-300 sm:text-3xl">
                       Waiting: {selectedStats.waiting} patients
                     </p>
-                    <p className="mt-1 text-xs text-red-700/80">
+                    <p className="mt-1 text-xs text-red-700/80 dark:text-red-300/85">
                       Join the live waitlist below to reserve the next available bed
                     </p>
                   </div>
@@ -583,8 +586,8 @@ export function HospitalDetailScreen({
               </div>
 
               {/* Discharge Banner Pill */}
-              <div className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#1F8A7E]/25 bg-[#F4FAF9] px-4 py-2.5 text-center text-xs font-semibold text-[#0F766E] sm:text-sm">
-                <Activity className="h-4 w-4 shrink-0 text-[#1F8A7E]" aria-hidden="true" />
+              <div className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] px-4 py-2.5 text-center text-xs font-semibold text-[var(--accent-teal-strong)] sm:text-sm">
+                <Activity className="h-4 w-4 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
                 <span>
                   A patient to be discharged in {hospital.nextDischargeMins ?? 20} mins
                 </span>
@@ -596,42 +599,42 @@ export function HospitalDetailScreen({
               <motion.section
                 initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.98 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="rounded-[28px] border-2 border-[#1F8A7E]/40 bg-white p-6 shadow-[0_16px_45px_-16px_rgba(31,138,126,0.28)] sm:p-8"
+                className="rounded-[28px] border-2 border-[#1F8A7E]/45 bg-[var(--bg-surface)] p-6 shadow-[0_16px_45px_-16px_rgba(31,138,126,0.28)] sm:p-8"
               >
                 <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
                   <div className="space-y-3">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1F8A7E]/12 px-3 py-1 text-xs font-semibold text-[#0F766E]">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1F8A7E]/15 px-3 py-1 text-xs font-semibold text-[var(--accent-teal-strong)]">
                       <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                       Bed Locked ({holdForThisHospital.label})
                     </span>
 
-                    <div className="rounded-2xl border border-[#DCE7F2] bg-[#F5F9FC] px-5 py-4">
-                      <p className="font-display text-2xl font-extrabold tracking-wider text-[#0B2545] sm:text-3xl">
+                    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-modal)] px-5 py-4">
+                      <p className="font-display text-2xl font-extrabold tracking-wider text-[var(--text-primary)] sm:text-3xl">
                         BED ID: {holdForThisHospital.bedId}
                       </p>
-                      <p className="mt-1.5 text-sm font-medium text-[#334E68]">
+                      <p className="mt-1.5 text-sm font-medium text-[var(--text-body)]">
                         Show this Bed ID to the hospital receptionist upon arrival.
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-[#486581]">
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
                       <span className="inline-flex items-center gap-1.5">
-                        <ShieldCheck className="h-4 w-4 text-[#1F8A7E]" aria-hidden="true" />
+                        <ShieldCheck className="h-4 w-4 text-[var(--accent-teal)]" aria-hidden="true" />
                         Hold expires automatically if arrival exceeds 20 minutes
                       </span>
                     </div>
 
                     {holdForThisHospital.selectedLodge && (
-                      <div className="rounded-2xl border border-[#1F8A7E]/30 bg-[#F4FAFA] p-3.5">
+                      <div className="rounded-2xl border border-[#1F8A7E]/30 bg-[var(--bg-surface-selected)] p-3.5">
                         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                           <div className="min-w-0">
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-[#0F766E]">
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-teal-strong)]">
                               Selected Attendant Lodge
                             </p>
-                            <p className="mt-0.5 truncate text-sm font-bold text-[#002545]">
+                            <p className="mt-0.5 truncate text-sm font-bold text-[var(--text-primary)]">
                               {holdForThisHospital.selectedLodge.name}
                             </p>
-                            <p className="mt-0.5 text-xs text-[#486581]">
+                            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                               {formatShelterDistance(holdForThisHospital.selectedLodge.distanceMeters)}{' '}
                               away &bull;{' '}
                               {holdForThisHospital.selectedLodge.pricePerNight === 0
@@ -644,9 +647,9 @@ export function HospitalDetailScreen({
                             href={holdForThisHospital.selectedLodge.mapsUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#002545]/15 bg-white px-4 py-2 text-xs font-semibold text-[#002545] shadow-xs transition hover:border-[#1F8A7E] hover:bg-[#E7F5F2] hover:text-[#0F766E]"
+                            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] shadow-xs transition hover:border-[var(--accent-teal)] hover:bg-[var(--bg-surface-active)] hover:text-[var(--accent-teal-strong)]"
                           >
-                            <Navigation className="h-3.5 w-3.5 text-[#1F8A7E]" aria-hidden="true" />
+                            <Navigation className="h-3.5 w-3.5 text-[var(--accent-teal)]" aria-hidden="true" />
                             <span>Lodge Directions</span>
                             <ExternalLink className="h-3 w-3" aria-hidden="true" />
                           </a>
@@ -656,13 +659,13 @@ export function HospitalDetailScreen({
                   </div>
 
                   <div className="flex flex-col items-stretch gap-3 sm:min-w-[240px]">
-                    <div className="rounded-2xl border border-[#DCE7F2] bg-[#F8FBFE] px-5 py-3 text-center">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#486581]">
+                    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] px-5 py-3 text-center">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                         Hold Expires In
                       </p>
                       <p
                         aria-live="polite"
-                        className="font-display mt-1 text-3xl font-extrabold tabular-nums text-[#134074]"
+                        className="font-display mt-1 text-3xl font-extrabold tabular-nums text-[var(--text-secondary)]"
                       >
                         {formatCountdown(remainingMs)}
                       </p>
@@ -681,7 +684,7 @@ export function HospitalDetailScreen({
                       type="button"
                       disabled={isReleasing}
                       onClick={() => void handleManualReleaseClick()}
-                      className="inline-flex min-h-[40px] items-center justify-center rounded-full border border-[#0B2545]/12 bg-white px-4 py-2 text-xs font-semibold text-[#486581] transition hover:bg-[#F4F8FB] hover:text-[#0B2545] cursor-pointer disabled:opacity-60"
+                      className="inline-flex min-h-[40px] items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-muted)] transition hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] cursor-pointer disabled:opacity-60"
                     >
                       {isReleasing ? 'Releasing hold...' : 'Cancel Hold & Release Bed'}
                     </button>
@@ -689,12 +692,12 @@ export function HospitalDetailScreen({
                 </div>
               </motion.section>
             ) : (
-              <section className="rounded-[28px] border border-[#DCE7F2] bg-white p-6 shadow-[0_8px_28px_-12px_rgba(11,37,69,0.12)] sm:p-7">
+              <section className="rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-[var(--shadow-card)] sm:p-7">
                 <div>
-                  <h2 className="font-display text-lg font-bold text-[#0B2545]">
+                  <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
                     Select Bed Type or Department
                   </h2>
-                  <p className="mt-0.5 text-xs text-[#486581]">
+                  <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                     Color indicator: Red (0–2 beds), Amber (3–4 beds), Green (5+ beds).
                   </p>
                 </div>
@@ -702,7 +705,7 @@ export function HospitalDetailScreen({
                 {/* Bed Types Row (Emergency, ICU, Normal Ward) */}
                 {hospital.bedTypes && (
                   <div className="mt-4">
-                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#486581]">
+                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                       Ward &amp; Bed Categories
                     </p>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -722,12 +725,16 @@ export function HospitalDetailScreen({
                               setWaitlistTicket(null);
                               setErrorMessage(null);
                             }}
-                            className={`flex flex-col rounded-2xl p-4 text-left transition cursor-pointer focus-visible:outline-none ${getBedBorderClass(
+                            className={`interactive-bed-card flex flex-col rounded-2xl p-4 text-left ${getBedBorderClass(
                               avail
-                            )} ${isSelected ? 'ring-2 ring-[#0B2545] ring-offset-2' : 'hover:brightness-98'}`}
+                            )} ${
+                              isSelected
+                                ? 'bed-option-selected'
+                                : 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E]'
+                            }`}
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-sm font-bold text-[#0B2545]">{bt.label}</span>
+                              <span className="text-sm font-bold text-[var(--text-primary)]">{bt.label}</span>
                               {avail > 0 ? (
                                 <span
                                   className={`text-xs font-extrabold ${getBedCountTextClass(
@@ -737,14 +744,14 @@ export function HospitalDetailScreen({
                                   {avail} available
                                 </span>
                               ) : (
-                                <span className="text-xs font-extrabold text-red-700">
+                                <span className="text-xs font-extrabold text-red-700 dark:text-red-300">
                                   0 beds available
                                 </span>
                               )}
                             </div>
 
                             {avail === 0 && (
-                              <p className="mt-1.5 text-xs font-semibold text-red-700">
+                              <p className="mt-1.5 text-xs font-semibold text-red-700 dark:text-red-300">
                                 Waiting: {bt.waiting} patients
                               </p>
                             )}
@@ -757,7 +764,7 @@ export function HospitalDetailScreen({
 
                 {/* Specialties Row */}
                 <div className="mt-5">
-                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#486581]">
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                     Medical Specialties
                   </p>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -778,12 +785,16 @@ export function HospitalDetailScreen({
                             setWaitlistTicket(null);
                             setErrorMessage(null);
                           }}
-                          className={`flex flex-col rounded-2xl p-3.5 text-left transition cursor-pointer focus-visible:outline-none ${getBedBorderClass(
+                          className={`interactive-bed-card flex flex-col rounded-2xl p-3.5 text-left ${getBedBorderClass(
                             beds
-                          )} ${isSelected ? 'ring-2 ring-[#0B2545] ring-offset-2' : 'hover:brightness-98'}`}
+                          )} ${
+                            isSelected
+                              ? 'bed-option-selected'
+                              : 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E]'
+                          }`}
                         >
                           <div className="flex items-center justify-between gap-1">
-                            <span className="text-sm font-bold text-[#0B2545]">
+                            <span className="text-sm font-bold text-[var(--text-primary)]">
                               {SPECIALTY_META[key].label}
                             </span>
                             <span
@@ -793,12 +804,12 @@ export function HospitalDetailScreen({
                             </span>
                           </div>
                           {beds > 0 ? (
-                            <p className="mt-1 flex items-center gap-1 text-[11px] text-[#486581]">
+                            <p className="mt-1 flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
                               <Stethoscope className="h-3 w-3" aria-hidden="true" />
                               {docs} doctor{docs === 1 ? '' : 's'} on duty
                             </p>
                           ) : (
-                            <p className="mt-1 text-[11px] font-semibold text-red-700">
+                            <p className="mt-1 text-[11px] font-semibold text-red-700 dark:text-red-300">
                               0 beds available &bull; Waiting: {waiting} patients
                             </p>
                           )}
@@ -810,18 +821,18 @@ export function HospitalDetailScreen({
 
                 {/* Waitlist Token Confirmation */}
                 {waitlistTicket && (
-                  <div className="mt-5 rounded-2xl border-2 border-amber-400 bg-amber-50/70 p-4">
+                  <div className="mt-5 rounded-2xl border-2 border-amber-400 bg-amber-50/70 p-4 dark:border-amber-500/70 dark:bg-amber-950/45">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">
                           Added to {waitlistTicket.targetLabel} Waitlist
                         </p>
-                        <p className="font-display mt-1 text-lg font-extrabold text-[#0B2545]">
+                        <p className="font-display mt-1 text-lg font-extrabold text-[var(--text-primary)]">
                           Queue Token: {waitlistTicket.token} &bull; Position #
                           {waitlistTicket.position}
                         </p>
                       </div>
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-amber-900 ring-1 ring-amber-300">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-surface)] px-3 py-1 text-xs font-semibold text-amber-900 ring-1 ring-amber-300 dark:text-amber-200 dark:ring-amber-600/60">
                         <Users className="h-3.5 w-3.5" aria-hidden="true" />
                         Waiting: {waitlistTicket.waitingCount} patients
                       </span>
@@ -830,26 +841,26 @@ export function HospitalDetailScreen({
                 )}
 
                 {/* Conditional Primary CTA: Book Your Bed OR Wait in Line */}
-                <div className="mt-6 flex flex-col gap-3 border-t border-[#EDF3F8] pt-5 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="space-y-1 text-xs text-[#486581]">
+                <div className="mt-6 flex flex-col gap-3 border-t border-[var(--border-soft)] pt-5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="space-y-1 text-xs text-[var(--text-muted)]">
                     <div>
                       <span>
-                        Selected: <strong className="text-[#0B2545]">{selectionLabel}</strong>
+                        Selected: <strong className="text-[var(--text-primary)]">{selectionLabel}</strong>
                       </span>
                       {selectedStats.available > 0 ? (
-                        <span className="ml-2 font-semibold text-[#0F766E]">
+                        <span className="ml-2 font-semibold text-[var(--accent-teal-strong)]">
                           &bull; {selectedStats.available} bed
                           {selectedStats.available === 1 ? '' : 's'} available
                         </span>
                       ) : (
-                        <span className="ml-2 font-semibold text-red-700">
+                        <span className="ml-2 font-semibold text-red-700 dark:text-red-300">
                           &bull; 0 beds available &bull; Waiting: {selectedStats.waiting} patients
                         </span>
                       )}
                     </div>
                     {selectedLodge && (
-                      <p className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-[#002545]">
-                        <Home className="h-3.5 w-3.5 shrink-0 text-[#1F8A7E]" aria-hidden="true" />
+                      <p className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-[var(--text-primary)]">
+                        <Home className="h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
                         <span>
                           Attendant Lodge:{' '}
                           <strong className="font-semibold">{selectedLodge.name}</strong> (
@@ -900,23 +911,23 @@ export function HospitalDetailScreen({
             )}
 
             {/* Nearby Winter Shelters & Attendant Lodges */}
-            <section className="rounded-[28px] border border-[#DCE7F2] bg-white p-6 shadow-[0_8px_28px_-12px_rgba(11,37,69,0.12)]">
+            <section className="rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-[var(--shadow-card)]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Home className="h-5 w-5 text-[#134074]" aria-hidden="true" />
-                  <h2 className="font-display text-lg font-bold text-[#0B2545]">
+                  <Home className="h-5 w-5 text-[var(--text-secondary)]" aria-hidden="true" />
+                  <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
                     Nearby Winter Shelters &amp; Attendant Lodges
                   </h2>
                 </div>
                 {lodges.length > 0 && (
-                  <p className="text-xs text-[#627D98]">
+                  <p className="text-xs text-[var(--text-subtle)]">
                     Select a shelter or lodge to attach it to your hospital visit
                   </p>
                 )}
               </div>
 
               {lodges.length === 0 ? (
-                <p className="mt-3 text-sm text-[#627D98]">
+                <p className="mt-3 text-sm text-[var(--text-subtle)]">
                   No nearby shelters listed for this facility yet.
                 </p>
               ) : (
@@ -948,10 +959,10 @@ export function HospitalDetailScreen({
                               handleToggleLodgeSelection(lodge);
                             }
                           }}
-                          className={`flex min-w-0 flex-col justify-between gap-3 overflow-hidden rounded-2xl border p-4 text-left cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] ${
+                          className={`interactive-card flex min-w-0 flex-col justify-between gap-3 overflow-hidden rounded-2xl border p-4 text-left ${
                             isSelected
-                              ? 'ring-2 ring-[#002545] border-[#002545] bg-[#F4FAFA] shadow-sm'
-                              : 'border-[#DCE7F2] bg-[#F8FBFE] hover:border-[#1F8A7E]/60 hover:bg-white'
+                              ? 'bed-option-selected border-[var(--card-border)] bg-[var(--bg-surface-selected)]'
+                              : 'border-[var(--card-border)] bg-[var(--card-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E]'
                           }`}
                         >
                           <div className="min-w-0">
@@ -960,8 +971,8 @@ export function HospitalDetailScreen({
                                 <span
                                   className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                                     isFree
-                                      ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                                      : 'bg-[#1F8A7E]/12 text-[#0F766E] ring-1 ring-[#1F8A7E]/25'
+                                      ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-700/60'
+                                      : 'bg-[#1F8A7E]/12 text-[var(--accent-teal-strong)] ring-1 ring-[#1F8A7E]/30'
                                   }`}
                                 >
                                   {isFree
@@ -969,48 +980,48 @@ export function HospitalDetailScreen({
                                     : `Low-cost Lodge • ₹${lodge.pricePerNight}/night`}
                                 </span>
                                 {lodge.type && (
-                                  <span className="inline-block rounded-full bg-[#134074]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#134074]">
+                                  <span className="inline-block rounded-full bg-[#134074]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)] dark:bg-blue-950/60">
                                     {lodge.type}
                                   </span>
                                 )}
                               </div>
 
                               {isSelected && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-[#002545] px-2.5 py-0.5 text-[11px] font-bold text-white">
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[#002545] px-2.5 py-0.5 text-[11px] font-bold text-white dark:bg-[#2DD4BF] dark:text-[#07111E]">
                                   <Check className="h-3 w-3" aria-hidden="true" />
                                   <span>Selected</span>
                                 </span>
                               )}
                             </div>
 
-                            <h3 className="mt-2 text-sm font-bold text-[#0B2545]">{lodge.name}</h3>
+                            <h3 className="mt-2 text-sm font-bold text-[var(--text-primary)]">{lodge.name}</h3>
 
                             {lodge.address && (
-                              <p className="mt-1 flex items-start gap-1 text-xs leading-relaxed text-[#486581]">
+                              <p className="mt-1 flex items-start gap-1 text-xs leading-relaxed text-[var(--text-muted)]">
                                 <MapPin
-                                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1F8A7E]"
+                                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]"
                                   aria-hidden="true"
                                 />
                                 <span>{lodge.address}</span>
                               </p>
                             )}
 
-                            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#486581]">
-                              <span className="font-semibold text-[#0B2545]">
+                            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-muted)]">
+                              <span className="font-semibold text-[var(--text-primary)]">
                                 {distanceLabel} away
                               </span>
-                              <span className="inline-flex items-center gap-1 text-[#627D98]">
-                                <Clock className="h-3 w-3 text-[#1F8A7E]" aria-hidden="true" />
+                              <span className="inline-flex items-center gap-1 text-[var(--text-subtle)]">
+                                <Clock className="h-3 w-3 text-[var(--accent-teal)]" aria-hidden="true" />
                                 {travelTimeLabel}
                               </span>
                             </div>
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-2 border-t border-[#E6EEF6] pt-3">
+                          <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-soft)] pt-3">
                             <a
                               href={`tel:${lodge.phone}`}
                               onClick={(e) => e.stopPropagation()}
-                              className="inline-flex items-center gap-1.5 rounded-full bg-[#1F8A7E]/12 px-3.5 py-1.5 text-xs font-semibold text-[#0F766E] transition hover:bg-[#1F8A7E]/22"
+                              className="inline-flex items-center gap-1.5 rounded-full bg-[#1F8A7E]/15 px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-teal-strong)] transition hover:bg-[#1F8A7E]/25"
                             >
                               <Phone className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>Call</span>
@@ -1022,9 +1033,9 @@ export function HospitalDetailScreen({
                                 e.stopPropagation();
                                 setDetailModalShelter(enrichedLodge);
                               }}
-                              className="inline-flex items-center gap-1.5 rounded-full border border-[#002545]/15 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#002545] transition hover:border-[#1F8A7E] hover:bg-[#E7F5F2] hover:text-[#0F766E] cursor-pointer"
+                              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-teal)] hover:bg-[var(--bg-surface-active)] hover:text-[var(--accent-teal-strong)] cursor-pointer"
                             >
-                              <Navigation className="h-3.5 w-3.5 text-[#1F8A7E]" aria-hidden="true" />
+                              <Navigation className="h-3.5 w-3.5 text-[var(--accent-teal)]" aria-hidden="true" />
                               <span>Directions</span>
                             </button>
                           </div>
@@ -1035,13 +1046,13 @@ export function HospitalDetailScreen({
 
                   {/* Selected Lodge Confirmation Bar */}
                   {selectedLodge && (
-                    <div className="mt-4 flex flex-col justify-between gap-3 rounded-2xl border border-[#002545]/20 bg-[#F4FAFA] px-4 py-3.5 sm:flex-row sm:items-center">
+                    <div className="mt-4 flex flex-col justify-between gap-3 rounded-2xl border border-[#1F8A7E]/35 bg-[var(--bg-surface-selected)] px-4 py-3.5 sm:flex-row sm:items-center">
                       <div className="flex min-w-0 items-center gap-2.5">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#002545] text-white">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#002545] text-white dark:bg-[#2DD4BF] dark:text-[#07111E]">
                           <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                         </div>
-                        <p className="text-xs font-medium text-[#334E68] sm:text-sm">
-                          <span className="font-bold text-[#002545]">Selected Lodge:</span>{' '}
+                        <p className="text-xs font-medium text-[var(--text-body)] sm:text-sm">
+                          <span className="font-bold text-[var(--text-primary)]">Selected Lodge:</span>{' '}
                           {selectedLodge.name} ({formatShelterDistance(selectedLodge.distanceMeters)}{' '}
                           away)
                         </p>
@@ -1062,7 +1073,7 @@ export function HospitalDetailScreen({
                         <button
                           type="button"
                           onClick={handleClearSelectedLodge}
-                          className="inline-flex items-center gap-1 rounded-full border border-[#DCE7F2] bg-white px-3.5 py-2 text-xs font-semibold text-[#486581] transition hover:bg-[#F4F8FB] hover:text-[#0B2545] cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-muted)] transition hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                         >
                           <X className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Clear</span>
@@ -1088,7 +1099,7 @@ export function HospitalDetailScreen({
           >
             <motion.div
               aria-hidden="true"
-              className="fixed inset-0 bg-[#0B2545]/45 backdrop-blur-xs"
+              className="fixed inset-0 bg-[var(--bg-overlay)] backdrop-blur-xs"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -1100,28 +1111,28 @@ export function HospitalDetailScreen({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -6 }}
               transition={{ duration: 0.2 }}
-              className="relative z-10 w-full max-w-md rounded-[28px] border border-[#CFE3EE] bg-[#F5F9FC] p-6 shadow-[0_24px_60px_-15px_rgba(11,37,69,0.32)]"
+              className="relative z-10 w-full max-w-md rounded-[28px] border border-[var(--border-modal)] bg-[var(--bg-modal)] p-6 shadow-[var(--shadow-modal)]"
             >
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1F8A7E]/15 text-[#1F8A7E]">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1F8A7E]/15 text-[var(--accent-teal)]">
                 <Navigation className="h-6 w-6" aria-hidden="true" />
               </div>
 
               <h3
                 id="maps-confirm-title"
-                className="font-display mt-3 text-center text-lg font-bold text-[#0B2545]"
+                className="font-display mt-3 text-center text-lg font-bold text-[var(--text-primary)]"
               >
                 Open Google Maps to navigate to {hospital.name}?
               </h3>
-              <p className="mt-1.5 text-center text-xs leading-relaxed text-[#486581]">
+              <p className="mt-1.5 text-center text-xs leading-relaxed text-[var(--text-muted)]">
                 Directions will open in a new tab with your locked Bed ID{' '}
-                <strong className="text-[#0B2545]">{activeHold?.bedId}</strong> ready for arrival.
+                <strong className="text-[var(--text-primary)]">{activeHold?.bedId}</strong> ready for arrival.
               </p>
 
               <div className="mt-5 grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => setIsMapsModalOpen(false)}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#0B2545]/15 bg-white px-4 py-2.5 text-sm font-semibold text-[#0B2545] transition hover:bg-[#EEF4FA] cursor-pointer"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition hover:bg-[var(--bg-surface-muted)] cursor-pointer"
                 >
                   Cancel
                 </button>

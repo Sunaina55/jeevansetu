@@ -25,6 +25,7 @@ import {
   submitHospitalRegistration,
 } from '../services/registrationService';
 import { JeevanSetuLogo } from '../components/JeevanSetuLogo';
+import { ThemeToggleButton } from '../components/ThemeToggleButton';
 
 interface HospitalRegistrationScreenProps {
   onBackToLogin: () => void;
@@ -401,59 +402,62 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
     return (
       <div className="bg-jeevan-atmosphere min-h-full">
         <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
+          <div className="mb-4 flex justify-end">
+            <ThemeToggleButton />
+          </div>
           <motion.div
             initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.97, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="rounded-[28px] border border-[#DCE7F2] bg-white p-7 text-center shadow-[0_20px_50px_-18px_rgba(11,37,69,0.2)] sm:p-10"
+            className="rounded-[28px] border border-[var(--border-soft)] bg-[var(--bg-surface)] p-7 text-center shadow-[var(--shadow-card)] sm:p-10"
           >
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#E7F5F2] text-[#0F766E]">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--bg-surface-active)] text-[var(--accent-teal-strong)]">
               <CheckCircle2 className="h-8 w-8" />
             </div>
 
-            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
+            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
               Registration Successful
             </span>
 
-            <h1 className="font-display mt-3 text-2xl font-bold text-[#0B2545]">
+            <h1 className="font-display mt-3 text-2xl font-bold text-[var(--text-primary)]">
               Your hospital has been successfully registered with JeevanSetu!
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-[#486581]">
+            <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">
               Save your Unique Hospital ID below. Use it along with your registered hospital name,
               staff email, and password to sign in to the Hospital Staff Portal.
             </p>
 
-            <div className="mt-6 rounded-2xl border border-[#1F8A7E]/30 bg-[#F4FAF9] p-5 text-left">
+            <div className="mt-6 rounded-2xl border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] p-5 text-left">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F8A7E]/20 pb-3">
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#0F766E]">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-teal-strong)]">
                     Unique Hospital ID
                   </p>
-                  <span className="font-mono text-xl font-extrabold tracking-wide text-[#0B2545] sm:text-2xl">
+                  <span className="font-mono text-xl font-extrabold tracking-wide text-[var(--text-primary)] sm:text-2xl">
                     {submittedRef.uniqueHospitalId}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => void handleCopyRef()}
-                  className="inline-flex items-center gap-1 rounded-full border border-[#1F8A7E]/30 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F766E] hover:bg-[#E7F5F2] cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-teal-strong)] hover:bg-[var(--bg-surface-active)] cursor-pointer"
                 >
                   <Copy className="h-3.5 w-3.5" />
                   <span>{copiedRef ? 'Copied' : 'Copy ID'}</span>
                 </button>
               </div>
 
-              <dl className="mt-3 space-y-2 text-xs text-[#334E68] sm:text-sm">
+              <dl className="mt-3 space-y-2 text-xs text-[var(--text-body)] sm:text-sm">
                 <div className="flex flex-wrap justify-between gap-2">
-                  <dt className="font-semibold text-[#627D98]">Hospital Name</dt>
-                  <dd className="font-bold text-[#0B2545]">{submittedRef.hospitalName}</dd>
+                  <dt className="font-semibold text-[var(--text-subtle)]">Hospital Name</dt>
+                  <dd className="font-bold text-[var(--text-primary)]">{submittedRef.hospitalName}</dd>
                 </div>
                 <div className="flex flex-wrap justify-between gap-2">
-                  <dt className="font-semibold text-[#627D98]">Staff Email</dt>
-                  <dd className="font-semibold text-[#0B2545]">{submittedRef.staffEmail}</dd>
+                  <dt className="font-semibold text-[var(--text-subtle)]">Staff Email</dt>
+                  <dd className="font-semibold text-[var(--text-primary)]">{submittedRef.staffEmail}</dd>
                 </div>
                 <div className="flex flex-wrap justify-between gap-2">
-                  <dt className="font-semibold text-[#627D98]">Status</dt>
-                  <dd className="font-bold text-emerald-700">Registration Successful (ACTIVE)</dd>
+                  <dt className="font-semibold text-[var(--text-subtle)]">Status</dt>
+                  <dd className="font-bold text-emerald-700 dark:text-emerald-300">Registration Successful (ACTIVE)</dd>
                 </div>
               </dl>
             </div>
@@ -479,13 +483,16 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
           <button
             type="button"
             onClick={onBackToLogin}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#0B2545]/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#134074] transition hover:border-[#1F8A7E]/40 hover:bg-[#F4FAF9] hover:text-[#0B2545] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[#1F8A7E]/40 hover:bg-[var(--bg-surface-tint)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back to Staff Login</span>
           </button>
 
-          <JeevanSetuLogo size="sm" />
+          <div className="flex items-center gap-2">
+            <ThemeToggleButton />
+            <JeevanSetuLogo size="sm" />
+          </div>
         </div>
 
         <motion.section
@@ -508,7 +515,7 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
         </motion.section>
 
         {/* Step Progress Indicator */}
-        <div className="rounded-[24px] border border-[#DCE7F2] bg-white p-4 shadow-xs">
+        <div className="rounded-[24px] border border-[var(--border-soft)] bg-[var(--bg-surface)] p-4 shadow-xs">
           <ol className="grid grid-cols-5 gap-2">
             {STEPS.map((item) => {
               const Icon = item.icon;
@@ -521,15 +528,15 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                       isDone
                         ? 'border-[#1F8A7E] bg-[#1F8A7E] text-white'
                         : isActive
-                        ? 'border-[#0B2545] bg-[#0B2545] text-white shadow-sm'
-                        : 'border-[#DCE7F2] bg-[#F8FBFE] text-[#627D98]'
+                        ? 'border-[#0B2545] bg-[#0B2545] text-white shadow-sm dark:border-[#2AA899] dark:bg-[#1F8A7E]'
+                        : 'border-[var(--border-soft)] bg-[var(--bg-input-soft)] text-[var(--text-subtle)]'
                     }`}
                   >
                     {isDone ? <CheckCircle2 className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
                   </div>
                   <span
                     className={`hidden text-[11px] font-semibold sm:block ${
-                      isActive ? 'text-[#0B2545]' : isDone ? 'text-[#0F766E]' : 'text-[#829AB1]'
+                      isActive ? 'text-[var(--text-primary)]' : isDone ? 'text-[var(--accent-teal-strong)]' : 'text-[var(--text-placeholder)]'
                     }`}
                   >
                     {item.label}
@@ -544,12 +551,12 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
         <form
           onSubmit={(e) => void handleSubmit(e)}
           noValidate
-          className="rounded-[28px] border border-[#DCE7F2] bg-white p-6 shadow-[0_12px_36px_-16px_rgba(11,37,69,0.18)] sm:p-8"
+          className="rounded-[28px] border border-[var(--border-soft)] bg-[var(--bg-surface)] p-6 shadow-[var(--shadow-card)] sm:p-8"
         >
           {errorMessage && (
             <div
               role="alert"
-              className="mb-5 flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700 sm:text-sm"
+              className="mb-5 flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700 dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-200 sm:text-sm"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{errorMessage}</span>
@@ -559,16 +566,16 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
           {step === 1 && (
             <div className="space-y-4">
               <div>
-                <h2 className="font-display text-lg font-bold text-[#0B2545]">
+                <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
                   1. Hospital Information
                 </h2>
-                <p className="text-xs text-[#627D98]">
+                <p className="text-xs text-[var(--text-subtle)]">
                   Provide your officially registered hospital name and license identifier.
                 </p>
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#334E68]">
+                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[var(--text-body)]">
                   Official Hospital Name *
                 </label>
                 <input
@@ -576,19 +583,19 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                   value={hospitalName}
                   onChange={(e) => setHospitalName(e.target.value)}
                   placeholder="e.g. Patna Emergency & Multispeciality Hospital"
-                  className="w-full rounded-2xl border border-[#BCCCDC] bg-[#F8FBFE] px-4 py-3 text-sm text-[#0B2545] focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
+                  className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
                 />
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#334E68]">
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[var(--text-body)]">
                     Hospital Type *
                   </label>
                   <select
                     value={hospitalType}
                     onChange={(e) => setHospitalType(e.target.value)}
-                    className="w-full rounded-2xl border border-[#BCCCDC] bg-[#F8FBFE] px-4 py-3 text-sm text-[#0B2545] focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
+                    className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] px-4 py-3 text-sm text-[var(--text-primary)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
                   >
                     {hospitalTypes.map((t) => (
                       <option key={t} value={t}>
@@ -599,7 +606,7 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#334E68]">
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[var(--text-body)]">
                     Registration / License Number *
                   </label>
                   <input
@@ -607,7 +614,7 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                     value={registrationNumber}
                     onChange={(e) => setRegistrationNumber(e.target.value.toUpperCase())}
                     placeholder="e.g. CEA-BIH-2026-4419"
-                    className="w-full rounded-2xl border border-[#BCCCDC] bg-[#F8FBFE] px-4 py-3 font-mono text-sm text-[#0B2545] focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
+                    className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] px-4 py-3 font-mono text-sm text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
                   />
                 </div>
               </div>
@@ -617,14 +624,14 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
           {step === 2 && (
             <div className="space-y-4">
               <div>
-                <h2 className="font-display text-lg font-bold text-[#0B2545]">2. Location</h2>
-                <p className="text-xs text-[#627D98]">
+                <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">2. Location</h2>
+                <p className="text-xs text-[var(--text-subtle)]">
                   Your state is used to generate your Unique Hospital ID (e.g. JS-HOSP-BIH-0001).
                 </p>
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#334E68]">
+                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[var(--text-body)]">
                   Complete Address *
                 </label>
                 <textarea
@@ -632,13 +639,13 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder="Street, landmark, locality"
-                  className="w-full rounded-2xl border border-[#BCCCDC] bg-[#F8FBFE] px-4 py-3 text-sm text-[#0B2545] focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
+                  className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
                 />
               </div>
 
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#334E68]">
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[var(--text-body)]">
                     District *
                   </label>
                   <input
@@ -646,18 +653,18 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                     value={district}
                     onChange={(e) => setDistrict(e.target.value)}
                     placeholder="e.g. Patna"
-                    className="w-full rounded-2xl border border-[#BCCCDC] bg-[#F8FBFE] px-4 py-3 text-sm text-[#0B2545] focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
+                    className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#334E68]">
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[var(--text-body)]">
                     State *
                   </label>
                   <select
                     value={state}
                     onChange={(e) => setState(e.target.value)}
-                    className="w-full rounded-2xl border border-[#BCCCDC] bg-[#F8FBFE] px-4 py-3 text-sm text-[#0B2545] focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
+                    className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] px-4 py-3 text-sm text-[var(--text-primary)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
                   >
                     {states.map((s) => (
                       <option key={s} value={s}>
@@ -668,7 +675,7 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#334E68]">
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[var(--text-body)]">
                     PIN Code *
                   </label>
                   <input
@@ -677,19 +684,19 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                     value={pinCode}
                     onChange={(e) => setPinCode(e.target.value.replace(/\D/g, ''))}
                     placeholder="e.g. 800001"
-                    className="w-full rounded-2xl border border-[#BCCCDC] bg-[#F8FBFE] px-4 py-3 font-mono text-sm text-[#0B2545] focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
+                    className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] px-4 py-3 font-mono text-sm text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
                   />
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-[#DCE7F2] bg-[#F8FBFE] p-4">
+              <div className="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-input-soft)] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-bold text-[#334E68]">GPS Coordinates (Optional)</p>
+                  <p className="text-xs font-bold text-[var(--text-body)]">GPS Coordinates (Optional)</p>
                   <button
                     type="button"
                     onClick={handleUseGps}
                     disabled={isLocating}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#1F8A7E]/30 bg-white px-3 py-1 text-xs font-semibold text-[#0F766E] hover:bg-[#E7F5F2] cursor-pointer disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface)] px-3 py-1 text-xs font-semibold text-[var(--accent-teal-strong)] hover:bg-[var(--bg-surface-active)] cursor-pointer disabled:opacity-60"
                   >
                     {isLocating ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -705,14 +712,14 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                     value={lat}
                     onChange={(e) => setLat(e.target.value)}
                     placeholder="Latitude (e.g. 25.5941)"
-                    className="w-full rounded-xl border border-[#BCCCDC] bg-white px-3.5 py-2.5 text-sm text-[#0B2545] focus:border-[#1F8A7E] focus:outline-none"
+                    className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:outline-none"
                   />
                   <input
                     type="text"
                     value={lng}
                     onChange={(e) => setLng(e.target.value)}
                     placeholder="Longitude (e.g. 85.1376)"
-                    className="w-full rounded-xl border border-[#BCCCDC] bg-white px-3.5 py-2.5 text-sm text-[#0B2545] focus:border-[#1F8A7E] focus:outline-none"
+                    className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:outline-none"
                   />
                 </div>
               </div>
@@ -722,17 +729,17 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
           {step === 3 && (
             <div className="space-y-4">
               <div>
-                <h2 className="font-display text-lg font-bold text-[#0B2545]">
+                <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
                   3. Authorized Representative
                 </h2>
-                <p className="text-xs text-[#627D98]">
+                <p className="text-xs text-[var(--text-subtle)]">
                   Contact person authorized to verify this hospital&apos;s onboarding request.
                 </p>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#334E68]">
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[var(--text-body)]">
                     Full Name *
                   </label>
                   <input
@@ -740,12 +747,12 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                     value={contactPerson}
                     onChange={(e) => setContactPerson(e.target.value)}
                     placeholder="Dr. Rajesh Kumar"
-                    className="w-full rounded-2xl border border-[#BCCCDC] bg-[#F8FBFE] px-4 py-3 text-sm text-[#0B2545] focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
+                    className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#334E68]">
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[var(--text-body)]">
                     Designation *
                   </label>
                   <input
@@ -753,14 +760,14 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                     value={designation}
                     onChange={(e) => setDesignation(e.target.value)}
                     placeholder="Medical Superintendent"
-                    className="w-full rounded-2xl border border-[#BCCCDC] bg-[#F8FBFE] px-4 py-3 text-sm text-[#0B2545] focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
+                    className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
                   />
                 </div>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#334E68]">
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[var(--text-body)]">
                     Official Email *
                   </label>
                   <input
@@ -768,12 +775,12 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                     value={officialEmail}
                     onChange={(e) => setOfficialEmail(e.target.value)}
                     placeholder="admin@yourhospital.org"
-                    className="w-full rounded-2xl border border-[#BCCCDC] bg-[#F8FBFE] px-4 py-3 text-sm text-[#0B2545] focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
+                    className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#334E68]">
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[var(--text-body)]">
                     Contact Number *
                   </label>
                   <input
@@ -781,7 +788,7 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                     value={contactNumber}
                     onChange={(e) => setContactNumber(e.target.value)}
                     placeholder="+91-612-2200100"
-                    className="w-full rounded-2xl border border-[#BCCCDC] bg-[#F8FBFE] px-4 py-3 text-sm text-[#0B2545] focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
+                    className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
                   />
                 </div>
               </div>
@@ -791,17 +798,17 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
           {step === 4 && (
             <div className="space-y-4">
               <div>
-                <h2 className="font-display text-lg font-bold text-[#0B2545]">
+                <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
                   4. Initial Hospital Administrator Account
                 </h2>
-                <p className="text-xs text-[#627D98]">
+                <p className="text-xs text-[var(--text-subtle)]">
                   This account stays inactive until a JeevanSetu Admin approves your application.
                 </p>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#334E68]">
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[var(--text-body)]">
                     Staff Name *
                   </label>
                   <input
@@ -809,12 +816,12 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                     value={initialStaffName}
                     onChange={(e) => setInitialStaffName(e.target.value)}
                     placeholder="Dr. Priya Sinha"
-                    className="w-full rounded-2xl border border-[#BCCCDC] bg-[#F8FBFE] px-4 py-3 text-sm text-[#0B2545] focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
+                    className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#334E68]">
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[var(--text-body)]">
                     Staff Email *
                   </label>
                   <input
@@ -822,14 +829,14 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                     value={initialStaffEmail}
                     onChange={(e) => setInitialStaffEmail(e.target.value)}
                     placeholder="desk@yourhospital.org"
-                    className="w-full rounded-2xl border border-[#BCCCDC] bg-[#F8FBFE] px-4 py-3 text-sm text-[#0B2545] focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
+                    className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
                   />
                 </div>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#334E68]">
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[var(--text-body)]">
                     Password * (min 8 characters)
                   </label>
                   <div className="relative">
@@ -838,13 +845,13 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Create a strong password"
-                      className="w-full rounded-2xl border border-[#BCCCDC] bg-[#F8FBFE] py-3 pl-4 pr-11 text-sm text-[#0B2545] focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
+                      className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] py-3 pl-4 pr-11 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#486581] hover:bg-[#E7F5F2] cursor-pointer"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--text-muted)] hover:bg-[var(--bg-surface-active)] cursor-pointer"
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
@@ -852,7 +859,7 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#334E68]">
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[var(--text-body)]">
                     Confirm Password *
                   </label>
                   <div className="relative">
@@ -861,13 +868,13 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Re-enter password"
-                      className="w-full rounded-2xl border border-[#BCCCDC] bg-[#F8FBFE] py-3 pl-4 pr-11 text-sm text-[#0B2545] focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
+                      className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] py-3 pl-4 pr-11 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword((v) => !v)}
                       aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#486581] hover:bg-[#E7F5F2] cursor-pointer"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--text-muted)] hover:bg-[var(--bg-surface-active)] cursor-pointer"
                     >
                       {showConfirmPassword ? (
                         <EyeOff className="h-4 w-4" />
@@ -884,26 +891,26 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
           {step === 5 && (
             <div className="space-y-5">
               <div>
-                <h2 className="font-display text-lg font-bold text-[#0B2545]">
+                <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
                   5. Verification Documents
                 </h2>
-                <p className="text-xs text-[#627D98]">
+                <p className="text-xs text-[var(--text-subtle)]">
                   Accepted formats: PDF, JPG, PNG, WebP (max 2 MB per file).
                 </p>
               </div>
 
               {/* Registration Certificate */}
-              <div className="rounded-2xl border border-[#DCE7F2] bg-[#F8FBFE] p-4">
+              <div className="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-input-soft)] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="text-sm font-bold text-[#0B2545]">
+                    <p className="text-sm font-bold text-[var(--text-primary)]">
                       Hospital Registration Certificate *
                     </p>
-                    <p className="text-xs text-[#627D98]">
+                    <p className="text-xs text-[var(--text-subtle)]">
                       Clinical Establishments Act or State Health Department certificate.
                     </p>
                   </div>
-                  <label className="inline-flex items-center gap-1.5 rounded-full border border-[#1F8A7E]/30 bg-white px-4 py-2 text-xs font-semibold text-[#0F766E] hover:bg-[#E7F5F2] cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--accent-teal-strong)] hover:bg-[var(--bg-surface-active)] cursor-pointer">
                     <FileUp className="h-3.5 w-3.5" />
                     <span>{registrationCertificate ? 'Replace File' : 'Upload File'}</span>
                     <input
@@ -921,14 +928,14 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                   </label>
                 </div>
                 {registrationCertificate && (
-                  <div className="mt-3 flex items-center justify-between rounded-xl bg-white px-3 py-2 text-xs text-[#0B2545] ring-1 ring-[#1F8A7E]/25">
+                  <div className="mt-3 flex items-center justify-between rounded-xl bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] ring-1 ring-[#1F8A7E]/25">
                     <span className="truncate font-semibold">
                       {registrationCertificate.fileName} ({formatBytes(registrationCertificate.sizeBytes)})
                     </span>
                     <button
                       type="button"
                       onClick={() => setRegistrationCertificate(null)}
-                      className="text-red-600 hover:text-red-800 cursor-pointer"
+                      className="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 cursor-pointer"
                       aria-label="Remove registration certificate"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -938,17 +945,17 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
               </div>
 
               {/* Government Authorization */}
-              <div className="rounded-2xl border border-[#DCE7F2] bg-[#F8FBFE] p-4">
+              <div className="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-input-soft)] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="text-sm font-bold text-[#0B2545]">
+                    <p className="text-sm font-bold text-[var(--text-primary)]">
                       Government Authorization (Optional)
                     </p>
-                    <p className="text-xs text-[#627D98]">
+                    <p className="text-xs text-[var(--text-subtle)]">
                       Empanelment letter, Ayushman Bharat / state NOC, or trade license.
                     </p>
                   </div>
-                  <label className="inline-flex items-center gap-1.5 rounded-full border border-[#BCCCDC] bg-white px-4 py-2 text-xs font-semibold text-[#334E68] hover:bg-[#EEF4FA] cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-input)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-body)] hover:bg-[var(--bg-surface-soft)] cursor-pointer">
                     <FileUp className="h-3.5 w-3.5" />
                     <span>{governmentAuthorization ? 'Replace File' : 'Upload File'}</span>
                     <input
@@ -966,14 +973,14 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                   </label>
                 </div>
                 {governmentAuthorization && (
-                  <div className="mt-3 flex items-center justify-between rounded-xl bg-white px-3 py-2 text-xs text-[#0B2545] ring-1 ring-[#DCE7F2]">
+                  <div className="mt-3 flex items-center justify-between rounded-xl bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] ring-1 ring-[var(--border-soft)]">
                     <span className="truncate font-semibold">
                       {governmentAuthorization.fileName} ({formatBytes(governmentAuthorization.sizeBytes)})
                     </span>
                     <button
                       type="button"
                       onClick={() => setGovernmentAuthorization(null)}
-                      className="text-red-600 hover:text-red-800 cursor-pointer"
+                      className="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 cursor-pointer"
                       aria-label="Remove government authorization"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -983,17 +990,17 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
               </div>
 
               {/* Other Verification Documents */}
-              <div className="rounded-2xl border border-[#DCE7F2] bg-[#F8FBFE] p-4">
+              <div className="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-input-soft)] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="text-sm font-bold text-[#0B2545]">
+                    <p className="text-sm font-bold text-[var(--text-primary)]">
                       Other Verification Documents (Optional, up to 5)
                     </p>
-                    <p className="text-xs text-[#627D98]">
+                    <p className="text-xs text-[var(--text-subtle)]">
                       NABH accreditation, fire safety clearance, or authorization letter.
                     </p>
                   </div>
-                  <label className="inline-flex items-center gap-1.5 rounded-full border border-[#BCCCDC] bg-white px-4 py-2 text-xs font-semibold text-[#334E68] hover:bg-[#EEF4FA] cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-input)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-body)] hover:bg-[var(--bg-surface-soft)] cursor-pointer">
                     <FileUp className="h-3.5 w-3.5" />
                     <span>Add Files</span>
                     <input
@@ -1010,7 +1017,7 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                     {otherDocuments.map((doc, idx) => (
                       <li
                         key={`${doc.fileName}-${idx}`}
-                        className="flex items-center justify-between rounded-xl bg-white px-3 py-2 text-xs text-[#0B2545] ring-1 ring-[#DCE7F2]"
+                        className="flex items-center justify-between rounded-xl bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] ring-1 ring-[var(--border-soft)]"
                       >
                         <span className="truncate font-semibold">
                           {doc.fileName} ({formatBytes(doc.sizeBytes)})
@@ -1020,7 +1027,7 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
                           onClick={() =>
                             setOtherDocuments((prev) => prev.filter((_, i) => i !== idx))
                           }
-                          className="text-red-600 hover:text-red-800 cursor-pointer"
+                          className="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 cursor-pointer"
                           aria-label={`Remove ${doc.fileName}`}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -1034,18 +1041,18 @@ export function HospitalRegistrationScreen({ onBackToLogin }: HospitalRegistrati
           )}
 
           {/* Navigation Controls */}
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#EDF3F8] pt-5">
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-row-subtle)] pt-5">
             <button
               type="button"
               onClick={step === 1 ? onBackToLogin : handleBack}
               disabled={isSubmitting}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#BCCCDC] bg-white px-5 py-2.5 text-xs font-semibold text-[#334E68] hover:bg-[#F4F8FB] cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-input)] bg-[var(--bg-surface)] px-5 py-2.5 text-xs font-semibold text-[var(--text-body)] hover:bg-[var(--bg-surface-soft)] cursor-pointer disabled:opacity-60"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>{step === 1 ? 'Cancel' : 'Previous'}</span>
             </button>
 
-            <span className="text-xs font-semibold text-[#627D98]">Step {step} of 5</span>
+            <span className="text-xs font-semibold text-[var(--text-subtle)]">Step {step} of 5</span>
 
             {step < 5 ? (
               <button

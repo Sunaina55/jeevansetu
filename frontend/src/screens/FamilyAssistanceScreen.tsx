@@ -14,6 +14,7 @@ import type { AuthUser, Hospital, Lodge, UserLocation } from '../types';
 import { fetchHospitals } from '../services/hospitalService';
 import { getSheltersForActiveLocation, type EnrichedLodge } from '../utils/shelterHelpers';
 import { JeevanSetuLogo } from '../components/JeevanSetuLogo';
+import { ThemeToggleButton } from '../components/ThemeToggleButton';
 import { ShelterDetailModal } from '../components/ShelterDetailModal';
 
 interface FamilyAssistanceScreenProps {
@@ -102,13 +103,13 @@ export function FamilyAssistanceScreen({
 
   return (
     <div className="bg-jeevan-atmosphere min-h-dvh">
-      <header className="relative z-20 border-b border-[#0B2545]/8 bg-white/90 backdrop-blur-md">
+      <header className="relative z-20 border-b border-[var(--border-header)] bg-[var(--bg-chrome-translucent)] backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#0B2545]/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#134074] transition hover:border-[#1F8A7E]/40 hover:bg-[#F4FAF9] hover:text-[#0B2545] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[#1F8A7E]/50 hover:bg-[var(--bg-surface-tint)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Back</span>
@@ -117,12 +118,14 @@ export function FamilyAssistanceScreen({
           </div>
 
           <div className="flex items-center gap-2.5">
-            <div className="hidden items-center gap-1.5 rounded-full border border-[#1F8A7E]/25 bg-[#F4FAF9] px-3 py-1.5 text-xs font-semibold text-[#0B2545] sm:inline-flex">
-              <MapPin className="h-3.5 w-3.5 text-[#1F8A7E]" aria-hidden="true" />
+            <div className="hidden items-center gap-1.5 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] sm:inline-flex">
+              <MapPin className="h-3.5 w-3.5 text-[var(--accent-teal)]" aria-hidden="true" />
               <span className="max-w-[200px] truncate">{location.label}</span>
             </div>
 
-            <div className="flex items-center gap-2 rounded-full border border-[#0B2545]/10 bg-white py-1 pr-3 pl-1">
+            <ThemeToggleButton />
+
+            <div className="flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-1 pr-3 pl-1">
               {user.picture && !avatarFailed ? (
                 <img
                   src={user.picture}
@@ -136,7 +139,7 @@ export function FamilyAssistanceScreen({
                   {initials}
                 </div>
               )}
-              <span className="hidden text-xs font-semibold text-[#0B2545] sm:inline">
+              <span className="hidden text-xs font-semibold text-[var(--text-primary)] sm:inline">
                 {user.givenName || user.name}
               </span>
             </div>
@@ -145,7 +148,7 @@ export function FamilyAssistanceScreen({
               type="button"
               onClick={onSignOut}
               aria-label="Sign out"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#0B2545]/12 bg-white px-3 py-1.5 text-xs font-medium text-[#334E68] transition hover:bg-[#F4F8FB] hover:text-[#0B2545] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-body)] transition hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Sign out</span>
@@ -213,8 +216,8 @@ export function FamilyAssistanceScreen({
                 onClick={() => setFilter(tab.id)}
                 className={`rounded-full px-4 py-2 text-xs font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] ${
                   active
-                    ? 'bg-[#0B2545] text-white shadow-sm'
-                    : 'border border-[#0B2545]/10 bg-white text-[#334E68] hover:border-[#1F8A7E]/40 hover:text-[#0B2545]'
+                    ? 'bg-[#0B2545] text-white shadow-sm dark:bg-[#1F8A7E] dark:text-[#07111E]'
+                    : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-body)] hover:border-[#1F8A7E]/50 hover:text-[var(--text-primary)]'
                 }`}
               >
                 {tab.label}
@@ -226,7 +229,7 @@ export function FamilyAssistanceScreen({
         {/* Shelters List */}
         <section>
           {errorMessage ? (
-            <div className="rounded-2xl border border-red-200 bg-white p-6 text-center text-sm text-red-700">
+            <div className="rounded-2xl border border-red-200 bg-[var(--bg-surface)] p-6 text-center text-sm text-red-700 dark:border-red-800/70 dark:bg-red-950/40 dark:text-red-300">
               {errorMessage}
             </div>
           ) : isLoading ? (
@@ -234,20 +237,20 @@ export function FamilyAssistanceScreen({
               {[1, 2, 3, 4].map((skeleton) => (
                 <div
                   key={skeleton}
-                  className="h-44 animate-pulse rounded-3xl border border-[#DCE7F2] bg-white/80 p-5"
+                  className="h-44 animate-pulse rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
                 />
               ))}
             </div>
           ) : filteredShelters.length === 0 ? (
-            <div className="rounded-3xl border border-[#DCE7F2] bg-white p-8 text-center">
-              <Home className="mx-auto h-8 w-8 text-[#829AB1]" />
-              <p className="mt-2 font-semibold text-[#0B2545]">
+            <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center">
+              <Home className="mx-auto h-8 w-8 text-[var(--text-placeholder)]" />
+              <p className="mt-2 font-semibold text-[var(--text-primary)]">
                 No shelters matched this filter in {location.label}.
               </p>
               <button
                 type="button"
                 onClick={() => setFilter('all')}
-                className="mt-3 text-xs font-semibold text-[#1F8A7E] hover:underline cursor-pointer"
+                className="mt-3 text-xs font-semibold text-[var(--accent-teal)] hover:underline cursor-pointer"
               >
                 Show all shelters &amp; lodges
               </button>
@@ -269,18 +272,18 @@ export function FamilyAssistanceScreen({
                         setSelectedShelter(shelter);
                       }
                     }}
-                    className="flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-[#DCE7F2] bg-white p-5 shadow-[0_8px_28px_-12px_rgba(11,37,69,0.12)] transition-all hover:border-[#1F8A7E] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
+                    className="interactive-card flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-[var(--card-border)] bg-[var(--card-bg)] p-5 shadow-[var(--card-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E]"
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-flex items-center rounded-full bg-[#134074]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#134074]">
+                        <span className="inline-flex items-center rounded-full bg-[#134074]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)] dark:bg-blue-950/60">
                           {shelter.type}
                         </span>
                         <span
                           className={`rounded-full px-3 py-0.5 text-xs font-bold ${
                             isFree
-                              ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                              : 'bg-[#F4FAF9] text-[#0F766E] ring-1 ring-[#1F8A7E]/25'
+                              ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-700/60'
+                              : 'bg-[var(--bg-surface-tint)] text-[var(--accent-teal-strong)] ring-1 ring-[#1F8A7E]/30'
                           }`}
                         >
                           {isFree ? 'Free' : `₹${shelter.pricePerNight}/night`}
@@ -289,17 +292,17 @@ export function FamilyAssistanceScreen({
 
                       <h2
                         title={shelter.name}
-                        className="font-display mt-3 truncate text-lg font-bold text-[#0B2545]"
+                        className="font-display mt-3 truncate text-lg font-bold text-[var(--text-primary)]"
                       >
                         {shelter.name}
                       </h2>
 
-                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#627D98]">
+                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--text-subtle)]">
                         {shelter.resolvedAddress}
                       </p>
 
-                      <div className="mt-2 flex min-w-0 flex-wrap items-center gap-3 text-xs text-[#486581]">
-                        <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#1F8A7E]">
+                      <div className="mt-2 flex min-w-0 flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
+                        <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-[var(--accent-teal)]">
                           <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           {shelter.distanceLabel} away
                         </span>
@@ -308,19 +311,19 @@ export function FamilyAssistanceScreen({
                             title={`Near ${shelter.hospitalName}`}
                             className="inline-flex min-w-0 max-w-full items-center gap-1"
                           >
-                            <Building2 className="h-3.5 w-3.5 shrink-0 text-[#829AB1]" aria-hidden="true" />
+                            <Building2 className="h-3.5 w-3.5 shrink-0 text-[var(--text-placeholder)]" aria-hidden="true" />
                             <span className="truncate">Near {shelter.hospitalName}</span>
                           </span>
                         )}
                       </div>
                     </div>
 
-                    <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-[#EDF3F8] pt-4">
+                    <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-[var(--border-soft)] pt-4">
                       <a
                         href={`tel:${shelter.phone}`}
                         onClick={(e) => e.stopPropagation()}
                         onKeyDown={(e) => e.stopPropagation()}
-                        className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[#1F8A7E]/10 px-4 py-2 text-xs font-semibold text-[#0F766E] transition hover:bg-[#1F8A7E]/20"
+                        className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[#1F8A7E]/15 px-4 py-2 text-xs font-semibold text-[var(--accent-teal-strong)] transition hover:bg-[#1F8A7E]/25"
                       >
                         <Phone className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Call</span>

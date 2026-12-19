@@ -207,7 +207,7 @@ export function HospitalStaffPortalScreen({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#0B2545]/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#134074] transition hover:border-[#1F8A7E]/40 hover:bg-[#F4FAF9] hover:text-[#0B2545] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[#1F8A7E]/50 hover:bg-[var(--bg-surface-tint)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back</span>
@@ -218,7 +218,7 @@ export function HospitalStaffPortalScreen({
               type="button"
               onClick={() => void loadAssignedHospital()}
               disabled={isLoading}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#0B2545]/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#134074] hover:bg-[#F4F8FB] cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer disabled:opacity-60"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
               <span>Refresh Desk</span>
@@ -227,7 +227,7 @@ export function HospitalStaffPortalScreen({
             <button
               type="button"
               onClick={onStaffLogout}
-              className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-50 dark:border-red-800/70 dark:text-red-300 dark:hover:bg-red-950/50 cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Staff Logout</span>
@@ -278,18 +278,18 @@ export function HospitalStaffPortalScreen({
           </div>
         </motion.section>
 
-        {/* Locked Facility Access Banner (replaces public selector) */}
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DCE7F2] bg-white px-5 py-3.5 shadow-[0_6px_20px_-12px_rgba(11,37,69,0.12)]">
-          <div className="flex items-center gap-2.5 text-xs text-[#334E68] sm:text-sm">
-            <Building2 className="h-4 w-4 shrink-0 text-[#1F8A7E]" aria-hidden="true" />
+        {/* Locked Facility Access Banner */}
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-3.5 shadow-[var(--shadow-card)]">
+          <div className="flex items-center gap-2.5 text-xs text-[var(--text-body)] sm:text-sm">
+            <Building2 className="h-4 w-4 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
             <span>
               Managing assigned facility:{' '}
-              <strong className="font-bold text-[#0B2545]">
+              <strong className="font-bold text-[var(--text-primary)]">
                 {staffSession.hospital.hospitalName}
               </strong>
             </span>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#E7F5F2] px-2.5 py-1 text-[11px] font-bold text-[#0F766E]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-surface-active)] px-2.5 py-1 text-[11px] font-bold text-[var(--accent-teal-strong)]">
             <Lock className="h-3 w-3" aria-hidden="true" />
             Hospital-Scoped Access
           </span>
@@ -298,7 +298,7 @@ export function HospitalStaffPortalScreen({
         {statusMessage && (
           <div
             role="status"
-            className="flex items-center gap-2 rounded-2xl border border-[#1F8A7E]/30 bg-[#F4FAF9] px-4 py-3 text-sm font-semibold text-[#0F766E]"
+            className="flex items-center gap-2 rounded-2xl border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] px-4 py-3 text-sm font-semibold text-[var(--accent-teal-strong)]"
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>{statusMessage}</span>
@@ -308,29 +308,29 @@ export function HospitalStaffPortalScreen({
         {errorMessage && (
           <div
             role="alert"
-            className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+            className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300"
           >
             {errorMessage}
           </div>
         )}
 
         {isLoading && !hospital ? (
-          <div className="flex items-center justify-center rounded-[28px] border border-[#DCE7F2] bg-white py-14 shadow-xs">
-            <div className="flex items-center gap-3 text-sm font-medium text-[#486581]">
-              <Loader2 className="h-5 w-5 animate-spin text-[#1F8A7E]" />
+          <div className="flex items-center justify-center rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-14 shadow-xs">
+            <div className="flex items-center gap-3 text-sm font-medium text-[var(--text-muted)]">
+              <Loader2 className="h-5 w-5 animate-spin text-[var(--accent-teal)]" />
               <span>Loading live capacity desk for {staffSession.hospital.hospitalName}…</span>
             </div>
           </div>
         ) : hospital ? (
           <>
             {/* Live Bed Metrics Controls */}
-            <section className="rounded-[28px] border border-[#DCE7F2] bg-white p-5 shadow-[0_8px_28px_-12px_rgba(11,37,69,0.12)] sm:p-6">
+            <section className="rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)] sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-display text-lg font-bold text-[#0B2545]">
+                  <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
                     Adjust Live Capacity Metrics
                   </h2>
-                  <p className="text-xs text-[#627D98]">
+                  <p className="text-xs text-[var(--text-subtle)]">
                     Changes update live capacity immediately for incoming ambulances and patients.
                   </p>
                 </div>
@@ -352,9 +352,9 @@ export function HospitalStaffPortalScreen({
 
               <div className="mt-4 grid gap-4 sm:grid-cols-3">
                 {/* Available Beds */}
-                <div className="rounded-2xl border border-[#DCE7F2] bg-[#F8FBFE] p-4">
-                  <p className="flex items-center gap-1.5 text-xs font-semibold text-[#486581]">
-                    <BedDouble className="h-4 w-4 text-[#1F8A7E]" />
+                <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] p-4">
+                  <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)]">
+                    <BedDouble className="h-4 w-4 text-[var(--accent-teal)]" />
                     Available Beds
                   </p>
                   <div className="mt-3 flex items-center justify-between gap-2">
@@ -362,18 +362,18 @@ export function HospitalStaffPortalScreen({
                       type="button"
                       onClick={() => setDraftAvailable((v) => Math.max(0, v - 1))}
                       aria-label="Decrease available beds"
-                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#BCCCDC] bg-white text-[#0B2545] hover:bg-[#EEF4FA] cursor-pointer"
+                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-input)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
                     >
                       <Minus className="h-4 w-4" />
                     </button>
-                    <span className="font-display text-2xl font-extrabold text-[#0B2545]">
+                    <span className="font-display text-2xl font-extrabold text-[var(--text-primary)]">
                       {draftAvailable}
                     </span>
                     <button
                       type="button"
                       onClick={() => setDraftAvailable((v) => v + 1)}
                       aria-label="Increase available beds"
-                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#BCCCDC] bg-white text-[#0B2545] hover:bg-[#EEF4FA] cursor-pointer"
+                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-input)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
                     >
                       <Plus className="h-4 w-4" />
                     </button>
@@ -381,9 +381,9 @@ export function HospitalStaffPortalScreen({
                 </div>
 
                 {/* Waiting Beds */}
-                <div className="rounded-2xl border border-[#DCE7F2] bg-[#F8FBFE] p-4">
-                  <p className="flex items-center gap-1.5 text-xs font-semibold text-[#486581]">
-                    <Hourglass className="h-4 w-4 text-[#134074]" />
+                <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] p-4">
+                  <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)]">
+                    <Hourglass className="h-4 w-4 text-[var(--text-secondary)]" />
                     Waiting Queue
                   </p>
                   <div className="mt-3 flex items-center justify-between gap-2">
@@ -391,18 +391,18 @@ export function HospitalStaffPortalScreen({
                       type="button"
                       onClick={() => setDraftWaiting((v) => Math.max(0, v - 1))}
                       aria-label="Decrease waiting beds"
-                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#BCCCDC] bg-white text-[#0B2545] hover:bg-[#EEF4FA] cursor-pointer"
+                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-input)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
                     >
                       <Minus className="h-4 w-4" />
                     </button>
-                    <span className="font-display text-2xl font-extrabold text-[#0B2545]">
+                    <span className="font-display text-2xl font-extrabold text-[var(--text-primary)]">
                       {draftWaiting}
                     </span>
                     <button
                       type="button"
                       onClick={() => setDraftWaiting((v) => v + 1)}
                       aria-label="Increase waiting beds"
-                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#BCCCDC] bg-white text-[#0B2545] hover:bg-[#EEF4FA] cursor-pointer"
+                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-input)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
                     >
                       <Plus className="h-4 w-4" />
                     </button>
@@ -410,9 +410,9 @@ export function HospitalStaffPortalScreen({
                 </div>
 
                 {/* Next Discharge Mins */}
-                <div className="rounded-2xl border border-[#DCE7F2] bg-[#F8FBFE] p-4">
-                  <p className="flex items-center gap-1.5 text-xs font-semibold text-[#486581]">
-                    <Clock className="h-4 w-4 text-[#1F8A7E]" />
+                <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] p-4">
+                  <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)]">
+                    <Clock className="h-4 w-4 text-[var(--accent-teal)]" />
                     Next Discharge (mins)
                   </p>
                   <div className="mt-3 flex items-center justify-between gap-2">
@@ -420,18 +420,18 @@ export function HospitalStaffPortalScreen({
                       type="button"
                       onClick={() => setDraftDischargeMins((v) => Math.max(0, v - 5))}
                       aria-label="Decrease discharge minutes"
-                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#BCCCDC] bg-white text-[#0B2545] hover:bg-[#EEF4FA] cursor-pointer"
+                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-input)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
                     >
                       <Minus className="h-4 w-4" />
                     </button>
-                    <span className="font-display text-2xl font-extrabold text-[#0B2545]">
+                    <span className="font-display text-2xl font-extrabold text-[var(--text-primary)]">
                       {draftDischargeMins}m
                     </span>
                     <button
                       type="button"
                       onClick={() => setDraftDischargeMins((v) => v + 5)}
                       aria-label="Increase discharge minutes"
-                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#BCCCDC] bg-white text-[#0B2545] hover:bg-[#EEF4FA] cursor-pointer"
+                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-input)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
                     >
                       <Plus className="h-4 w-4" />
                     </button>
@@ -441,16 +441,16 @@ export function HospitalStaffPortalScreen({
             </section>
 
             {/* Locked Beds Queue */}
-            <section className="rounded-[28px] border border-[#DCE7F2] bg-white p-5 shadow-[0_8px_28px_-12px_rgba(11,37,69,0.12)] sm:p-6">
+            <section className="rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)] sm:p-6">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display flex items-center gap-2 text-lg font-bold text-[#0B2545]">
-                  <Lock className="h-5 w-5 text-[#1F8A7E]" />
+                <h2 className="font-display flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
+                  <Lock className="h-5 w-5 text-[var(--accent-teal)]" />
                   Active Locked Beds ({lockedBeds.length})
                 </h2>
               </div>
 
               {lockedBeds.length === 0 ? (
-                <p className="mt-3 rounded-2xl border border-[#DCE7F2] bg-[#F8FBFE] px-4 py-3 text-xs text-[#627D98]">
+                <p className="mt-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] px-4 py-3 text-xs text-[var(--text-subtle)]">
                   No incoming patient holds locked at {staffSession.hospital.hospitalName} right
                   now.
                 </p>
@@ -459,21 +459,21 @@ export function HospitalStaffPortalScreen({
                   {lockedBeds.map((lock) => (
                     <div
                       key={lock.bedId}
-                      className="flex flex-col justify-between gap-3 rounded-2xl border border-[#1F8A7E]/30 bg-[#F4FAF9] p-4 sm:flex-row sm:items-center"
+                      className="flex flex-col justify-between gap-3 rounded-2xl border border-[#1F8A7E]/35 bg-[var(--bg-surface-tint)] p-4 sm:flex-row sm:items-center"
                     >
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-display rounded-full bg-[#0B2545] px-3 py-0.5 text-xs font-extrabold tracking-wider text-white">
+                          <span className="font-display rounded-full bg-[#0B2545] px-3 py-0.5 text-xs font-extrabold tracking-wider text-white dark:bg-[#2DD4BF] dark:text-[#07111E]">
                             {lock.bedId}
                           </span>
-                          <span className="text-xs font-semibold capitalize text-[#0F766E]">
+                          <span className="text-xs font-semibold capitalize text-[var(--accent-teal-strong)]">
                             {lock.specialty || lock.bedType || 'Emergency'}
                           </span>
-                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                             {lock.status}
                           </span>
                         </div>
-                        <p className="mt-1.5 text-xs text-[#486581]">
+                        <p className="mt-1.5 text-xs text-[var(--text-muted)]">
                           Locked at {new Date(lock.lockedAt).toLocaleTimeString()} &bull; Expires{' '}
                           {new Date(lock.expiresAt).toLocaleTimeString()}
                         </p>
@@ -484,7 +484,7 @@ export function HospitalStaffPortalScreen({
                           type="button"
                           disabled={rejectingBedId === lock.bedId || allocatingBedId === lock.bedId}
                           onClick={() => void handleRejectRequest(lock.bedId)}
-                          className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-red-200 bg-white px-4 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 cursor-pointer disabled:opacity-60"
+                          className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-red-200 bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 dark:border-red-800/70 dark:text-red-300 dark:hover:bg-red-950/50 cursor-pointer disabled:opacity-60"
                         >
                           {rejectingBedId === lock.bedId && (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -513,14 +513,14 @@ export function HospitalStaffPortalScreen({
             </section>
 
             {/* Allocated Beds Log */}
-            <section className="rounded-[28px] border border-[#DCE7F2] bg-white p-5 shadow-[0_8px_28px_-12px_rgba(11,37,69,0.12)] sm:p-6">
-              <h2 className="font-display flex items-center gap-2 text-lg font-bold text-[#0B2545]">
-                <CheckCircle2 className="h-5 w-5 text-[#134074]" />
+            <section className="rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)] sm:p-6">
+              <h2 className="font-display flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
+                <CheckCircle2 className="h-5 w-5 text-[var(--text-secondary)]" />
                 Allocated Beds ({allocatedBeds.length})
               </h2>
 
               {allocatedBeds.length === 0 ? (
-                <p className="mt-3 text-xs text-[#627D98]">
+                <p className="mt-3 text-xs text-[var(--text-subtle)]">
                   Confirmed admissions will appear here once reception verifies arrival.
                 </p>
               ) : (
@@ -528,17 +528,17 @@ export function HospitalStaffPortalScreen({
                   {allocatedBeds.map((item) => (
                     <div
                       key={`${item.bedId}-${item.allocatedAt}`}
-                      className="rounded-2xl border border-[#DCE7F2] bg-[#F8FBFE] p-3.5"
+                      className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] p-3.5"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-display text-sm font-extrabold text-[#0B2545]">
+                        <span className="font-display text-sm font-extrabold text-[var(--text-primary)]">
                           {item.bedId}
                         </span>
-                        <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                        <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
                           {item.status}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs capitalize text-[#486581]">
+                      <p className="mt-1 text-xs capitalize text-[var(--text-muted)]">
                         {item.specialty || item.bedType || 'Emergency'} &bull; Admitted{' '}
                         {new Date(item.allocatedAt).toLocaleTimeString()}
                       </p>

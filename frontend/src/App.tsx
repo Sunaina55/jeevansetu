@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
+import { ThemeProvider } from './context/ThemeContext';
 import type {
   ActiveBedHold,
   AuthUser,
@@ -669,14 +670,17 @@ export function App() {
 
   if (isBootstrapping) {
     return (
-      <div className="bg-jeevan-atmosphere flex min-h-dvh items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-3 border-[#1F8A7E]/25 border-t-[#1F8A7E]" />
-      </div>
+      <ThemeProvider>
+        <div className="bg-jeevan-atmosphere flex min-h-dvh items-center justify-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-3 border-[#1F8A7E]/25 border-t-[#1F8A7E]" />
+        </div>
+      </ThemeProvider>
     );
   }
 
   return (
-    <MotionConfig reducedMotion="user">
+    <ThemeProvider>
+      <MotionConfig reducedMotion="user">
       {!user ? (
         <AnimatePresence mode="wait">
           <motion.div
@@ -911,7 +915,8 @@ export function App() {
         onCancel={() => setShowSignOutModal(false)}
         onConfirm={handleConfirmSignOut}
       />
-    </MotionConfig>
+      </MotionConfig>
+    </ThemeProvider>
   );
 }
 

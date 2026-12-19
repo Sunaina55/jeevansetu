@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 interface JeevanSetuLogoProps {
   animated?: boolean;
   size?: 'hero' | 'md' | 'sm';
+  variant?: 'default' | 'on-dark';
   onEntranceComplete?: () => void;
   className?: string;
 }
@@ -16,6 +17,7 @@ const SIZE_CLASSES: Record<NonNullable<JeevanSetuLogoProps['size']>, string> = {
 export function JeevanSetuLogo({
   animated = false,
   size = 'hero',
+  variant = 'default',
   onEntranceComplete,
   className = '',
 }: JeevanSetuLogoProps) {
@@ -48,10 +50,10 @@ export function JeevanSetuLogo({
         />
       )}
 
-      {/* Bright soft-white core ensures the uploaded logo blends seamlessly without hard edges */}
+      {/* Transparent SVG wordmark: dark navy "Jeevan" in Light Mode -> pure #FFFFFF in Dark Mode; teal-green "Setu" & bridge arch unchanged */}
       <motion.div
-        className={`relative flex items-center justify-center rounded-3xl ${
-          size === 'hero' ? 'bg-white/95 px-6 py-4 shadow-[0_12px_42px_-12px_rgba(11,37,69,0.14)] ring-1 ring-[#0B2545]/5' : ''
+        className={`relative flex items-center justify-center ${
+          size === 'hero' ? 'px-2 py-2' : ''
         }`}
         initial={
           shouldAnimate
@@ -73,14 +75,43 @@ export function JeevanSetuLogo({
           }
         }}
       >
-        <img
-          src="/logo.png"
-          alt="JeevanSetu"
-          width={754}
-          height={284}
-          draggable={false}
-          className={`${SIZE_CLASSES[size]} h-auto select-none object-contain mix-blend-multiply`}
-        />
+        <svg
+          viewBox="0 0 364 114"
+          role="img"
+          aria-label="JeevanSetu"
+          className={`${SIZE_CLASSES[size]} h-auto select-none overflow-visible`}
+        >
+          {/* Curved bridge arch & 5 suspension pillars above "Setu" */}
+          <g fill="#2E8B7D">
+            <path d="M174 47 Q264 -1 334 41 L326 42 Q262 14 174 47 Z" />
+            <rect x="225" y="29" width="5.5" height="17" rx="1.8" />
+            <rect x="242" y="24" width="5.5" height="22" rx="1.8" />
+            <rect x="260" y="22" width="5.5" height="31" rx="1.8" />
+            <rect x="278" y="23" width="5.5" height="30" rx="1.8" />
+            <rect x="296" y="26" width="5.5" height="23" rx="1.8" />
+          </g>
+
+          {/* Wordmark: "Jeevan" adapts to theme, "Setu" stays teal-green */}
+          <text
+            x="10"
+            y="95"
+            fontFamily="'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif"
+            fontSize="60"
+            fontWeight="800"
+            letterSpacing="-2"
+          >
+            <tspan
+              className={
+                variant === 'on-dark'
+                  ? 'fill-white'
+                  : 'fill-[#0B2545] transition-colors duration-200 dark:fill-white'
+              }
+            >
+              Jeevan
+            </tspan>
+            <tspan fill="#2E8B7D">Setu</tspan>
+          </text>
+        </svg>
       </motion.div>
     </div>
   );

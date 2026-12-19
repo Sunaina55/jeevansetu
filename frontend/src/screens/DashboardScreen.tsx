@@ -20,6 +20,7 @@ import { fetchHospitals } from '../services/hospitalService';
 import { getBedBorderClass, getBedCountTextClass } from '../utils/bedStyles';
 import { enrichSingleLodge, type EnrichedLodge } from '../utils/shelterHelpers';
 import { JeevanSetuLogo } from '../components/JeevanSetuLogo';
+import { ThemeToggleButton } from '../components/ThemeToggleButton';
 import { LocationPermissionModal } from '../components/LocationPermissionModal';
 import { WinterSheltersPreview } from '../components/WinterSheltersPreview';
 import { ShelterDetailModal } from '../components/ShelterDetailModal';
@@ -152,21 +153,21 @@ export function DashboardScreen({
   return (
     <div className="bg-jeevan-atmosphere min-h-dvh">
       {/* Top Navigation */}
-      <header className="relative z-20 border-b border-[#0B2545]/8 bg-white/90 backdrop-blur-md">
+      <header className="relative z-20 border-b border-[var(--border-header)] bg-[var(--bg-chrome-translucent)] backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             {onBackToTriage && (
               <button
                 type="button"
                 onClick={onBackToTriage}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#0B2545]/12 bg-white px-3 py-1.5 text-xs font-semibold text-[#134074] transition hover:border-[#1F8A7E]/40 hover:bg-[#F4FAF9] hover:text-[#0B2545] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[#1F8A7E]/50 hover:bg-[var(--bg-surface-tint)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Back to Triage</span>
               </button>
             )}
             <JeevanSetuLogo size="sm" />
-            <span className="hidden rounded-full bg-[#1F8A7E]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#0F766E] sm:inline-flex">
+            <span className="hidden rounded-full bg-[#1F8A7E]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-teal-strong)] sm:inline-flex">
               Emergency Network
             </span>
           </div>
@@ -175,14 +176,16 @@ export function DashboardScreen({
             <button
               type="button"
               onClick={() => setIsLocationModalOpen(true)}
-              className="inline-flex max-w-[230px] items-center gap-1.5 rounded-full border border-[#1F8A7E]/25 bg-[#F4FAF9] px-3 py-1.5 text-xs font-semibold text-[#0B2545] transition hover:border-[#1F8A7E] hover:bg-[#E7F5F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
+              className="inline-flex max-w-[230px] items-center gap-1.5 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-teal)] hover:bg-[var(--bg-surface-active)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
               title="Update location"
             >
-              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#1F8A7E]" aria-hidden="true" />
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
               <span className="truncate">{location.label}</span>
             </button>
 
-            <div className="flex items-center gap-2 rounded-full border border-[#0B2545]/10 bg-white py-1 pr-3 pl-1">
+            <ThemeToggleButton />
+
+            <div className="flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-1 pr-3 pl-1">
               {user.picture && !avatarFailed ? (
                 <img
                   src={user.picture}
@@ -196,7 +199,7 @@ export function DashboardScreen({
                   {initials}
                 </div>
               )}
-              <span className="hidden text-xs font-semibold text-[#0B2545] sm:inline">
+              <span className="hidden text-xs font-semibold text-[var(--text-primary)] sm:inline">
                 {user.givenName || user.name}
               </span>
             </div>
@@ -205,7 +208,7 @@ export function DashboardScreen({
               type="button"
               onClick={onSignOut}
               aria-label="Sign out"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#0B2545]/12 bg-white px-3 py-1.5 text-xs font-medium text-[#334E68] transition hover:bg-[#F4F8FB] hover:text-[#0B2545] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-body)] transition hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Sign out</span>
@@ -272,8 +275,8 @@ export function DashboardScreen({
                   onClick={() => setSelectedSpecialty(filter.key)}
                   className={`rounded-full px-4 py-2 text-xs font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] ${
                     active
-                      ? 'bg-[#0B2545] text-white shadow-sm'
-                      : 'border border-[#0B2545]/10 bg-white text-[#334E68] hover:border-[#1F8A7E]/40 hover:text-[#0B2545]'
+                      ? 'bg-[#0B2545] text-white shadow-sm dark:bg-[#1F8A7E] dark:text-[#07111E]'
+                      : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-body)] hover:border-[#1F8A7E]/50 hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {filter.label}
@@ -285,7 +288,7 @@ export function DashboardScreen({
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="relative min-w-[220px] flex-1 sm:w-64 sm:flex-none">
               <Search
-                className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-[#829AB1]"
+                className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-placeholder)]"
                 aria-hidden="true"
               />
               <input
@@ -294,14 +297,14 @@ export function DashboardScreen({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Filter by hospital or specialty..."
                 aria-label="Filter hospitals"
-                className="w-full rounded-full border border-[#BCCCDC] bg-white py-2 pr-8 pl-9 text-xs text-[#0B2545] placeholder:text-[#829AB1] focus:border-[#1F8A7E] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
+                className="w-full rounded-full border border-[var(--border-input)] bg-[var(--bg-input)] py-2 pr-8 pl-9 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Clear filter"
-                  className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5 text-[#627D98] hover:bg-[#F4F8FB] hover:text-[#0B2545] cursor-pointer"
+                  className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5 text-[var(--text-subtle)] hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -312,7 +315,7 @@ export function DashboardScreen({
               type="button"
               onClick={() => void loadData()}
               disabled={isLoading}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#0B2545]/12 bg-white px-3.5 py-2 text-xs font-semibold text-[#134074] transition hover:bg-[#F4F8FB] cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-secondary)] transition hover:bg-[var(--bg-surface-muted)] cursor-pointer disabled:opacity-60"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
@@ -323,7 +326,7 @@ export function DashboardScreen({
         {/* Hospital Cards */}
         <section className="mt-6">
           {fetchError ? (
-            <div className="rounded-2xl border border-red-200 bg-white p-6 text-center text-sm text-red-700">
+            <div className="rounded-2xl border border-red-200 bg-[var(--bg-surface)] p-6 text-center text-sm text-red-700 dark:border-red-800/70 dark:bg-red-950/40 dark:text-red-300">
               {fetchError}
             </div>
           ) : isLoading ? (
@@ -331,14 +334,14 @@ export function DashboardScreen({
               {[1, 2, 3, 4].map((skeleton) => (
                 <div
                   key={skeleton}
-                  className="h-64 animate-pulse rounded-3xl border border-[#DCE7F2] bg-white/80 p-5"
+                  className="h-64 animate-pulse rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
                 />
               ))}
             </div>
           ) : filteredHospitals.length === 0 ? (
-            <div className="rounded-3xl border border-[#DCE7F2] bg-white p-8 text-center">
-              <Building2 className="mx-auto h-8 w-8 text-[#829AB1]" />
-              <p className="mt-2 font-semibold text-[#0B2545]">
+            <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center">
+              <Building2 className="mx-auto h-8 w-8 text-[var(--text-placeholder)]" />
+              <p className="mt-2 font-semibold text-[var(--text-primary)]">
                 No hospitals with available beds matched this filter.
               </p>
               <button
@@ -347,7 +350,7 @@ export function DashboardScreen({
                   setSelectedSpecialty('all');
                   setSearchQuery('');
                 }}
-                className="mt-3 text-xs font-semibold text-[#1F8A7E] hover:underline cursor-pointer"
+                className="mt-3 text-xs font-semibold text-[var(--accent-teal)] hover:underline cursor-pointer"
               >
                 Reset filters &amp; show all hospitals
               </button>
@@ -373,9 +376,9 @@ export function DashboardScreen({
                         handleCardOpen();
                       }
                     }}
-                    className={`flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-[#DCE7F2] bg-white p-5 shadow-[0_8px_28px_-12px_rgba(11,37,69,0.12)] transition hover:border-[#1F8A7E]/45 hover:shadow-[0_14px_34px_-12px_rgba(11,37,69,0.18)] ${
+                    className={`flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-[var(--card-border)] bg-[var(--card-bg)] p-5 shadow-[var(--card-shadow)] ${
                       onSelectHospital
-                        ? 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E]'
+                        ? 'interactive-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E]'
                         : ''
                     }`}
                   >
@@ -383,29 +386,29 @@ export function DashboardScreen({
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h2 className="font-display text-lg font-bold text-[#0B2545]">
+                            <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
                               {hospital.name}
                             </h2>
                             {hospital.verified && (
-                              <span className="rounded-full bg-[#1F8A7E]/12 px-2 py-0.5 text-[10px] font-semibold text-[#0F766E]">
+                              <span className="rounded-full bg-[#1F8A7E]/15 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-teal-strong)]">
                                 Verified Live
                               </span>
                             )}
                           </div>
                           {hospital.address && (
-                            <p className="mt-0.5 line-clamp-1 text-xs text-[#627D98]">
+                            <p className="mt-0.5 line-clamp-1 text-xs text-[var(--text-subtle)]">
                               {hospital.address}
                             </p>
                           )}
-                          <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[#486581]">
+                          <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
                             {typeof hospital.distanceKm === 'number' && (
-                              <span className="inline-flex items-center gap-1 font-semibold text-[#1F8A7E]">
+                              <span className="inline-flex items-center gap-1 font-semibold text-[var(--accent-teal)]">
                                 <Ambulance className="h-3.5 w-3.5" aria-hidden="true" />
                                 {hospital.distanceKm} km away
                               </span>
                             )}
                             <span className="inline-flex items-center gap-1">
-                              <Clock className="h-3.5 w-3.5 text-[#829AB1]" aria-hidden="true" />
+                              <Clock className="h-3.5 w-3.5 text-[var(--text-placeholder)]" aria-hidden="true" />
                               Updated{' '}
                               {new Date(hospital.lastUpdated).toLocaleTimeString([], {
                                 hour: '2-digit',
@@ -419,7 +422,7 @@ export function DashboardScreen({
                           href={`tel:${hospital.phone}`}
                           onClick={(e) => e.stopPropagation()}
                           onKeyDown={(e) => e.stopPropagation()}
-                          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#1F8A7E]/10 px-3 py-1.5 text-xs font-semibold text-[#0F766E] transition hover:bg-[#1F8A7E]/20"
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#1F8A7E]/12 px-3 py-1.5 text-xs font-semibold text-[var(--accent-teal-strong)] transition hover:bg-[#1F8A7E]/22"
                         >
                           <Phone className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Call</span>
@@ -438,7 +441,7 @@ export function DashboardScreen({
                                 key={btKey}
                                 className={`rounded-2xl px-2.5 py-2 ${getBedBorderClass(avail)}`}
                               >
-                                <p className="truncate text-[11px] font-bold text-[#0B2545]">
+                                <p className="truncate text-[11px] font-bold text-[var(--text-primary)]">
                                   {bt.label}
                                 </p>
                                 {avail > 0 ? (
@@ -451,10 +454,10 @@ export function DashboardScreen({
                                   </p>
                                 ) : (
                                   <div className="mt-0.5">
-                                    <p className="text-[11px] font-bold text-red-700">
+                                    <p className="text-[11px] font-bold text-red-700 dark:text-red-300">
                                       0 beds available
                                     </p>
-                                    <p className="text-[10px] font-semibold text-red-600">
+                                    <p className="text-[10px] font-semibold text-red-600 dark:text-red-300/90">
                                       Waiting: {bt.waiting} patients
                                     </p>
                                   </div>
@@ -465,7 +468,7 @@ export function DashboardScreen({
                         </div>
                       )}
 
-                      {/* Specialty Care — thin, stacked understated light-gray rows */}
+                      {/* Specialty Care — thin, stacked understated rows */}
                       <div className={selectedSpecialty === 'all' ? 'mt-3 flex flex-col gap-1.5' : 'mt-4 flex flex-col gap-1.5'}>
                         {(selectedSpecialty === 'all' ? SPECIALTY_KEYS : [selectedSpecialty]).map(
                           (key) => {
@@ -483,33 +486,33 @@ export function DashboardScreen({
                                   }
                                 }}
                                 onKeyDown={(e) => e.stopPropagation()}
-                                className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-slate-50 px-3 py-2 text-left transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
+                                className="interactive-card-inner-row flex w-full items-center justify-between gap-2 rounded-lg border border-[var(--border-row-subtle)] bg-[var(--bg-row-subtle)] px-3 py-2 text-left transition-colors hover:bg-[var(--bg-row-subtle-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
                               >
                                 <div className="flex min-w-0 items-center gap-1.5 truncate text-xs">
-                                  <span className="font-semibold capitalize text-[#0B2545]">
+                                  <span className="font-semibold capitalize text-[var(--text-primary)]">
                                     {key} Care
                                   </span>
-                                  <span className="text-slate-400" aria-hidden="true">
+                                  <span className="text-[var(--text-placeholder)]" aria-hidden="true">
                                     &bull;
                                   </span>
-                                  <span className="truncate text-slate-500">
+                                  <span className="truncate text-[var(--text-subtle)]">
                                     {spec.doctorsOnDuty} doctor{spec.doctorsOnDuty === 1 ? '' : 's'}{' '}
                                     on duty
                                   </span>
                                 </div>
 
-                                <div className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-slate-600">
+                                <div className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-[var(--text-body)]">
                                   {avail > 0 ? (
                                     <span>
                                       {avail} {avail === 1 ? 'bed' : 'beds'}
                                     </span>
                                   ) : (
-                                    <span className="text-slate-500">
+                                    <span className="text-[var(--text-subtle)]">
                                       0 beds &bull; Waiting: {spec.waiting ?? 1}
                                     </span>
                                   )}
                                   <ChevronRight
-                                    className="h-3.5 w-3.5 text-slate-400"
+                                    className="h-3.5 w-3.5 text-[var(--text-placeholder)]"
                                     aria-hidden="true"
                                   />
                                 </div>
@@ -520,7 +523,7 @@ export function DashboardScreen({
                       </div>
                     </div>
 
-                    <div className="mt-4 flex min-w-0 flex-col gap-2 border-t border-[#EDF3F8] pt-3">
+                    <div className="mt-4 flex min-w-0 flex-col gap-2 border-t border-[var(--border-soft)] pt-3">
                       {nearbyLodges.length > 0 && (() => {
                         const primaryLodge = nearbyLodges[0];
                         const fullShelterText = `Nearby Family Shelter (${primaryLodge.name} • ${
@@ -540,9 +543,9 @@ export function DashboardScreen({
                               );
                             }}
                             onKeyDown={(e) => e.stopPropagation()}
-                            className="w-full max-w-full min-w-0 flex items-center gap-1.5 overflow-hidden text-left cursor-pointer rounded-full bg-[#F4F8FB] px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#486581] transition hover:bg-[#E7F5F2] hover:text-[#0F766E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E]"
+                            className="interactive-card-inner-row w-full max-w-full min-w-0 flex items-center gap-1.5 overflow-hidden text-left cursor-pointer rounded-full border border-[var(--border-shelter-row)] bg-[var(--bg-shelter-row)] px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)] transition hover:bg-[var(--bg-shelter-row-hover)] hover:text-[var(--accent-teal-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E]"
                           >
-                            <Home className="h-3.5 w-3.5 shrink-0 text-[#134074]" aria-hidden="true" />
+                            <Home className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
                             <span className="truncate block min-w-0 flex-1">
                               {fullShelterText}
                             </span>
@@ -551,7 +554,7 @@ export function DashboardScreen({
                       })()}
                       {onSelectHospital && (
                         <div className="flex justify-end">
-                          <span className="text-xs font-semibold text-[#1F8A7E]">
+                          <span className="text-xs font-semibold text-[var(--accent-teal)]">
                             View details &amp; book &rarr;
                           </span>
                         </div>

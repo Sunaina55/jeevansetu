@@ -116,14 +116,14 @@ export function AmbulanceAssistanceScreen({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#0B2545]/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#134074] transition hover:border-[#1F8A7E]/40 hover:bg-[#F4FAF9] hover:text-[#0B2545] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[#1F8A7E]/50 hover:bg-[var(--bg-surface-tint)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back</span>
           </button>
 
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 ring-1 ring-red-200">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-red-600" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 ring-1 ring-red-200 dark:bg-red-950/60 dark:text-red-300 dark:ring-red-700/60">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-red-600 dark:bg-red-400" aria-hidden="true" />
             Rapid Dispatch Desk
           </span>
         </div>
@@ -156,17 +156,17 @@ export function AmbulanceAssistanceScreen({
         <section className="grid gap-4 sm:grid-cols-2" aria-label="Emergency ambulance numbers">
           <a
             href="tel:108"
-            className="group flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-red-200 bg-[#FEF2F2] p-5 shadow-[0_8px_28px_-12px_rgba(153,27,27,0.14)] transition hover:border-red-300 hover:bg-red-100/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
+            className="group flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-red-200 bg-[#FEF2F2] p-5 shadow-[0_8px_28px_-12px_rgba(153,27,27,0.14)] transition hover:border-red-300 hover:bg-red-100/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 dark:border-red-800/70 dark:bg-red-950/45 dark:hover:border-red-700 dark:hover:bg-red-950/65"
           >
             <div className="flex items-center gap-4">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-600 text-white shadow-xs">
                 <Ambulance className="h-6 w-6" aria-hidden="true" />
               </div>
               <div>
-                <p className="font-display text-base font-bold text-red-800 sm:text-lg">
+                <p className="font-display text-base font-bold text-red-800 dark:text-red-200 sm:text-lg">
                   Call 108 (Toll-Free)
                 </p>
-                <p className="mt-0.5 text-xs text-red-700/85">
+                <p className="mt-0.5 text-xs text-red-700/85 dark:text-red-300/85">
                   Critical trauma, cardiac &amp; emergency ALS dispatch
                 </p>
               </div>
@@ -180,23 +180,23 @@ export function AmbulanceAssistanceScreen({
 
           <a
             href="tel:102"
-            className="group flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#DCE7F2] bg-white p-5 shadow-[0_8px_28px_-12px_rgba(11,37,69,0.12)] transition hover:border-[#1F8A7E]/45 hover:bg-[#F4FAF9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E]"
+            className="group flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)] transition hover:border-[#1F8A7E]/50 hover:bg-[var(--bg-surface-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E]"
           >
             <div className="flex items-center gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#134074]/10 text-[#134074]">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#134074]/10 text-[var(--text-secondary)] dark:bg-blue-950/60">
                 <Phone className="h-6 w-6" aria-hidden="true" />
               </div>
               <div>
-                <p className="font-display text-base font-bold text-[#0B2545] sm:text-lg">
+                <p className="font-display text-base font-bold text-[var(--text-primary)] sm:text-lg">
                   Call 102 (Patient Transport)
                 </p>
-                <p className="mt-0.5 text-xs text-[#486581]">
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                   Maternal, inter-hospital &amp; non-critical patient transfer
                 </p>
               </div>
             </div>
 
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#0B2545] px-4 py-2 text-xs font-semibold text-white transition group-hover:bg-[#134074]">
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#0B2545] px-4 py-2 text-xs font-semibold text-white transition group-hover:bg-[#134074] dark:bg-[#1F8A7E] dark:text-[#07111E] dark:group-hover:bg-[#2DD4BF]">
               <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Dial 102</span>
             </span>
@@ -204,17 +204,17 @@ export function AmbulanceAssistanceScreen({
         </section>
 
         {/* One-Tap Copy / Share Live GPS Coordinates Card */}
-        <section className="rounded-[28px] border border-[#CFE3EE] bg-[#F5F9FC] p-5 shadow-[0_8px_28px_-12px_rgba(11,37,69,0.12)] sm:p-6">
+        <section className="rounded-[28px] border border-[var(--border-modal)] bg-[var(--bg-modal)] p-5 shadow-[var(--shadow-card)] sm:p-6">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
             <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0F766E]">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--accent-teal-strong)]">
                 <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                 Live GPS Coordinates for Dispatcher
               </span>
-              <p className="font-display text-base font-bold text-[#0B2545] sm:text-lg">
+              <p className="font-display text-base font-bold text-[var(--text-primary)] sm:text-lg">
                 {location.label}
               </p>
-              <p className="font-mono text-xs text-[#486581]">
+              <p className="font-mono text-xs text-[var(--text-muted)]">
                 {typeof location.lat === 'number' && typeof location.lng === 'number'
                   ? `Lat: ${location.lat.toFixed(5)} • Lng: ${location.lng.toFixed(5)}`
                   : 'Manual area mode (enable GPS in location settings for exact coordinates)'}
@@ -225,16 +225,16 @@ export function AmbulanceAssistanceScreen({
               <button
                 type="button"
                 onClick={() => void handleCopyCoords()}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[#0B2545]/15 bg-white px-4 py-2 text-xs font-semibold text-[#0B2545] transition hover:border-[#1F8A7E] hover:bg-[#E7F5F2] cursor-pointer"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-teal)] hover:bg-[var(--bg-surface-active)] cursor-pointer"
               >
                 {copiedCoords ? (
                   <>
-                    <Check className="h-4 w-4 text-[#1F8A7E]" aria-hidden="true" />
+                    <Check className="h-4 w-4 text-[var(--accent-teal)]" aria-hidden="true" />
                     <span>Coordinates Copied</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="h-4 w-4 text-[#134074]" aria-hidden="true" />
+                    <Copy className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
                     <span>Copy GPS Coordinates</span>
                   </>
                 )}
@@ -253,11 +253,11 @@ export function AmbulanceAssistanceScreen({
         </section>
 
         {/* Emergency Pre-Alert Checklist */}
-        <section className="rounded-[28px] border border-[#DCE7F2] bg-white p-5 shadow-[0_8px_28px_-12px_rgba(11,37,69,0.12)] sm:p-6">
+        <section className="rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)] sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <ClipboardCheck className="h-5 w-5 text-[#1F8A7E]" aria-hidden="true" />
-              <h2 className="font-display text-lg font-bold text-[#0B2545]">
+              <ClipboardCheck className="h-5 w-5 text-[var(--accent-teal)]" aria-hidden="true" />
+              <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
                 Emergency Pre-Alert Checklist
               </h2>
             </div>
@@ -265,7 +265,7 @@ export function AmbulanceAssistanceScreen({
             <button
               type="button"
               onClick={onFindHospital}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F8A7E] hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-teal)] hover:underline cursor-pointer"
             >
               <span>Browse all hospitals</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -273,16 +273,16 @@ export function AmbulanceAssistanceScreen({
           </div>
 
           {/* Active Bed Hold Link inside Checklist */}
-          <div className="mt-4 rounded-2xl border border-[#DCE7F2] bg-[#F8FBFE] p-4">
+          <div className="mt-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] p-4">
             {activeHold ? (
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <div className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#1F8A7E]" />
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-teal)]" />
                   <div>
-                    <p className="text-sm font-bold text-[#0B2545]">
+                    <p className="text-sm font-bold text-[var(--text-primary)]">
                       Bed Hold Active: {activeHold.bedId} at {activeHold.hospitalName}
                     </p>
-                    <p className="text-xs text-[#486581]">
+                    <p className="text-xs text-[var(--text-muted)]">
                       Share Bed ID <strong>{activeHold.bedId}</strong> with the ambulance crew and
                       receptionist upon arrival.
                     </p>
@@ -294,7 +294,7 @@ export function AmbulanceAssistanceScreen({
                     const match = hospitals.find((h) => h.hospitalId === activeHold.hospitalId);
                     if (match) onOpenHospital(match);
                   }}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#0B2545] px-4 py-2 text-xs font-semibold text-white hover:bg-[#134074] cursor-pointer"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#0B2545] px-4 py-2 text-xs font-semibold text-white hover:bg-[#134074] dark:bg-[#1F8A7E] dark:text-[#07111E] dark:hover:bg-[#2DD4BF] cursor-pointer"
                 >
                   <span>Open Hold Details</span>
                 </button>
@@ -302,12 +302,12 @@ export function AmbulanceAssistanceScreen({
             ) : (
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <div className="flex items-start gap-2.5">
-                  <Activity className="mt-0.5 h-5 w-5 shrink-0 text-[#134074]" />
+                  <Activity className="mt-0.5 h-5 w-5 shrink-0 text-[var(--text-secondary)]" />
                   <div>
-                    <p className="text-sm font-bold text-[#0B2545]">
+                    <p className="text-sm font-bold text-[var(--text-primary)]">
                       No emergency bed locked yet
                     </p>
-                    <p className="text-xs text-[#486581]">
+                    <p className="text-xs text-[var(--text-muted)]">
                       Lock a bed at a nearby Trauma or Cardiac center before departure so the ward
                       prepares for arrival.
                     </p>
@@ -326,13 +326,13 @@ export function AmbulanceAssistanceScreen({
 
           {/* Nearest Trauma / Cardiac Quick-Call List */}
           <div className="mt-4">
-            <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-[#627D98]">
+            <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-[var(--text-subtle)]">
               Nearest Trauma &amp; Cardiac Ready Hospitals
             </p>
             {isLoading ? (
               <div className="grid gap-3 sm:grid-cols-2">
                 {[1, 2].map((s) => (
-                  <div key={s} className="h-24 animate-pulse rounded-2xl bg-[#F4F8FB]" />
+                  <div key={s} className="h-24 animate-pulse rounded-2xl bg-[var(--bg-surface-muted)]" />
                 ))}
               </div>
             ) : (
@@ -340,20 +340,20 @@ export function AmbulanceAssistanceScreen({
                 {nearestEmergencyHospitals.map((hospital) => (
                   <div
                     key={hospital.hospitalId}
-                    className="flex min-w-0 items-center justify-between gap-3 overflow-hidden rounded-2xl border border-[#DCE7F2] bg-white p-3.5"
+                    className="flex min-w-0 items-center justify-between gap-3 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5"
                   >
                     <div className="min-w-0 flex-1">
                       <button
                         type="button"
                         onClick={() => onOpenHospital(hospital)}
                         title={hospital.name}
-                        className="block w-full truncate text-left text-sm font-bold text-[#0B2545] hover:text-[#1F8A7E] cursor-pointer"
+                        className="block w-full truncate text-left text-sm font-bold text-[var(--text-primary)] hover:text-[var(--accent-teal)] cursor-pointer"
                       >
                         {hospital.name}
                       </button>
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#486581]">
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
                         {typeof hospital.distanceKm === 'number' && (
-                          <span className="font-semibold text-[#1F8A7E]">
+                          <span className="font-semibold text-[var(--accent-teal)]">
                             {hospital.distanceKm} km
                           </span>
                         )}
@@ -367,7 +367,7 @@ export function AmbulanceAssistanceScreen({
 
                     <a
                       href={`tel:${hospital.receptionPhone || hospital.phone}`}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#1F8A7E]/10 px-3 py-1.5 text-xs font-semibold text-[#0F766E] hover:bg-[#1F8A7E]/20"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#1F8A7E]/15 px-3 py-1.5 text-xs font-semibold text-[var(--accent-teal-strong)] hover:bg-[#1F8A7E]/25"
                     >
                       <Phone className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Pre-Alert</span>

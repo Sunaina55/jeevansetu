@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { AuthUser, SidebarNavKey, UserLocation } from '../types';
 import { JeevanSetuLogo } from './JeevanSetuLogo';
+import { ThemeToggleButton } from './ThemeToggleButton';
 
 interface SidebarLayoutProps {
   activeNav: SidebarNavKey;
@@ -62,24 +63,27 @@ export function SidebarLayout({
   };
 
   const renderSidebarContent = (showCloseButton: boolean) => (
-    <div className="flex h-full flex-col justify-between bg-white px-4 py-5">
+    <div className="flex h-full flex-col justify-between bg-[var(--bg-chrome)] px-4 py-5">
       <div>
         <div className="flex items-center justify-between gap-2 px-1">
           <JeevanSetuLogo size="sm" />
-          {showCloseButton && (
-            <button
-              type="button"
-              onClick={() => setIsDrawerOpen(false)}
-              aria-label="Close navigation menu"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#334E68] hover:bg-[#F4F8FB] hover:text-[#0B2545] cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
+          <div className="flex items-center gap-1.5">
+            <ThemeToggleButton compact />
+            {showCloseButton && (
+              <button
+                type="button"
+                onClick={() => setIsDrawerOpen(false)}
+                aria-label="Close navigation menu"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-body)] hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="mt-6">
-          <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-[#627D98]">
+          <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-[var(--text-subtle)]">
             MAIN NAVIGATION
           </p>
 
@@ -95,13 +99,13 @@ export function SidebarLayout({
                   aria-current={isActive ? 'page' : undefined}
                   className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-sm font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] ${
                     isActive
-                      ? 'bg-[#E7F5F2] text-[#0F766E] ring-1 ring-[#1F8A7E]/25 shadow-2xs'
-                      : 'text-[#334E68] hover:bg-[#F4F8FB] hover:text-[#0B2545]'
+                      ? 'bg-[var(--bg-surface-active)] text-[var(--accent-teal-strong)] ring-1 ring-[#1F8A7E]/30 shadow-2xs'
+                      : 'text-[var(--text-body)] hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   <Icon
                     className={`h-4 w-4 shrink-0 ${
-                      isActive ? 'text-[#1F8A7E]' : 'text-[#627D98]'
+                      isActive ? 'text-[var(--accent-teal)]' : 'text-[var(--text-subtle)]'
                     }`}
                     aria-hidden="true"
                   />
@@ -114,21 +118,21 @@ export function SidebarLayout({
       </div>
 
       {/* Bottom Location + User Summary */}
-      <div className="space-y-2.5 border-t border-[#EDF3F8] pt-4">
+      <div className="space-y-2.5 border-t border-[var(--border-soft)] pt-4">
         <button
           type="button"
           onClick={() => {
             setIsDrawerOpen(false);
             onEditLocation();
           }}
-          className="flex w-full items-center gap-2 rounded-2xl border border-[#1F8A7E]/25 bg-[#F4FAF9] px-3 py-2 text-left text-xs font-semibold text-[#0B2545] transition hover:border-[#1F8A7E] hover:bg-[#E7F5F2] cursor-pointer"
+          className="flex w-full items-center gap-2 rounded-2xl border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] px-3 py-2 text-left text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-teal)] hover:bg-[var(--bg-surface-active)] cursor-pointer"
           title="Change active location"
         >
-          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#1F8A7E]" aria-hidden="true" />
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
           <span className="truncate">{location.label}</span>
         </button>
 
-        <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#DCE7F2] bg-[#F8FBFE] p-2.5">
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] p-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
             {user.picture && !avatarFailed ? (
               <img
@@ -144,8 +148,8 @@ export function SidebarLayout({
               </div>
             )}
             <div className="min-w-0">
-              <p className="truncate text-xs font-bold text-[#0B2545]">{user.name}</p>
-              <p className="truncate text-[11px] text-[#627D98]">
+              <p className="truncate text-xs font-bold text-[var(--text-primary)]">{user.name}</p>
+              <p className="truncate text-[11px] text-[var(--text-subtle)]">
                 {user.email || 'Signed in'}
               </p>
             </div>
@@ -156,7 +160,7 @@ export function SidebarLayout({
             onClick={onSignOut}
             aria-label="Sign out"
             title="Sign out"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#486581] transition hover:bg-white hover:text-[#0B2545] cursor-pointer"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] transition hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -168,33 +172,36 @@ export function SidebarLayout({
   return (
     <div className="flex flex-1">
       {/* Desktop Fixed Left Sidebar */}
-      <aside className="hidden lg:block lg:w-64 lg:shrink-0 lg:border-r lg:border-[#0B2545]/8 lg:bg-white">
+      <aside className="hidden lg:block lg:w-64 lg:shrink-0 lg:border-r lg:border-[var(--border-header)] lg:bg-[var(--bg-chrome)]">
         <div className="sticky top-0 h-dvh overflow-y-auto">{renderSidebarContent(false)}</div>
       </aside>
 
       {/* Main Content Area + Mobile Hamburger Bar */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex items-center justify-between border-b border-[#0B2545]/8 bg-white/95 px-4 py-2.5 backdrop-blur-md lg:hidden">
+        <div className="flex items-center justify-between gap-2 border-b border-[var(--border-header)] bg-[var(--bg-chrome-translucent)] px-4 py-2.5 backdrop-blur-md lg:hidden">
           <button
             type="button"
             onClick={() => setIsDrawerOpen(true)}
             aria-label="Open navigation menu"
-            className="inline-flex items-center gap-2 rounded-full border border-[#0B2545]/12 bg-white px-3 py-1.5 text-xs font-semibold text-[#0B2545] hover:bg-[#F4F8FB] cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
           >
-            <Menu className="h-4 w-4 text-[#134074]" aria-hidden="true" />
+            <Menu className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
             <span>Menu</span>
           </button>
 
           <JeevanSetuLogo size="sm" />
 
-          <button
-            type="button"
-            onClick={onEditLocation}
-            className="inline-flex max-w-[140px] items-center gap-1 rounded-full border border-[#1F8A7E]/25 bg-[#F4FAF9] px-2.5 py-1 text-[11px] font-semibold text-[#0B2545] cursor-pointer"
-          >
-            <MapPin className="h-3 w-3 shrink-0 text-[#1F8A7E]" aria-hidden="true" />
-            <span className="truncate">{location.label}</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <ThemeToggleButton compact />
+            <button
+              type="button"
+              onClick={onEditLocation}
+              className="inline-flex max-w-[120px] items-center gap-1 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] cursor-pointer"
+            >
+              <MapPin className="h-3 w-3 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
+              <span className="truncate">{location.label}</span>
+            </button>
+          </div>
         </div>
 
         <div className="flex-1">{children}</div>
@@ -206,7 +213,7 @@ export function SidebarLayout({
           <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true">
             <motion.div
               aria-hidden="true"
-              className="fixed inset-0 bg-[#0B2545]/45 backdrop-blur-xs"
+              className="fixed inset-0 bg-[var(--bg-overlay)] backdrop-blur-xs"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -218,7 +225,7 @@ export function SidebarLayout({
               animate={{ opacity: 1, x: 0 }}
               exit={prefersReducedMotion ? { opacity: 0 } : { x: '-100%' }}
               transition={{ duration: prefersReducedMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
-              className="relative z-10 h-full w-72 max-w-[85vw] border-r border-[#0B2545]/10 bg-white shadow-2xl"
+              className="relative z-10 h-full w-72 max-w-[85vw] border-r border-[var(--border-subtle)] bg-[var(--bg-chrome)] shadow-2xl"
             >
               {renderSidebarContent(true)}
             </motion.aside>

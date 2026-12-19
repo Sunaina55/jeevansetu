@@ -273,7 +273,7 @@ export function LocationPermissionModal({
           {/* Backdrop */}
           <motion.div
             aria-hidden="true"
-            className="fixed inset-0 bg-[#0B2545]/45 backdrop-blur-xs"
+            className="fixed inset-0 bg-[var(--bg-overlay)] backdrop-blur-xs"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -285,7 +285,7 @@ export function LocationPermissionModal({
 
           {/* Modal Card */}
           <motion.div
-            className="relative z-10 w-full max-w-[460px] rounded-[28px] border border-[#CFE3EE] bg-[#F5F9FC] p-5 shadow-[0_24px_60px_-15px_rgba(11,37,69,0.32)] sm:p-6"
+            className="relative z-10 w-full max-w-[460px] rounded-[28px] border border-[var(--border-modal)] bg-[var(--bg-modal)] p-5 shadow-[var(--shadow-modal)] sm:p-6"
             initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: -12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -8 }}
@@ -296,7 +296,7 @@ export function LocationPermissionModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close location settings"
-                className="absolute top-4 right-4 inline-flex h-8 w-8 items-center justify-center rounded-full text-[#334E68] transition hover:bg-[#0B2545]/8 hover:text-[#0B2545] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
+                className="absolute top-4 right-4 inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-body)] transition hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -304,16 +304,16 @@ export function LocationPermissionModal({
 
             {/* Top Location Pin Icon */}
             <div className="flex flex-col items-center text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#134074]/12 to-[#1F8A7E]/18 text-[#134074] ring-1 ring-[#134074]/12">
-                <MapPin className="h-6 w-6 text-[#134074]" aria-hidden="true" />
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#134074]/15 to-[#1F8A7E]/20 text-[var(--text-secondary)] ring-1 ring-[#134074]/15 dark:from-[#1F8A7E]/25 dark:to-[#134074]/30 dark:ring-[#2DD4BF]/25">
+                <MapPin className="h-6 w-6 text-[var(--text-secondary)]" aria-hidden="true" />
               </div>
               <h2
                 id={headingId}
-                className="font-display mt-3 text-xl font-bold tracking-tight text-[#0B2545] sm:text-[22px]"
+                className="font-display mt-3 text-xl font-bold tracking-tight text-[var(--text-primary)] sm:text-[22px]"
               >
                 Enable Location Access
               </h2>
-              <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#334E68]">
+              <p className="mt-1.5 text-[13.5px] leading-relaxed text-[var(--text-body)]">
                 JeevanSetu uses your location to discover nearby hospitals, check emergency bed
                 availability and help ambulances find the most suitable medical facility.
               </p>
@@ -323,16 +323,16 @@ export function LocationPermissionModal({
               <motion.div
                 initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="mt-5 rounded-2xl border border-[#1F8A7E]/25 bg-white p-5 text-center shadow-xs"
+                className="mt-5 rounded-2xl border border-[#1F8A7E]/30 bg-[var(--bg-surface)] p-5 text-center shadow-xs"
               >
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#1F8A7E]/12 text-[#1F8A7E]">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#1F8A7E]/15 text-[var(--accent-teal)]">
                   <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
                 </div>
-                <p className="font-display mt-3 text-base font-bold text-[#0B2545]">
+                <p className="font-display mt-3 text-base font-bold text-[var(--text-primary)]">
                   Location enabled successfully!
                 </p>
-                <p className="mt-1 text-sm font-medium text-[#1F8A7E]">{resolvedLocation.label}</p>
-                <p className="mt-2 text-xs text-[#486581]">
+                <p className="mt-1 text-sm font-medium text-[var(--accent-teal)]">{resolvedLocation.label}</p>
+                <p className="mt-2 text-xs text-[var(--text-muted)]">
                   Preparing nearby emergency hospitals and bed availability...
                 </p>
               </motion.div>
@@ -341,16 +341,16 @@ export function LocationPermissionModal({
             {step === 'choose' && (
               <div className="mt-4 space-y-3.5">
                 {/* Search Another City / Area Box */}
-                <div className="rounded-2xl border border-[#DCE7F2] bg-white p-3 shadow-2xs">
+                <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 shadow-2xs">
                   <label
                     htmlFor={searchInputId}
-                    className="block text-[11px] font-semibold uppercase tracking-wide text-[#486581]"
+                    className="block text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]"
                   >
                     Search another location
                   </label>
                   <div className="relative mt-1.5">
                     <Search
-                      className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#829AB1]"
+                      className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-placeholder)]"
                       aria-hidden="true"
                     />
                     <input
@@ -363,11 +363,11 @@ export function LocationPermissionModal({
                         setErrorMessage(null);
                       }}
                       placeholder="Search another city, area, or PIN code (e.g., Varanasi, Delhi, Salt Lake)..."
-                      className="w-full rounded-xl border border-[#BCCCDC] bg-[#F8FBFE] py-2 pr-8 pl-9 text-xs text-[#0B2545] placeholder:text-[#829AB1] focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25 sm:text-[13px]"
+                      className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] py-2 pr-8 pl-9 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25 sm:text-[13px]"
                     />
                     {isSearchingPlaces ? (
                       <Loader2
-                        className="absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-[#1F8A7E]"
+                        className="absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-[var(--accent-teal)]"
                         aria-hidden="true"
                       />
                     ) : (
@@ -380,7 +380,7 @@ export function LocationPermissionModal({
                             setSelectedPlace(null);
                           }}
                           aria-label="Clear location search"
-                          className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-0.5 text-[#627D98] hover:bg-[#F4F8FB] cursor-pointer"
+                          className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-0.5 text-[var(--text-subtle)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
@@ -390,26 +390,26 @@ export function LocationPermissionModal({
 
                   {/* Nominatim Search Results Dropdown */}
                   {(placeResults.length > 0 || placeSearchError) && (
-                    <div className="mt-2 max-h-44 overflow-y-auto rounded-xl border border-[#DCE7F2] bg-[#F8FBFE] divide-y divide-[#EDF3F8]">
+                    <div className="mt-2 max-h-44 overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] divide-y divide-[var(--border-soft)]">
                       {placeSearchError ? (
-                        <p className="px-3 py-2 text-xs text-[#627D98]">{placeSearchError}</p>
+                        <p className="px-3 py-2 text-xs text-[var(--text-subtle)]">{placeSearchError}</p>
                       ) : (
                         placeResults.map((place) => (
                           <button
                             key={place.id}
                             type="button"
                             onClick={() => applySelectedPlace(place)}
-                            className="flex w-full items-start gap-2.5 px-3 py-2 text-left transition hover:bg-[#E7F5F2] focus-visible:bg-[#E7F5F2] focus-visible:outline-none cursor-pointer"
+                            className="flex w-full items-start gap-2.5 px-3 py-2 text-left transition hover:bg-[var(--bg-surface-active)] focus-visible:bg-[var(--bg-surface-active)] focus-visible:outline-none cursor-pointer"
                           >
                             <MapPin
-                              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1F8A7E]"
+                              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]"
                               aria-hidden="true"
                             />
                             <div className="min-w-0 flex-1">
-                              <p className="truncate text-xs font-semibold text-[#0B2545]">
+                              <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
                                 {place.label}
                               </p>
-                              <p className="truncate text-[11px] text-[#627D98]">
+                              <p className="truncate text-[11px] text-[var(--text-subtle)]">
                                 {place.sublabel}
                               </p>
                             </div>
@@ -421,13 +421,13 @@ export function LocationPermissionModal({
 
                   {/* Quick-Pick City Chips */}
                   <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11px] font-medium text-[#627D98]">Quick switch:</span>
+                    <span className="text-[11px] font-medium text-[var(--text-subtle)]">Quick switch:</span>
                     {QUICK_CITY_PRESETS.map((city) => (
                       <button
                         key={city.id}
                         type="button"
                         onClick={() => applySelectedPlace(city)}
-                        className="rounded-full border border-[#D9E6F2] bg-[#F4F8FB] px-2.5 py-0.5 text-[11px] font-semibold text-[#134074] transition hover:border-[#1F8A7E] hover:bg-[#E7F5F2] hover:text-[#0F766E] cursor-pointer"
+                        className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:border-[var(--accent-teal)] hover:bg-[var(--bg-surface-active)] hover:text-[var(--accent-teal-strong)] cursor-pointer"
                       >
                         {city.label}
                       </button>
@@ -443,32 +443,33 @@ export function LocationPermissionModal({
                       onClick={() => setAccuracy('precise')}
                       className={`group flex flex-col rounded-2xl border p-2.5 text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] ${
                         accuracy === 'precise'
-                          ? 'border-[#134074] bg-[#E8F1FA] shadow-xs'
-                          : 'border-[#D9E6F2] bg-white hover:border-[#134074]/40'
+                          ? 'border-[#134074] bg-[#E8F1FA] shadow-xs dark:border-[#2DD4BF] dark:bg-[#12324A]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[#134074]/40'
                       }`}
                     >
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0B2545]">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
                         <span
                           className={`flex h-4 w-4 items-center justify-center rounded-full border ${
                             accuracy === 'precise'
-                              ? 'border-[#134074] bg-[#134074] text-white'
-                              : 'border-[#9FB3C8] bg-white'
+                              ? 'border-[#134074] bg-[#134074] text-white dark:border-white dark:bg-white dark:text-[#0B2545]'
+                              : 'border-[#9FB3C8] bg-[var(--bg-surface)] dark:border-white/55 dark:bg-transparent'
                           }`}
                         >
                           {accuracy === 'precise' && <Check className="h-2.5 w-2.5" />}
                         </span>
                         Precise
                       </div>
-                      <div className="relative mt-2 h-14 w-full overflow-hidden rounded-xl border border-[#D9E6F2] bg-[#F8FBFE]">
+                      <div className="relative mt-2 h-14 w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)]">
                         <svg viewBox="0 0 120 56" className="h-full w-full" aria-hidden="true">
                           <path
                             d="M0 14 L120 26 M0 38 L120 12 M28 0 L42 56 M76 0 L64 56 M102 0 L96 56"
-                            stroke="#D7E3EE"
+                            stroke="currentColor"
+                            className="text-[#D7E3EE] dark:text-[#2A4365]"
                             strokeWidth="2"
                             fill="none"
                           />
-                          <circle cx="60" cy="28" r="10" fill="#134074" fillOpacity="0.14" />
-                          <circle cx="60" cy="27" r="5" fill="#134074" />
+                          <circle cx="60" cy="28" r="10" fill="#1F8A7E" fillOpacity="0.2" />
+                          <circle cx="60" cy="27" r="5" fill="#1F8A7E" />
                         </svg>
                       </div>
                     </button>
@@ -478,23 +479,23 @@ export function LocationPermissionModal({
                       onClick={() => setAccuracy('approximate')}
                       className={`group flex flex-col rounded-2xl border p-2.5 text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] ${
                         accuracy === 'approximate'
-                          ? 'border-[#134074] bg-[#E8F1FA] shadow-xs'
-                          : 'border-[#D9E6F2] bg-white hover:border-[#134074]/40'
+                          ? 'border-[#134074] bg-[#E8F1FA] shadow-xs dark:border-[#2DD4BF] dark:bg-[#12324A]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[#134074]/40'
                       }`}
                     >
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0B2545]">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
                         <span
                           className={`flex h-4 w-4 items-center justify-center rounded-full border ${
                             accuracy === 'approximate'
-                              ? 'border-[#134074] bg-[#134074] text-white'
-                              : 'border-[#9FB3C8] bg-white'
+                              ? 'border-[#134074] bg-[#134074] text-white dark:border-white dark:bg-white dark:text-[#0B2545]'
+                              : 'border-[#9FB3C8] bg-[var(--bg-surface)] dark:border-white/55 dark:bg-transparent'
                           }`}
                         >
                           {accuracy === 'approximate' && <Check className="h-2.5 w-2.5" />}
                         </span>
                         Approximate
                       </div>
-                      <div className="relative mt-2 h-14 w-full overflow-hidden rounded-xl border border-[#D9E6F2] bg-[#F8FBFE]">
+                      <div className="relative mt-2 h-14 w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)]">
                         <svg viewBox="0 0 120 56" className="h-full w-full" aria-hidden="true">
                           <path
                             d="M0 22 L120 18 M0 42 L120 34 M36 0 L32 56 M82 0 L90 56"
@@ -536,15 +537,15 @@ export function LocationPermissionModal({
                         }}
                         className={`flex w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] ${
                           isSelected
-                            ? 'border-[#1F8A7E] bg-white shadow-[0_6px_20px_-6px_rgba(31,138,126,0.22)] ring-1 ring-[#1F8A7E]/30'
-                            : 'border-[#DCE7F2] bg-white/80 hover:border-[#134074]/30 hover:bg-white'
+                            ? 'border-[#1F8A7E] bg-[var(--bg-surface)] shadow-[0_6px_20px_-6px_rgba(31,138,126,0.22)] ring-1 ring-[#1F8A7E]/30'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 hover:border-[#1F8A7E]/40 hover:bg-[var(--bg-surface)]'
                         }`}
                       >
                         <div
                           className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors ${
                             isSelected
-                              ? 'bg-[#1F8A7E]/12 text-[#1F8A7E]'
-                              : 'bg-[#EEF4FA] text-[#486581]'
+                              ? 'bg-[#1F8A7E]/15 text-[var(--accent-teal)]'
+                              : 'bg-[var(--bg-surface-muted)] text-[var(--text-muted)]'
                           }`}
                         >
                           <Icon className="h-4 w-4" aria-hidden="true" />
@@ -552,16 +553,16 @@ export function LocationPermissionModal({
 
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-semibold text-[#0B2545]">
+                            <span className="text-sm font-semibold text-[var(--text-primary)]">
                               {option.title}
                             </span>
                             {option.badge && (
-                              <span className="rounded-full bg-[#1F8A7E]/12 px-2 py-0.5 text-[11px] font-semibold text-[#0F766E]">
+                              <span className="rounded-full bg-[#1F8A7E]/15 px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-teal-strong)]">
                                 {option.badge}
                               </span>
                             )}
                           </div>
-                          <p className="mt-0.5 text-xs leading-relaxed text-[#486581]">
+                          <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-muted)]">
                             {option.description}
                           </p>
                         </div>
@@ -570,8 +571,8 @@ export function LocationPermissionModal({
                           aria-hidden="true"
                           className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
                             isSelected
-                              ? 'border-[#1F8A7E] bg-[#1F8A7E] text-white'
-                              : 'border-[#BCCCDC] bg-white'
+                              ? 'border-[#1F8A7E] bg-[#1F8A7E] text-white dark:border-white dark:bg-white dark:text-[#0B2545]'
+                              : 'border-[var(--border-input)] bg-[var(--bg-surface)] dark:border-white/55 dark:bg-transparent'
                           }`}
                         >
                           {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
@@ -584,15 +585,15 @@ export function LocationPermissionModal({
                 {errorMessage && (
                   <div
                     role="alert"
-                    className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900"
+                    className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-200"
                   >
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                     <span>{errorMessage}</span>
                   </div>
                 )}
 
-                <div className="flex items-center justify-center gap-1.5 pt-0.5 text-xs text-[#486581]">
-                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#1F8A7E]" aria-hidden="true" />
+                <div className="flex items-center justify-center gap-1.5 pt-0.5 text-xs text-[var(--text-muted)]">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
                   <span>Your location is used to provide relevant emergency services.</span>
                 </div>
 
@@ -616,16 +617,16 @@ export function LocationPermissionModal({
 
             {step === 'background_notice' && (
               <div className="mt-5 space-y-4">
-                <div className="rounded-2xl border border-[#134074]/18 bg-white p-4 text-left shadow-xs">
+                <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-left shadow-xs">
                   <div className="flex items-start gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#134074]/10 text-[#134074]">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#134074]/10 text-[var(--text-secondary)] dark:bg-blue-950/60">
                       <Info className="h-5 w-5" aria-hidden="true" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-[#0B2545]">
+                      <h3 className="text-sm font-bold text-[var(--text-primary)]">
                         Background location is not supported in web browsers
                       </h3>
-                      <p className="mt-1 text-xs leading-relaxed text-[#486581]">
+                      <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
                         Standard browsers only allow location access while JeevanSetu is open in an
                         active tab. Continuous &ldquo;All the Time&rdquo; ambulance tracking will
                         be available in our native Android and iOS apps.
@@ -637,9 +638,9 @@ export function LocationPermissionModal({
                 {errorMessage && (
                   <div
                     role="alert"
-                    className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900"
+                    className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-200"
                   >
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                     <span>{errorMessage}</span>
                   </div>
                 )}
@@ -667,7 +668,7 @@ export function LocationPermissionModal({
                       setErrorMessage(null);
                       setStep('manual');
                     }}
-                    className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-[#0B2545]/15 bg-white px-5 py-2.5 text-sm font-semibold text-[#0B2545] transition hover:bg-[#EEF4FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition hover:bg-[var(--bg-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
                   >
                     Enter Location Manually
                   </button>
@@ -678,7 +679,7 @@ export function LocationPermissionModal({
                       setErrorMessage(null);
                       setStep('choose');
                     }}
-                    className="w-full py-1 text-center text-xs font-medium text-[#486581] hover:text-[#0B2545] cursor-pointer"
+                    className="w-full py-1 text-center text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                   >
                     Back to options
                   </button>
@@ -691,17 +692,17 @@ export function LocationPermissionModal({
                 {errorMessage && (
                   <div
                     role="alert"
-                    className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900"
+                    className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-200"
                   >
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                     <span>{errorMessage}</span>
                   </div>
                 )}
 
-                <div className="rounded-2xl border border-[#DCE7F2] bg-white p-4">
+                <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
                   <label
                     htmlFor={manualInputId}
-                    className="block text-xs font-semibold uppercase tracking-wide text-[#334E68]"
+                    className="block text-xs font-semibold uppercase tracking-wide text-[var(--text-body)]"
                   >
                     Search city, area or PIN code
                   </label>
@@ -717,31 +718,31 @@ export function LocationPermissionModal({
                       }}
                       placeholder="e.g. Varanasi, New Delhi, Salt Lake or 700020"
                       autoFocus
-                      className="w-full rounded-xl border border-[#BCCCDC] bg-[#F8FBFE] px-3.5 py-2.5 pr-8 text-sm text-[#0B2545] placeholder:text-[#829AB1] focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
+                      className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] px-3.5 py-2.5 pr-8 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
                     />
                     {isSearchingPlaces && (
                       <Loader2
-                        className="absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 animate-spin text-[#1F8A7E]"
+                        className="absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 animate-spin text-[var(--accent-teal)]"
                         aria-hidden="true"
                       />
                     )}
                   </div>
 
                   {placeResults.length > 0 && (
-                    <div className="mt-2 max-h-40 overflow-y-auto rounded-xl border border-[#DCE7F2] bg-[#F8FBFE] divide-y divide-[#EDF3F8]">
+                    <div className="mt-2 max-h-40 overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] divide-y divide-[var(--border-soft)]">
                       {placeResults.map((place) => (
                         <button
                           key={place.id}
                           type="button"
                           onClick={() => applySelectedPlace(place)}
-                          className="flex w-full items-start gap-2.5 px-3 py-2 text-left transition hover:bg-[#E7F5F2] cursor-pointer"
+                          className="flex w-full items-start gap-2.5 px-3 py-2 text-left transition hover:bg-[var(--bg-surface-active)] cursor-pointer"
                         >
-                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1F8A7E]" />
+                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]" />
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-xs font-semibold text-[#0B2545]">
+                            <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
                               {place.label}
                             </p>
-                            <p className="truncate text-[11px] text-[#627D98]">{place.sublabel}</p>
+                            <p className="truncate text-[11px] text-[var(--text-subtle)]">{place.sublabel}</p>
                           </div>
                         </button>
                       ))}
@@ -749,14 +750,14 @@ export function LocationPermissionModal({
                   )}
 
                   <div className="mt-3">
-                    <p className="text-[11px] font-medium text-[#627D98]">Quick cities:</p>
+                    <p className="text-[11px] font-medium text-[var(--text-subtle)]">Quick cities:</p>
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
                       {QUICK_CITY_PRESETS.map((city) => (
                         <button
                           key={city.id}
                           type="button"
                           onClick={() => applySelectedPlace(city)}
-                          className="rounded-full border border-[#D9E6F2] bg-[#F4F8FB] px-2.5 py-1 text-xs font-medium text-[#134074] transition hover:border-[#1F8A7E] hover:bg-[#1F8A7E]/10 cursor-pointer"
+                          className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent-teal)] hover:bg-[#1F8A7E]/15 cursor-pointer"
                         >
                           {city.label}
                         </button>
@@ -786,7 +787,7 @@ export function LocationPermissionModal({
                     setErrorMessage(null);
                     setStep('choose');
                   }}
-                  className="w-full py-1 text-center text-xs font-medium text-[#486581] hover:text-[#0B2545] cursor-pointer"
+                  className="w-full py-1 text-center text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
                   Back to location choices
                 </button>

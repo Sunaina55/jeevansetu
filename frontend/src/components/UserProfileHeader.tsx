@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { LogOut, MapPin } from 'lucide-react';
 import type { AuthUser, UserLocation } from '../types';
 import { JeevanSetuLogo } from './JeevanSetuLogo';
+import { ThemeToggleButton } from './ThemeToggleButton';
 
 interface UserProfileHeaderProps {
   user: AuthUser;
@@ -30,12 +31,12 @@ export function UserProfileHeader({
     .join('');
 
   return (
-    <header className="relative z-20 w-full border-b border-[#0B2545]/8 bg-white/90 backdrop-blur-md">
+    <header className="relative z-20 w-full border-b border-[var(--border-header)] bg-[var(--bg-chrome-translucent)] backdrop-blur-md">
       <div className={`mx-auto flex ${containerClassName} flex-col gap-3.5 px-4 py-3.5 sm:px-6`}>
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-3">
             <JeevanSetuLogo size="sm" />
-            <span className="hidden rounded-full bg-[#1F8A7E]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#0F766E] sm:inline-flex">
+            <span className="hidden rounded-full bg-[#1F8A7E]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-teal-strong)] sm:inline-flex">
               Emergency Network
             </span>
           </div>
@@ -47,17 +48,19 @@ export function UserProfileHeader({
                 onClick={onEditLocation}
                 disabled={!onEditLocation}
                 title={onEditLocation ? 'Change location' : location.label}
-                className="inline-flex max-w-[230px] items-center gap-1.5 rounded-full border border-[#1F8A7E]/25 bg-[#F4FAF9] px-3 py-1.5 text-xs font-semibold text-[#0B2545] transition hover:border-[#1F8A7E] hover:bg-[#E7F5F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer disabled:cursor-default"
+                className="inline-flex max-w-[230px] items-center gap-1.5 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-teal)] hover:bg-[var(--bg-surface-active)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer disabled:cursor-default"
               >
-                <MapPin className="h-3.5 w-3.5 shrink-0 text-[#1F8A7E]" aria-hidden="true" />
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
                 <span className="truncate">{location.label}</span>
               </button>
             )}
 
+            <ThemeToggleButton />
+
             <button
               type="button"
               onClick={onSignOut}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#0B2545]/12 bg-white px-3.5 py-1.5 text-xs font-medium text-[#0B2545]/80 transition hover:border-[#0B2545]/25 hover:bg-[#F4F8FB] hover:text-[#0B2545] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-body)] transition hover:border-[var(--accent-teal)]/50 hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Switch account</span>
@@ -85,16 +88,16 @@ export function UserProfileHeader({
 
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <h1 className="font-display text-xl font-bold tracking-tight text-[#0B2545] sm:text-2xl">
+              <h1 className="font-display text-xl font-bold tracking-tight text-[var(--text-primary)] sm:text-2xl">
                 Welcome, {user.givenName || user.name}!
               </h1>
               {user.email && (
-                <span className="truncate rounded-full bg-[#1F8A7E]/10 px-2.5 py-0.5 text-xs font-medium text-[#0F766E]">
+                <span className="truncate rounded-full bg-[#1F8A7E]/12 px-2.5 py-0.5 text-xs font-medium text-[var(--accent-teal-strong)]">
                   {user.email}
                 </span>
               )}
             </div>
-            <p className="mt-1 text-sm leading-relaxed text-[#334E68] sm:text-[15px]">{subtitle}</p>
+            <p className="mt-1 text-sm leading-relaxed text-[var(--text-body)] sm:text-[15px]">{subtitle}</p>
           </div>
         </div>
       </div>
