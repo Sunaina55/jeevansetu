@@ -4,8 +4,8 @@ import {
   Activity,
   Ambulance,
   ArrowLeft,
-  BedDouble,
   Building2,
+  ChevronRight,
   Clock,
   Home,
   LogOut,
@@ -13,7 +13,6 @@ import {
   Phone,
   RefreshCw,
   Search,
-  Stethoscope,
   X,
 } from 'lucide-react';
 import type { AuthUser, BedTypeKey, Hospital, Lodge, SpecialtyKey, UserLocation } from '../types';
@@ -461,68 +460,55 @@ export function DashboardScreen({
                         </div>
                       )}
 
-                      {/* Specialties Grid — all 4 when All Specialties is selected, or single full-width focused card */}
-                      <div
-                        className={
-                          selectedSpecialty === 'all'
-                            ? 'mt-2.5 grid grid-cols-2 gap-2'
-                            : 'mt-4 grid grid-cols-1 gap-2'
-                        }
-                      >
+                      {/* Specialty Care — thin, stacked understated light-gray rows */}
+                      <div className={selectedSpecialty === 'all' ? 'mt-3 flex flex-col gap-1.5' : 'mt-4 flex flex-col gap-1.5'}>
                         {(selectedSpecialty === 'all' ? SPECIALTY_KEYS : [selectedSpecialty]).map(
                           (key) => {
                             const spec = hospital.specialties?.[key];
                             if (!spec) return null;
                             const avail = spec.bedsAvailable;
-                            const isFocused = selectedSpecialty !== 'all';
                             return (
-                              <div
+                              <button
                                 key={key}
-                                className={`rounded-2xl ${
-                                  isFocused ? 'px-4 py-3' : 'px-3 py-2'
-                                } ${getBedBorderClass(avail)}`}
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (onSelectHospital) {
+                                    onSelectHospital(hospital, key, searchQuery);
+                                  }
+                                }}
+                                onKeyDown={(e) => e.stopPropagation()}
+                                className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-slate-50 px-3 py-2 text-left transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
                               >
-                                <div
-                                  className={`flex items-center justify-between font-semibold capitalize text-[#0B2545] ${
-                                    isFocused ? 'text-sm' : 'text-xs'
-                                  }`}
-                                >
-                                  <span>{key} Care</span>
-                                  <span
-                                    className={`inline-flex items-center gap-1 font-bold ${getBedCountTextClass(
-                                      avail
-                                    )}`}
-                                  >
-                                    <BedDouble
-                                      className={isFocused ? 'h-4 w-4' : 'h-3 w-3'}
-                                      aria-hidden="true"
-                                    />
-                                    {avail} {isFocused ? (avail === 1 ? 'bed' : 'beds') : ''}
+                                <div className="flex min-w-0 items-center gap-1.5 truncate text-xs">
+                                  <span className="font-semibold capitalize text-[#0B2545]">
+                                    {key} Care
                                   </span>
-                                </div>
-                                {avail > 0 ? (
-                                  <p
-                                    className={`mt-0.5 flex items-center gap-1 text-[#486581] ${
-                                      isFocused ? 'text-xs' : 'text-[11px]'
-                                    }`}
-                                  >
-                                    <Stethoscope
-                                      className={isFocused ? 'h-3.5 w-3.5' : 'h-3 w-3'}
-                                      aria-hidden="true"
-                                    />
+                                  <span className="text-slate-400" aria-hidden="true">
+                                    &bull;
+                                  </span>
+                                  <span className="truncate text-slate-500">
                                     {spec.doctorsOnDuty} doctor{spec.doctorsOnDuty === 1 ? '' : 's'}{' '}
                                     on duty
-                                  </p>
-                                ) : (
-                                  <p
-                                    className={`mt-0.5 font-semibold text-red-700 ${
-                                      isFocused ? 'text-xs' : 'text-[11px]'
-                                    }`}
-                                  >
-                                    0 beds available &bull; Waiting: {spec.waiting ?? 1} patients
-                                  </p>
-                                )}
-                              </div>
+                                  </span>
+                                </div>
+
+                                <div className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-slate-600">
+                                  {avail > 0 ? (
+                                    <span>
+                                      {avail} {avail === 1 ? 'bed' : 'beds'}
+                                    </span>
+                                  ) : (
+                                    <span className="text-slate-500">
+                                      0 beds &bull; Waiting: {spec.waiting ?? 1}
+                                    </span>
+                                  )}
+                                  <ChevronRight
+                                    className="h-3.5 w-3.5 text-slate-400"
+                                    aria-hidden="true"
+                                  />
+                                </div>
+                              </button>
                             );
                           }
                         )}
