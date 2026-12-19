@@ -18,9 +18,11 @@ import {
 import type { AuthUser, BedTypeKey, Hospital, Lodge, SpecialtyKey, UserLocation } from '../types';
 import { fetchHospitals } from '../services/hospitalService';
 import { getBedBorderClass, getBedCountTextClass } from '../utils/bedStyles';
+import { enrichSingleLodge, type EnrichedLodge } from '../utils/shelterHelpers';
 import { JeevanSetuLogo } from '../components/JeevanSetuLogo';
 import { LocationPermissionModal } from '../components/LocationPermissionModal';
 import { WinterSheltersPreview } from '../components/WinterSheltersPreview';
+import { ShelterDetailModal } from '../components/ShelterDetailModal';
 
 interface DashboardScreenProps {
   user: AuthUser;
@@ -71,6 +73,9 @@ export function DashboardScreen({
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [selectedHospitalShelter, setSelectedHospitalShelter] = useState<EnrichedLodge | null>(
+    null
+  );
 
   useEffect(() => {
     setSelectedSpecialty(initialSpecialty);
@@ -517,14 +522,26 @@ export function DashboardScreen({
 
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#EDF3F8] pt-3">
                       {nearbyLodges.length > 0 ? (
-                        <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#486581]">
-                          <Home className="h-3.5 w-3.5 text-[#134074]" aria-hidden="true" />
-                          Nearby Family Shelter ({nearbyLodges[0].name} &bull;{' '}
-                          {nearbyLodges[0].pricePerNight === 0
-                            ? 'Free'
-                            : `₹${nearbyLodges[0].pricePerNight}/night`}
-                          )
-                        </p>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedHospitalShelter(
+                              enrichSingleLodge(nearbyLodges[0], hospital, location)
+                            );
+                          }}
+                          onKeyDown={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F8FB] px-2.5 py-1 text-left text-[11px] font-semibold uppercase tracking-wide text-[#486581] transition hover:bg-[#E7F5F2] hover:text-[#0F766E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
+                        >
+                          <Home className="h-3.5 w-3.5 shrink-0 text-[#134074]" aria-hidden="true" />
+                          <span className="truncate">
+                            Nearby Family Shelter ({nearbyLodges[0].name} &bull;{' '}
+                            {nearbyLodges[0].pricePerNight === 0
+                              ? 'Free'
+                              : `₹${nearbyLodges[0].pricePerNight}/night`}
+                            )
+                          </span>
+                        </button>
                       ) : (
                         <span />
                       )}
@@ -563,6 +580,11 @@ export function DashboardScreen({
         }}
         onClose={() => setIsLocationModalOpen(false)}
         canDismiss={true}
+      />
+
+      <ShelterDetailModal
+        shelter={selectedHospitalShelter}
+        onClose={() => setSelectedHospitalShelter(null)}
       />
     </div>
   );

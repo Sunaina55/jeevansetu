@@ -59,6 +59,19 @@ export interface WaitlistResponse {
   hospital: Hospital;
 }
 
+export interface SelectedHoldLodge {
+  lodgeId: string;
+  name: string;
+  type: string;
+  address?: string;
+  distanceMeters: number;
+  pricePerNight: number;
+  phone: string;
+  lat: number;
+  lng: number;
+  mapsUrl: string;
+}
+
 export interface ActiveBedHold {
   bedId: string;
   hospitalId: string;
@@ -69,6 +82,7 @@ export interface ActiveBedHold {
   bedType?: BedTypeKey | null;
   label: string;
   expiresAt: string;
+  selectedLodge?: SelectedHoldLodge | null;
 }
 
 export interface Lodge {
@@ -76,7 +90,9 @@ export interface Lodge {
   hospitalId: string;
   name: string;
   type: string;
+  address?: string;
   distanceMeters: number;
+  distanceKm?: number;
   pricePerNight: number;
   phone: string;
   lat: number;

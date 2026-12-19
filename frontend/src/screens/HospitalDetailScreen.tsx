@@ -6,6 +6,7 @@ import {
   Ambulance,
   ArrowLeft,
   BedDouble,
+  Check,
   CheckCircle2,
   Clock,
   ExternalLink,
@@ -27,6 +28,7 @@ import type {
   BedTypeKey,
   Hospital,
   Lodge,
+  SelectedHoldLodge,
   SpecialtyKey,
   UserLocation,
 } from '../types';
@@ -37,7 +39,13 @@ import {
 } from '../services/hospitalService';
 import { SPECIALTY_META } from '../services/symptomTriage';
 import { getBedBorderClass, getBedCountTextClass } from '../utils/bedStyles';
+import {
+  enrichSingleLodge,
+  formatShelterDistance,
+  type EnrichedLodge,
+} from '../utils/shelterHelpers';
 import { JeevanSetuLogo } from '../components/JeevanSetuLogo';
+import { ShelterDetailModal } from '../components/ShelterDetailModal';
 
 interface HospitalDetailScreenProps {
   user: AuthUser;
@@ -88,6 +96,45 @@ function computeTotalBeds(hospital: Hospital | null): number {
   );
 }
 
+function buildLodgeMapsUrl(lodge: Lodge, fallbackAddress?: string): string {
+  const hasCoords =
+    typeof lodge.lat === 'number' &&
+    typeof lodge.lng === 'number' &&
+    Number.isFinite(lodge.lat) &&
+    Number.isFinite(lodge.lng);
+  if (hasCoords) {
+    return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+      `${lodge.lat},${lodge.lng}`
+    )}`;
+  }
+  const dest = fallbackAddress ? `${lodge.name}, ${fallbackAddress}` : lodge.name;
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}`;
+}
+
+function formatHospitalShelterTravelTime(distanceMeters: number): string {
+  if (distanceMeters <= 1500) {
+    const mins = Math.max(2, Math.round(distanceMeters / 75));
+    return `~${mins} min walk`;
+  }
+  const mins = Math.max(5, Math.round((distanceMeters / 1000 / 20) * 60));
+  return `~${mins} min by cab/auto`;
+}
+
+function toSelectedHoldLodge(lodge: Lodge, hospitalAddress?: string): SelectedHoldLodge {
+  return {
+    lodgeId: lodge.lodgeId,
+    name: lodge.name,
+    type: lodge.type,
+    address: lodge.address,
+    distanceMeters: lodge.distanceMeters,
+    pricePerNight: lodge.pricePerNight,
+    phone: lodge.phone,
+    lat: lodge.lat,
+    lng: lodge.lng,
+    mapsUrl: buildLodgeMapsUrl(lodge, lodge.address || hospitalAddress),
+  };
+}
+
 export function HospitalDetailScreen({
   user,
   location,
@@ -124,6 +171,14 @@ export function HospitalDetailScreen({
   const [isJoiningWaitlist, setIsJoiningWaitlist] = useState(false);
   const [isReleasing, setIsReleasing] = useState(false);
   const [isMapsModalOpen, setIsMapsModalOpen] = useState(false);
+  const [selectedLodgeId, setSelectedLodgeId] = useState<string | null>(
+    () => holdForThisHospital?.selectedLodge?.lodgeId ?? null
+  );
+  const [detailModalShelter, setDetailModalShelter] = useState<EnrichedLodge | null>(null);
+
+  useEffect(() => {
+    setSelectedLodgeId(holdForThisHospital?.selectedLodge?.lodgeId ?? null);
+  }, [hospitalId, holdForThisHospital?.selectedLodge?.lodgeId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -203,6 +258,43 @@ export function HospitalDetailScreen({
     };
   }, [hospital, selection]);
 
+  const selectedLodge = useMemo(() => {
+    if (!selectedLodgeId) return null;
+    const fromList = lodges.find((l) => l.lodgeId === selectedLodgeId);
+    if (fromList) {
+      return toSelectedHoldLodge(fromList, hospital?.address);
+    }
+    if (holdForThisHospital?.selectedLodge?.lodgeId === selectedLodgeId) {
+      return holdForThisHospital.selectedLodge;
+    }
+    return null;
+  }, [selectedLodgeId, lodges, hospital?.address, holdForThisHospital]);
+
+  const handleToggleLodgeSelection = (lodge: Lodge) => {
+    const nextLodge =
+      selectedLodgeId === lodge.lodgeId
+        ? null
+        : toSelectedHoldLodge(lodge, hospital?.address);
+
+    setSelectedLodgeId(nextLodge?.lodgeId ?? null);
+    if (holdForThisHospital) {
+      onSetActiveHold({
+        ...holdForThisHospital,
+        selectedLodge: nextLodge,
+      });
+    }
+  };
+
+  const handleClearSelectedLodge = () => {
+    setSelectedLodgeId(null);
+    if (holdForThisHospital && holdForThisHospital.selectedLodge) {
+      onSetActiveHold({
+        ...holdForThisHospital,
+        selectedLodge: null,
+      });
+    }
+  };
+
   const handleBookBed = async () => {
     if (!hospital || isBooking || selectedStats.available <= 0) return;
     if (activeHold && activeHold.hospitalId !== hospital.hospitalId) {
@@ -237,6 +329,7 @@ export function HospitalDetailScreen({
         bedId: res.bedId,
         label: selectionLabel,
         expiresAt: res.expiresAt,
+        selectedLodge: selectedLodge ?? null,
       };
       setHospital(res.hospital);
       onSetActiveHold(hold);
@@ -525,6 +618,39 @@ export function HospitalDetailScreen({
                         Hold expires automatically if arrival exceeds 20 minutes
                       </span>
                     </div>
+
+                    {holdForThisHospital.selectedLodge && (
+                      <div className="rounded-2xl border border-[#1F8A7E]/30 bg-[#F4FAFA] p-3.5">
+                        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                          <div className="min-w-0">
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-[#0F766E]">
+                              Selected Attendant Lodge
+                            </p>
+                            <p className="mt-0.5 truncate text-sm font-bold text-[#002545]">
+                              {holdForThisHospital.selectedLodge.name}
+                            </p>
+                            <p className="mt-0.5 text-xs text-[#486581]">
+                              {formatShelterDistance(holdForThisHospital.selectedLodge.distanceMeters)}{' '}
+                              away &bull;{' '}
+                              {holdForThisHospital.selectedLodge.pricePerNight === 0
+                                ? 'Free Night Shelter'
+                                : `Low-cost Lodge (₹${holdForThisHospital.selectedLodge.pricePerNight}/night)`}
+                            </p>
+                          </div>
+
+                          <a
+                            href={holdForThisHospital.selectedLodge.mapsUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#002545]/15 bg-white px-4 py-2 text-xs font-semibold text-[#002545] shadow-xs transition hover:border-[#1F8A7E] hover:bg-[#E7F5F2] hover:text-[#0F766E]"
+                          >
+                            <Navigation className="h-3.5 w-3.5 text-[#1F8A7E]" aria-hidden="true" />
+                            <span>Lodge Directions</span>
+                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                          </a>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex flex-col items-stretch gap-3 sm:min-w-[240px]">
@@ -703,19 +829,31 @@ export function HospitalDetailScreen({
 
                 {/* Conditional Primary CTA: Book Your Bed OR Wait in Line */}
                 <div className="mt-6 flex flex-col gap-3 border-t border-[#EDF3F8] pt-5 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="text-xs text-[#486581]">
-                    <span>
-                      Selected: <strong className="text-[#0B2545]">{selectionLabel}</strong>
-                    </span>
-                    {selectedStats.available > 0 ? (
-                      <span className="ml-2 font-semibold text-[#0F766E]">
-                        &bull; {selectedStats.available} bed
-                        {selectedStats.available === 1 ? '' : 's'} available
+                  <div className="space-y-1 text-xs text-[#486581]">
+                    <div>
+                      <span>
+                        Selected: <strong className="text-[#0B2545]">{selectionLabel}</strong>
                       </span>
-                    ) : (
-                      <span className="ml-2 font-semibold text-red-700">
-                        &bull; 0 beds available &bull; Waiting: {selectedStats.waiting} patients
-                      </span>
+                      {selectedStats.available > 0 ? (
+                        <span className="ml-2 font-semibold text-[#0F766E]">
+                          &bull; {selectedStats.available} bed
+                          {selectedStats.available === 1 ? '' : 's'} available
+                        </span>
+                      ) : (
+                        <span className="ml-2 font-semibold text-red-700">
+                          &bull; 0 beds available &bull; Waiting: {selectedStats.waiting} patients
+                        </span>
+                      )}
+                    </div>
+                    {selectedLodge && (
+                      <p className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-[#002545]">
+                        <Home className="h-3.5 w-3.5 shrink-0 text-[#1F8A7E]" aria-hidden="true" />
+                        <span>
+                          Attendant Lodge:{' '}
+                          <strong className="font-semibold">{selectedLodge.name}</strong> (
+                          {formatShelterDistance(selectedLodge.distanceMeters)} away)
+                        </span>
+                      </p>
                     )}
                   </div>
 
@@ -761,11 +899,18 @@ export function HospitalDetailScreen({
 
             {/* Nearby Winter Shelters & Attendant Lodges */}
             <section className="rounded-[28px] border border-[#DCE7F2] bg-white p-6 shadow-[0_8px_28px_-12px_rgba(11,37,69,0.12)]">
-              <div className="flex items-center gap-2">
-                <Home className="h-5 w-5 text-[#134074]" aria-hidden="true" />
-                <h2 className="font-display text-lg font-bold text-[#0B2545]">
-                  Nearby Winter Shelters &amp; Attendant Lodges
-                </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Home className="h-5 w-5 text-[#134074]" aria-hidden="true" />
+                  <h2 className="font-display text-lg font-bold text-[#0B2545]">
+                    Nearby Winter Shelters &amp; Attendant Lodges
+                  </h2>
+                </div>
+                {lodges.length > 0 && (
+                  <p className="text-xs text-[#627D98]">
+                    Select a shelter or lodge to attach it to your hospital visit
+                  </p>
+                )}
               </div>
 
               {lodges.length === 0 ? (
@@ -773,37 +918,157 @@ export function HospitalDetailScreen({
                   No nearby shelters listed for this facility yet.
                 </p>
               ) : (
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  {lodges.map((lodge) => (
-                    <div
-                      key={lodge.lodgeId}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-[#DCE7F2] bg-[#F8FBFE] p-4"
-                    >
-                      <div>
-                        <span className="inline-block rounded-full bg-[#134074]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#134074]">
-                          {lodge.type}
-                        </span>
-                        <h3 className="mt-1.5 text-sm font-bold text-[#0B2545]">{lodge.name}</h3>
-                        <p className="mt-0.5 text-xs text-[#486581]">
-                          {lodge.distanceMeters} m away &bull;{' '}
-                          <strong className="text-[#0F766E]">
-                            {lodge.pricePerNight === 0
-                              ? 'Free Night Shelter'
-                              : `₹${lodge.pricePerNight}/night`}
-                          </strong>
+                <>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {lodges.map((lodge) => {
+                      const isSelected = selectedLodgeId === lodge.lodgeId;
+                      const isFree = lodge.pricePerNight === 0;
+                      const distanceLabel = formatShelterDistance(lodge.distanceMeters);
+                      const travelTimeLabel = formatHospitalShelterTravelTime(
+                        lodge.distanceMeters
+                      );
+                      const enrichedLodge = enrichSingleLodge(
+                        lodge,
+                        hospital ?? undefined,
+                        location
+                      );
+
+                      return (
+                        <div
+                          key={lodge.lodgeId}
+                          role="button"
+                          tabIndex={0}
+                          aria-pressed={isSelected}
+                          onClick={() => handleToggleLodgeSelection(lodge)}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault();
+                              handleToggleLodgeSelection(lodge);
+                            }
+                          }}
+                          className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 text-left cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] ${
+                            isSelected
+                              ? 'ring-2 ring-[#002545] border-[#002545] bg-[#F4FAFA] shadow-sm'
+                              : 'border-[#DCE7F2] bg-[#F8FBFE] hover:border-[#1F8A7E]/60 hover:bg-white'
+                          }`}
+                        >
+                          <div>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span
+                                  className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                    isFree
+                                      ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                                      : 'bg-[#1F8A7E]/12 text-[#0F766E] ring-1 ring-[#1F8A7E]/25'
+                                  }`}
+                                >
+                                  {isFree
+                                    ? 'Free Night Shelter'
+                                    : `Low-cost Lodge • ₹${lodge.pricePerNight}/night`}
+                                </span>
+                                {lodge.type && (
+                                  <span className="inline-block rounded-full bg-[#134074]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#134074]">
+                                    {lodge.type}
+                                  </span>
+                                )}
+                              </div>
+
+                              {isSelected && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[#002545] px-2.5 py-0.5 text-[11px] font-bold text-white">
+                                  <Check className="h-3 w-3" aria-hidden="true" />
+                                  <span>Selected</span>
+                                </span>
+                              )}
+                            </div>
+
+                            <h3 className="mt-2 text-sm font-bold text-[#0B2545]">{lodge.name}</h3>
+
+                            {lodge.address && (
+                              <p className="mt-1 flex items-start gap-1 text-xs leading-relaxed text-[#486581]">
+                                <MapPin
+                                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1F8A7E]"
+                                  aria-hidden="true"
+                                />
+                                <span>{lodge.address}</span>
+                              </p>
+                            )}
+
+                            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#486581]">
+                              <span className="font-semibold text-[#0B2545]">
+                                {distanceLabel} away
+                              </span>
+                              <span className="inline-flex items-center gap-1 text-[#627D98]">
+                                <Clock className="h-3 w-3 text-[#1F8A7E]" aria-hidden="true" />
+                                {travelTimeLabel}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2 border-t border-[#E6EEF6] pt-3">
+                            <a
+                              href={`tel:${lodge.phone}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex items-center gap-1.5 rounded-full bg-[#1F8A7E]/12 px-3.5 py-1.5 text-xs font-semibold text-[#0F766E] transition hover:bg-[#1F8A7E]/22"
+                            >
+                              <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Call</span>
+                            </a>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDetailModalShelter(enrichedLodge);
+                              }}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-[#002545]/15 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#002545] transition hover:border-[#1F8A7E] hover:bg-[#E7F5F2] hover:text-[#0F766E] cursor-pointer"
+                            >
+                              <Navigation className="h-3.5 w-3.5 text-[#1F8A7E]" aria-hidden="true" />
+                              <span>Directions</span>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Selected Lodge Confirmation Bar */}
+                  {selectedLodge && (
+                    <div className="mt-4 flex flex-col justify-between gap-3 rounded-2xl border border-[#002545]/20 bg-[#F4FAFA] px-4 py-3.5 sm:flex-row sm:items-center">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#002545] text-white">
+                          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                        </div>
+                        <p className="text-xs font-medium text-[#334E68] sm:text-sm">
+                          <span className="font-bold text-[#002545]">Selected Lodge:</span>{' '}
+                          {selectedLodge.name} ({formatShelterDistance(selectedLodge.distanceMeters)}{' '}
+                          away)
                         </p>
                       </div>
 
-                      <a
-                        href={`tel:${lodge.phone}`}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#1F8A7E]/10 px-3 py-1.5 text-xs font-semibold text-[#0F766E] transition hover:bg-[#1F8A7E]/20"
-                      >
-                        <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Call</span>
-                      </a>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <a
+                          href={selectedLodge.mapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#0B2545] via-[#134074] to-[#1F8A7E] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:brightness-105"
+                        >
+                          <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Navigate on Google Maps</span>
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </a>
+
+                        <button
+                          type="button"
+                          onClick={handleClearSelectedLodge}
+                          className="inline-flex items-center gap-1 rounded-full border border-[#DCE7F2] bg-white px-3.5 py-2 text-xs font-semibold text-[#486581] transition hover:bg-[#F4F8FB] hover:text-[#0B2545] cursor-pointer"
+                        >
+                          <X className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Clear</span>
+                        </button>
+                      </div>
                     </div>
-                  ))}
-                </div>
+                  )}
+                </>
               )}
             </section>
           </>
@@ -871,6 +1136,10 @@ export function HospitalDetailScreen({
           </div>
         )}
       </AnimatePresence>
+      <ShelterDetailModal
+        shelter={detailModalShelter}
+        onClose={() => setDetailModalShelter(null)}
+      />
     </div>
   );
 }

@@ -36,11 +36,20 @@ export function getGoogleAuthUrl(): string {
   return apiUrl('/api/auth/google');
 }
 
-export async function logoutSession(): Promise<void> {
-  await fetch(apiUrl('/api/auth/logout'), {
+export async function logoutSession(activeHold?: {
+  hospitalId: string;
+  bedId: string;
+}): Promise<void> {
+  const res = await fetch(apiUrl('/api/auth/logout'), {
     method: 'POST',
     credentials: 'include',
+    headers: activeHold ? { 'Content-Type': 'application/json' } : undefined,
+    body: activeHold ? JSON.stringify(activeHold) : undefined,
   });
+
+  if (!res.ok) {
+    throw new Error('Failed to sign out cleanly. Please try again.');
+  }
 }
 
 export function mapAuthErrorCode(code: string | null): string | null {

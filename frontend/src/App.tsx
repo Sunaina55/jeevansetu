@@ -22,6 +22,7 @@ import { releaseHospitalBed } from './services/hospitalService';
 import { ActiveBedHoldBanner } from './components/ActiveBedHoldBanner';
 import { SidebarLayout } from './components/SidebarLayout';
 import { LocationPermissionModal } from './components/LocationPermissionModal';
+import { SignOutConfirmModal } from './components/SignOutConfirmModal';
 import { LandingScreen } from './screens/LandingScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import { TriageHubScreen } from './screens/TriageHubScreen';
@@ -240,6 +241,7 @@ export function App() {
 
   // Global location modal accessible from sidebar on any authenticated screen
   const [isSidebarLocationModalOpen, setIsSidebarLocationModalOpen] = useState(false);
+  const [showSignOutModal, setShowSignOutModal] = useState(false);
 
   // Lifted active bed hold state synced with localStorage
   const [activeHold, setActiveHold] = useState<ActiveBedHold | null>(null);
@@ -631,28 +633,38 @@ export function App() {
     });
   };
 
-  const handleSignOut = async () => {
-    try {
-      await Promise.all([logoutSession(), logoutHospitalStaff()]);
-    } finally {
-      if (user) {
-        saveStoredActiveHold(user.id, null);
-      }
-      historyDepthRef.current = 0;
-      window.history.replaceState({}, '', window.location.pathname);
-      setUser(null);
-      setStaffSession(null);
-      setStaffAuthNotice(null);
-      setUserLocation(null);
-      setActiveHold(null);
-      setHoldExpiredNotice(null);
-      setActiveView('triage');
-      setSelectedSpecialty('all');
-      setSearchQuery('');
-      setSelectedHospitalId(null);
-      setSelectedHospital(null);
-      setIsAuthLoading(false);
+  const handleRequestSignOut = () => {
+    setShowSignOutModal(true);
+  };
+
+  const handleConfirmSignOut = async () => {
+    await Promise.all([
+      logoutSession(
+        activeHold
+          ? { hospitalId: activeHold.hospitalId, bedId: activeHold.bedId }
+          : undefined,
+      ),
+      logoutHospitalStaff().catch(() => null),
+    ]);
+
+    if (user) {
+      saveStoredActiveHold(user.id, null);
     }
+    historyDepthRef.current = 0;
+    window.history.replaceState({}, '', window.location.pathname);
+    setShowSignOutModal(false);
+    setUser(null);
+    setStaffSession(null);
+    setStaffAuthNotice(null);
+    setUserLocation(null);
+    setActiveHold(null);
+    setHoldExpiredNotice(null);
+    setActiveView('triage');
+    setSelectedSpecialty('all');
+    setSearchQuery('');
+    setSelectedHospitalId(null);
+    setSelectedHospital(null);
+    setIsAuthLoading(false);
   };
 
   if (isBootstrapping) {
@@ -696,7 +708,7 @@ export function App() {
           >
             <WelcomeScreen
               user={user}
-              onSignOut={() => void handleSignOut()}
+              onSignOut={handleRequestSignOut}
               onLocationComplete={handleLocationComplete}
             />
           </motion.div>
@@ -717,7 +729,7 @@ export function App() {
             user={user}
             location={userLocation}
             onEditLocation={() => setIsSidebarLocationModalOpen(true)}
-            onSignOut={() => void handleSignOut()}
+            onSignOut={handleRequestSignOut}
           >
             <AnimatePresence mode="wait">
               {activeView === 'triage' ? (
@@ -732,7 +744,7 @@ export function App() {
                     user={user}
                     location={userLocation}
                     onUpdateLocation={handleUpdateActiveLocation}
-                    onSignOut={() => void handleSignOut()}
+                    onSignOut={handleRequestSignOut}
                     onNavigateToDashboard={handleNavigateToDashboard}
                     onOpenFamilyAssistance={handleOpenFamilyAssistance}
                     refreshTrigger={holdRefreshKey}
@@ -832,7 +844,7 @@ export function App() {
                     user={user}
                     location={userLocation}
                     onBack={() => handleBackWithFallback('triage')}
-                    onSignOut={() => void handleSignOut()}
+                    onSignOut={handleRequestSignOut}
                   />
                 </motion.div>
               ) : activeView === 'hospital-detail' && selectedHospitalId ? (
@@ -854,7 +866,7 @@ export function App() {
                     onReleaseActiveHold={handleReleaseActiveHold}
                     refreshTrigger={holdRefreshKey}
                     onBackToHospitals={() => handleBackWithFallback('dashboard')}
-                    onSignOut={() => void handleSignOut()}
+                    onSignOut={handleRequestSignOut}
                   />
                 </motion.div>
               ) : (
@@ -869,7 +881,7 @@ export function App() {
                     user={user}
                     location={userLocation}
                     onUpdateLocation={handleUpdateActiveLocation}
-                    onSignOut={() => void handleSignOut()}
+                    onSignOut={handleRequestSignOut}
                     initialSpecialty={selectedSpecialty}
                     initialSearchQuery={searchQuery}
                     onBackToTriage={() => handleBackWithFallback('triage')}
@@ -893,6 +905,12 @@ export function App() {
           />
         </div>
       )}
+
+      <SignOutConfirmModal
+        isOpen={showSignOutModal}
+        onCancel={() => setShowSignOutModal(false)}
+        onConfirm={handleConfirmSignOut}
+      />
     </MotionConfig>
   );
 }

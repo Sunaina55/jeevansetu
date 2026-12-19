@@ -12,8 +12,9 @@ import {
 } from 'lucide-react';
 import type { AuthUser, Hospital, Lodge, UserLocation } from '../types';
 import { fetchHospitals } from '../services/hospitalService';
-import { getSheltersForActiveLocation } from '../utils/shelterHelpers';
+import { getSheltersForActiveLocation, type EnrichedLodge } from '../utils/shelterHelpers';
 import { JeevanSetuLogo } from '../components/JeevanSetuLogo';
+import { ShelterDetailModal } from '../components/ShelterDetailModal';
 
 interface FamilyAssistanceScreenProps {
   user: AuthUser;
@@ -37,6 +38,7 @@ export function FamilyAssistanceScreen({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [filter, setFilter] = useState<ShelterFilter>('all');
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [selectedShelter, setSelectedShelter] = useState<EnrichedLodge | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -232,7 +234,7 @@ export function FamilyAssistanceScreen({
               {[1, 2, 3, 4].map((skeleton) => (
                 <div
                   key={skeleton}
-                  className="h-40 animate-pulse rounded-3xl border border-[#DCE7F2] bg-white/80 p-5"
+                  className="h-44 animate-pulse rounded-3xl border border-[#DCE7F2] bg-white/80 p-5"
                 />
               ))}
             </div>
@@ -254,14 +256,20 @@ export function FamilyAssistanceScreen({
             <div className="grid gap-4 md:grid-cols-2">
               {filteredShelters.map((shelter) => {
                 const isFree = shelter.pricePerNight === 0;
-                const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
-                  `${shelter.lat},${shelter.lng}`
-                )}`;
 
                 return (
                   <article
                     key={shelter.lodgeId}
-                    className="flex flex-col justify-between rounded-3xl border border-[#DCE7F2] bg-white p-5 shadow-[0_8px_28px_-12px_rgba(11,37,69,0.12)] transition hover:border-[#1F8A7E]/40"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setSelectedShelter(shelter)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedShelter(shelter);
+                      }
+                    }}
+                    className="flex flex-col justify-between rounded-3xl border border-[#DCE7F2] bg-white p-5 shadow-[0_8px_28px_-12px_rgba(11,37,69,0.12)] transition-all hover:border-[#1F8A7E] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
                   >
                     <div>
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -283,7 +291,11 @@ export function FamilyAssistanceScreen({
                         {shelter.name}
                       </h2>
 
-                      <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-[#486581]">
+                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#627D98]">
+                        {shelter.resolvedAddress}
+                      </p>
+
+                      <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-[#486581]">
                         <span className="inline-flex items-center gap-1 font-semibold text-[#1F8A7E]">
                           <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                           {shelter.distanceLabel} away
@@ -300,6 +312,8 @@ export function FamilyAssistanceScreen({
                     <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-[#EDF3F8] pt-4">
                       <a
                         href={`tel:${shelter.phone}`}
+                        onClick={(e) => e.stopPropagation()}
+                        onKeyDown={(e) => e.stopPropagation()}
                         className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[#1F8A7E]/10 px-4 py-2 text-xs font-semibold text-[#0F766E] transition hover:bg-[#1F8A7E]/20"
                       >
                         <Phone className="h-3.5 w-3.5" aria-hidden="true" />
@@ -307,13 +321,15 @@ export function FamilyAssistanceScreen({
                       </a>
 
                       <a
-                        href={mapsUrl}
+                        href={shelter.mapsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        onKeyDown={(e) => e.stopPropagation()}
                         className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#0B2545] to-[#1F8A7E] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:brightness-105"
                       >
                         <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Directions</span>
+                        <span>Navigate</span>
                       </a>
                     </div>
                   </article>
@@ -323,6 +339,11 @@ export function FamilyAssistanceScreen({
           )}
         </section>
       </main>
+
+      <ShelterDetailModal
+        shelter={selectedShelter}
+        onClose={() => setSelectedShelter(null)}
+      />
     </div>
   );
 }
