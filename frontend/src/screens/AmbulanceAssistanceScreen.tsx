@@ -17,6 +17,7 @@ import {
 } from '@phosphor-icons/react';
 import type { ActiveBedHold, Hospital, UserLocation } from '../types';
 import { fetchHospitals } from '../services/hospitalService';
+import { sortHospitals } from '../utils/hospitalSort';
 
 interface AmbulanceAssistanceScreenProps {
   location: UserLocation;
@@ -75,13 +76,12 @@ export function AmbulanceAssistanceScreen({
   }, [location.label, location.lat, location.lng]);
 
   const nearestEmergencyHospitals = useMemo(() => {
-    return hospitals
-      .filter(
-        (h) =>
-          (h.specialties?.trauma?.bedsAvailable ?? 0) > 0 ||
-          (h.specialties?.cardiac?.bedsAvailable ?? 0) > 0
-      )
-      .slice(0, 4);
+    const ready = hospitals.filter(
+      (h) =>
+        (h.specialties?.trauma?.bedsAvailable ?? 0) > 0 ||
+        (h.specialties?.cardiac?.bedsAvailable ?? 0) > 0
+    );
+    return sortHospitals(ready, 'all', 'smart').slice(0, 4);
   }, [hospitals]);
 
   const handleCopyCoords = async () => {

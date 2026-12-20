@@ -4,6 +4,8 @@ import {
   Ambulance,
   ArrowLeft,
   ArrowsClockwise,
+  ArrowsDownUp,
+  CaretDown,
   CaretRight,
   Clock,
   Hospital as HospitalIcon,
@@ -18,6 +20,11 @@ import {
 import type { AuthUser, BedTypeKey, Hospital, Lodge, SpecialtyKey, UserLocation } from '../types';
 import { fetchHospitals } from '../services/hospitalService';
 import { getBedBorderClass, getBedCountTextClass } from '../utils/bedStyles';
+import {
+  SORT_OPTION_LABELS,
+  sortHospitals,
+  type SortOption,
+} from '../utils/hospitalSort';
 import { enrichSingleLodge, type EnrichedLodge } from '../utils/shelterHelpers';
 import { JeevanSetuLogo } from '../components/JeevanSetuLogo';
 import { ThemeToggleButton } from '../components/ThemeToggleButton';
@@ -68,6 +75,7 @@ export function DashboardScreen({
   const prefersReducedMotion = useReducedMotion();
   const [selectedSpecialty, setSelectedSpecialty] = useState<SpecialtyKey | 'all'>(initialSpecialty);
   const [searchQuery, setSearchQuery] = useState<string>(initialSearchQuery);
+  const [sortBy, setSortBy] = useState<SortOption>('smart');
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
   const [lodges, setLodges] = useState<Lodge[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -108,7 +116,15 @@ export function DashboardScreen({
   useEffect(() => {
     void loadData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.lat, location.lng, location.label, location.updatedAt, selectedSpecialty, refreshTrigger]);
+  }, [
+    location.lat,
+    location.lng,
+    location.city,
+    location.label,
+    location.updatedAt,
+    selectedSpecialty,
+    refreshTrigger,
+  ]);
 
   const filteredHospitals = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -121,6 +137,11 @@ export function DashboardScreen({
       );
     });
   }, [hospitals, searchQuery]);
+
+  const sortedHospitals = useMemo(
+    () => sortHospitals(filteredHospitals, selectedSpecialty, sortBy),
+    [filteredHospitals, selectedSpecialty, sortBy]
+  );
 
   const lodgesByHospital = useMemo(() => {
     const map = new Map<string, Lodge[]>();
@@ -273,7 +294,7 @@ export function DashboardScreen({
         </motion.section>
 
         {/* Specialty Filter & Search Bar */}
-        <section className="mt-6 flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+        <section className="mt-6 flex flex-col justify-between gap-3 xl:flex-row xl:items-center">
           <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Specialty filter">
             {SPECIALTY_FILTERS.map((filter) => {
               const active = selectedSpecialty === filter.key;
@@ -323,6 +344,31 @@ export function DashboardScreen({
               )}
             </div>
 
+            <div className="relative shrink-0">
+              <ArrowsDownUp
+                weight="bold"
+                className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--accent-teal)]"
+                aria-hidden="true"
+              />
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortOption)}
+                aria-label="Sort hospitals"
+                className="appearance-none rounded-full border border-[var(--border-input)] bg-[var(--bg-input)] py-2 pr-8 pl-9 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[#1F8A7E]/60 focus:border-[#1F8A7E] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25 cursor-pointer"
+              >
+                {SORT_OPTION_LABELS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <CaretDown
+                weight="bold"
+                className="pointer-events-none absolute top-1/2 right-3 h-3 w-3 -translate-y-1/2 text-[var(--text-subtle)]"
+                aria-hidden="true"
+              />
+            </div>
+
             <button
               type="button"
               onClick={() => void loadData()}
@@ -369,7 +415,7 @@ export function DashboardScreen({
             </div>
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
-              {filteredHospitals.map((hospital) => {
+              {sortedHospitals.map((hospital) => {
                 const nearbyLodges = lodgesByHospital.get(hospital.hospitalId) || [];
                 const handleCardOpen = () => {
                   if (onSelectHospital) {

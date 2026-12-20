@@ -244,9 +244,7 @@ export function HospitalStaffLoginScreen({
           {/* Left Institutional Security Panel */}
           <aside className="flex flex-col justify-between bg-gradient-to-br from-[#0B2545] via-[#134074] to-[#176B63] p-6 text-white sm:p-8 lg:col-span-5">
             <div>
-              <div className="inline-flex rounded-2xl bg-white/95 px-3 py-2 shadow-sm">
-                <JeevanSetuLogo size="sm" />
-              </div>
+              <JeevanSetuLogo size="sm" variant="on-dark" />
 
               <span className="mt-6 inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-xs font-medium text-[#B8F2E6]">
                 <Lock className="h-3.5 w-3.5" aria-hidden="true" />
