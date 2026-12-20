@@ -266,8 +266,8 @@ It combines real-time AWS DynamoDB bed tracking, smart capacity-and-distance ran
 
 ## Team
 
-* **Shreyasree Das** - shreyasree.das.che24@itbhu.ac.in
-* **Sakshi Kumari** - sakshi.kumari.che24@itbhu.ac.in
-* **Sakshi** - sakshi.student.che24@itbhu.ac.in
+* **Shreyasree Das** -> shreyasree.das.che24@itbhu.ac.in
+* **Sakshi Kumari** -> sakshi.kumari.che24@itbhu.ac.in
+* **Sakshi** -> sakshi.student.che24@itbhu.ac.in
 
 <!-- **Live Demo:** [https://main.<your-app-id>.amplifyapp.com](https://main.<your-app-id>.amplifyapp.com) *(Hosted on AWS Amplify)* -->
