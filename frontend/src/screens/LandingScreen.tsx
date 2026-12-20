@@ -129,7 +129,7 @@ export function LandingScreen({
               Google OAuth is not yet configured on the backend. Add{' '}
               <code className="font-mono font-semibold">GOOGLE_CLIENT_ID</code> and{' '}
               <code className="font-mono font-semibold">GOOGLE_CLIENT_SECRET</code> in{' '}
-              <code className="font-mono font-semibold">backend/.env</code> to sign in.
+              <code className="font-mono font-semibold">.env</code> to sign in.
             </div>
           )}
 
