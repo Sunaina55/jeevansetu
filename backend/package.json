@@ -7,14 +7,15 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
+    "seed": "node src/scripts/seedDatabase.js",
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {
-    "@aws-sdk/client-dynamodb": "^3.1193.0",
-    "@aws-sdk/lib-dynamodb": "^3.1193.0",
+    "@aws-sdk/client-dynamodb": "^3.1194.0",
+    "@aws-sdk/lib-dynamodb": "^3.1194.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
-    "dotenv": "^16.4.7",
+    "dotenv": "^16.6.1",
     "express": "^4.21.2",
     "google-auth-library": "^9.15.1",
     "jsonwebtoken": "^9.0.2"

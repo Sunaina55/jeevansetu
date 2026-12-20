@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Clock, ExternalLink, Loader2, Navigation, X } from 'lucide-react';
+import { ArrowSquareOut, CircleNotch, Clock, NavigationArrow, X } from '@phosphor-icons/react';
 import type { ActiveBedHold } from '../types';
 
 interface ActiveBedHoldBannerProps {
@@ -82,7 +82,7 @@ export function ActiveBedHoldBanner({
     if (!activeHold) return;
     const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
       `${activeHold.lat},${activeHold.lng}`
-    )}`;
+    )}&travelmode=driving&dir_action=navigate`;
     window.open(url, '_blank', 'noopener,noreferrer');
     setIsMapsConfirmOpen(false);
   };
@@ -138,7 +138,7 @@ export function ActiveBedHoldBanner({
                 aria-live="polite"
                 className="inline-flex items-center gap-1.5 rounded-full border border-red-300/40 bg-red-950/50 px-3 py-1 text-xs font-semibold tabular-nums text-white"
               >
-                <Clock className="h-3.5 w-3.5 shrink-0 text-red-200" aria-hidden="true" />
+                <Clock weight="fill" className="h-3.5 w-3.5 shrink-0 text-red-200" aria-hidden="true" />
                 <span>Hold: {formatCountdown(remainingMs)}</span>
               </div>
             </div>
@@ -150,7 +150,7 @@ export function ActiveBedHoldBanner({
                 onClick={() => setIsMapsConfirmOpen(true)}
                 className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-white px-3.5 py-1 text-xs font-semibold text-red-800 shadow-xs transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
               >
-                <Navigation className="h-3.5 w-3.5 text-red-700" aria-hidden="true" />
+                <NavigationArrow weight="fill" className="h-3.5 w-3.5 text-red-700" aria-hidden="true" />
                 <span>Open Directions</span>
               </button>
 
@@ -162,7 +162,7 @@ export function ActiveBedHoldBanner({
               >
                 {isReleasing ? (
                   <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    <CircleNotch weight="bold" className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                     <span>Releasing...</span>
                   </>
                 ) : (
@@ -175,20 +175,20 @@ export function ActiveBedHoldBanner({
       ) : expiredNotice ? (
         <div
           role="status"
-          className="sticky top-0 z-40 w-full border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-amber-900 shadow-xs sm:px-6"
+          className="sticky top-0 z-40 w-full border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-amber-900 shadow-xs dark:border-amber-700/70 dark:bg-amber-950/90 dark:text-amber-100 sm:px-6"
         >
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 text-xs font-semibold sm:text-sm">
             <span className="flex items-center gap-2">
-              <Clock className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+              <Clock weight="fill" className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
               <span>{expiredNotice}</span>
             </span>
             <button
               type="button"
               onClick={onDismissExpiredNotice}
               aria-label="Dismiss expired hold notice"
-              className="rounded-full p-1 text-amber-700 hover:bg-amber-100 cursor-pointer"
+              className="rounded-full p-1 text-amber-700 hover:bg-amber-100 dark:text-amber-300 dark:hover:bg-amber-900/60 cursor-pointer"
             >
-              <X className="h-4 w-4" />
+              <X weight="bold" className="h-4 w-4" />
             </button>
           </div>
         </div>
@@ -205,7 +205,7 @@ export function ActiveBedHoldBanner({
           >
             <motion.div
               aria-hidden="true"
-              className="fixed inset-0 bg-[#0B2545]/45 backdrop-blur-xs"
+              className="fixed inset-0 bg-[var(--bg-overlay)] backdrop-blur-xs"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -217,28 +217,28 @@ export function ActiveBedHoldBanner({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -6 }}
               transition={{ duration: 0.2 }}
-              className="relative z-10 w-full max-w-md rounded-[28px] border border-[#CFE3EE] bg-[#F5F9FC] p-6 shadow-[0_24px_60px_-15px_rgba(11,37,69,0.32)]"
+              className="relative z-10 w-full max-w-md rounded-[28px] border border-[var(--border-modal)] bg-[var(--bg-modal)] p-6 shadow-[var(--shadow-modal)]"
             >
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1F8A7E]/15 text-[#1F8A7E]">
-                <Navigation className="h-6 w-6" aria-hidden="true" />
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1F8A7E]/15 text-[var(--accent-teal)]">
+                <NavigationArrow weight="fill" className="h-6 w-6" aria-hidden="true" />
               </div>
 
               <h3
                 id="banner-maps-confirm-title"
-                className="font-display mt-3 text-center text-lg font-bold text-[#0B2545]"
+                className="font-display mt-3 text-center text-lg font-bold text-[var(--text-primary)]"
               >
                 Open Google Maps to navigate to {activeHold.hospitalName}?
               </h3>
-              <p className="mt-1.5 text-center text-xs leading-relaxed text-[#486581]">
+              <p className="mt-1.5 text-center text-xs leading-relaxed text-[var(--text-muted)]">
                 Directions will open in a new tab with your locked Bed ID{' '}
-                <strong className="text-[#0B2545]">{activeHold.bedId}</strong> ready for arrival.
+                <strong className="text-[var(--text-primary)]">{activeHold.bedId}</strong> ready for arrival.
               </p>
 
               <div className="mt-5 grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => setIsMapsConfirmOpen(false)}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#0B2545]/15 bg-white px-4 py-2.5 text-sm font-semibold text-[#0B2545] transition hover:bg-[#EEF4FA] cursor-pointer"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition hover:bg-[var(--bg-surface-muted)] cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -248,7 +248,7 @@ export function ActiveBedHoldBanner({
                   className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#0B2545] to-[#1F8A7E] px-4 py-2.5 text-sm font-semibold text-white shadow-md transition hover:brightness-105 cursor-pointer"
                 >
                   <span>Allow &amp; Open Maps</span>
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ArrowSquareOut weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
             </motion.div>

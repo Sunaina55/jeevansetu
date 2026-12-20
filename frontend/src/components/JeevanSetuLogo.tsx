@@ -2,7 +2,8 @@ import { motion, useReducedMotion } from 'framer-motion';
 
 interface JeevanSetuLogoProps {
   animated?: boolean;
-  size?: 'hero' | 'md' | 'sm';
+  size?: 'hero' | 'md' | 'sm' | 'sidebar';
+  variant?: 'default' | 'on-dark';
   onEntranceComplete?: () => void;
   className?: string;
 }
@@ -11,11 +12,13 @@ const SIZE_CLASSES: Record<NonNullable<JeevanSetuLogoProps['size']>, string> = {
   hero: 'w-60 sm:w-72 md:w-80',
   md: 'w-40 sm:w-44',
   sm: 'w-28 sm:w-32',
+  sidebar: 'w-[180px] sm:w-[200px] max-w-full',
 };
 
 export function JeevanSetuLogo({
   animated = false,
   size = 'hero',
+  variant = 'default',
   onEntranceComplete,
   className = '',
 }: JeevanSetuLogoProps) {
@@ -23,7 +26,7 @@ export function JeevanSetuLogo({
   const shouldAnimate = animated && !prefersReducedMotion;
 
   return (
-    <div className={`relative inline-flex items-center justify-center ${className}`}>
+    <div className={`relative inline-flex shrink-0 items-center justify-center ${className}`}>
       {/* Subtle ambient bloom aura synchronized with logo entrance */}
       {size === 'hero' && (
         <motion.div
@@ -48,10 +51,11 @@ export function JeevanSetuLogo({
         />
       )}
 
-      {/* Bright soft-white core ensures the uploaded logo blends seamlessly without hard edges */}
+      {/* Original approved JeevanSetu logo image with transparent background (no card/backdrop).
+          Light and dark variants share identical 730x166 dimensions, typography, bridge symbol, and spacing. */}
       <motion.div
-        className={`relative flex items-center justify-center rounded-3xl ${
-          size === 'hero' ? 'bg-white/95 px-6 py-4 shadow-[0_12px_42px_-12px_rgba(11,37,69,0.14)] ring-1 ring-[#0B2545]/5' : ''
+        className={`relative flex items-center justify-center ${
+          size === 'hero' ? 'px-2 py-2' : ''
         }`}
         initial={
           shouldAnimate
@@ -73,14 +77,35 @@ export function JeevanSetuLogo({
           }
         }}
       >
-        <img
-          src="/logo.png"
-          alt="JeevanSetu"
-          width={754}
-          height={284}
-          draggable={false}
-          className={`${SIZE_CLASSES[size]} h-auto select-none object-contain mix-blend-multiply`}
-        />
+        {variant === 'on-dark' ? (
+          <img
+            src="/logo-dark.png"
+            alt="JeevanSetu"
+            width={730}
+            height={166}
+            draggable={false}
+            className={`${SIZE_CLASSES[size]} block h-auto shrink-0 select-none object-contain`}
+          />
+        ) : (
+          <>
+            <img
+              src="/logo-transparent.png"
+              alt="JeevanSetu"
+              width={730}
+              height={166}
+              draggable={false}
+              className={`${SIZE_CLASSES[size]} block h-auto shrink-0 select-none object-contain dark:hidden`}
+            />
+            <img
+              src="/logo-dark.png"
+              alt="JeevanSetu"
+              width={730}
+              height={166}
+              draggable={false}
+              className={`${SIZE_CLASSES[size]} hidden h-auto shrink-0 select-none object-contain dark:block`}
+            />
+          </>
+        )}
       </motion.div>
     </div>
   );

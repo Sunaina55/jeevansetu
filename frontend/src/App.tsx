@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
+import { ThemeProvider } from './context/ThemeContext';
 import type {
   ActiveBedHold,
   AuthUser,
   Hospital,
   SidebarNavKey,
   SpecialtyKey,
+  StaffSession,
   UserLocation,
 } from './types';
 import {
@@ -15,11 +17,13 @@ import {
   logoutSession,
   mapAuthErrorCode,
 } from './services/authService';
+import { fetchStaffSession, logoutHospitalStaff } from './services/staffAuthService';
 import { loadSavedLocation, saveUserLocation } from './services/locationService';
 import { releaseHospitalBed } from './services/hospitalService';
 import { ActiveBedHoldBanner } from './components/ActiveBedHoldBanner';
 import { SidebarLayout } from './components/SidebarLayout';
 import { LocationPermissionModal } from './components/LocationPermissionModal';
+import { SignOutConfirmModal } from './components/SignOutConfirmModal';
 import { LandingScreen } from './screens/LandingScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import { TriageHubScreen } from './screens/TriageHubScreen';
@@ -27,6 +31,8 @@ import { DashboardScreen } from './screens/DashboardScreen';
 import { HospitalDetailScreen } from './screens/HospitalDetailScreen';
 import { FamilyAssistanceScreen } from './screens/FamilyAssistanceScreen';
 import { AmbulanceAssistanceScreen } from './screens/AmbulanceAssistanceScreen';
+import { HospitalStaffLoginScreen } from './screens/HospitalStaffLoginScreen';
+import { HospitalRegistrationScreen } from './screens/HospitalRegistrationScreen';
 import { HospitalStaffPortalScreen } from './screens/HospitalStaffPortalScreen';
 
 type InAppView =
@@ -35,6 +41,8 @@ type InAppView =
   | 'hospital-detail'
   | 'family-assistance'
   | 'ambulance'
+  | 'staff-login'
+  | 'staff-register'
   | 'staff-portal';
 
 interface AppHistoryState {
@@ -89,6 +97,10 @@ function buildHashForScreen(state: AppHistoryState): string {
       return '#/family-assistance';
     case 'ambulance':
       return '#/ambulance';
+    case 'staff-login':
+      return '#/staff-login';
+    case 'staff-register':
+      return '#/staff-register';
     case 'staff-portal':
       return '#/staff-portal';
     default:
@@ -153,6 +165,28 @@ function parseInitialScreenFromLocation(): AppHistoryState {
     };
   }
 
+  if (hash.startsWith('#/staff-register')) {
+    return {
+      jeevanSetuScreen: 'staff-register',
+      selectedSpecialty: 'all',
+      searchQuery: '',
+      selectedHospitalId: null,
+      selectedHospital: null,
+      detailPreselectedSpecialty: 'all',
+    };
+  }
+
+  if (hash.startsWith('#/staff-login')) {
+    return {
+      jeevanSetuScreen: 'staff-login',
+      selectedSpecialty: 'all',
+      searchQuery: '',
+      selectedHospitalId: null,
+      selectedHospital: null,
+      detailPreselectedSpecialty: 'all',
+    };
+  }
+
   if (hash.startsWith('#/staff-portal')) {
     return {
       jeevanSetuScreen: 'staff-portal',
@@ -187,6 +221,9 @@ function parseInitialScreenFromLocation(): AppHistoryState {
 
 function mapViewToSidebarKey(view: InAppView): SidebarNavKey {
   if (view === 'hospital-detail') return 'dashboard';
+  if (view === 'staff-login' || view === 'staff-register') {
+    return 'staff-portal';
+  }
   return view;
 }
 
@@ -199,8 +236,13 @@ export function App() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [hasPlayedIntro, setHasPlayedIntro] = useState(false);
 
+  // Hospital staff authentication state (separate HttpOnly session from patient OAuth)
+  const [staffSession, setStaffSession] = useState<StaffSession | null>(null);
+  const [staffAuthNotice, setStaffAuthNotice] = useState<string | null>(null);
+
   // Global location modal accessible from sidebar on any authenticated screen
   const [isSidebarLocationModalOpen, setIsSidebarLocationModalOpen] = useState(false);
+  const [showSignOutModal, setShowSignOutModal] = useState(false);
 
   // Lifted active bed hold state synced with localStorage
   const [activeHold, setActiveHold] = useState<ActiveBedHold | null>(null);
@@ -262,17 +304,19 @@ export function App() {
     let cancelled = false;
     async function bootstrap() {
       try {
-        const [sessionUser, authCfg] = await Promise.all([
+        const [sessionUser, authCfg, activeStaffSession] = await Promise.all([
           fetchCurrentUser().catch(() => null),
           fetchAuthConfig().catch(() => ({
             googleConfigured: false,
             clientIdConfigured: false,
             googleClientId: null,
           })),
+          fetchStaffSession().catch(() => null),
         ]);
 
         if (cancelled) return;
         setGoogleConfigured(authCfg.googleConfigured);
+        setStaffSession(activeStaffSession);
 
         if (sessionUser) {
           setUser(sessionUser);
@@ -283,8 +327,12 @@ export function App() {
           if (saved) {
             setUserLocation(saved);
             const restored = parseInitialScreenFromLocation();
+            const guardedRestore =
+              restored.jeevanSetuScreen === 'staff-portal' && !activeStaffSession
+                ? { ...restored, jeevanSetuScreen: 'staff-login' as InAppView }
+                : restored;
             historyDepthRef.current = 0;
-            replaceAppHistory(restored);
+            replaceAppHistory(guardedRestore);
           }
         }
       } finally {
@@ -308,8 +356,12 @@ export function App() {
       const state = event.state as Partial<AppHistoryState> | null;
 
       if (state && state.jeevanSetuScreen) {
+        const guardedScreen =
+          state.jeevanSetuScreen === 'staff-portal' && !staffSession
+            ? 'staff-login'
+            : state.jeevanSetuScreen;
         applyHistoryState({
-          jeevanSetuScreen: state.jeevanSetuScreen,
+          jeevanSetuScreen: guardedScreen,
           selectedSpecialty: state.selectedSpecialty ?? 'all',
           searchQuery: state.searchQuery ?? '',
           selectedHospitalId: state.selectedHospitalId ?? null,
@@ -321,12 +373,16 @@ export function App() {
       }
 
       const parsed = parseInitialScreenFromLocation();
-      applyHistoryState(parsed);
+      applyHistoryState(
+        parsed.jeevanSetuScreen === 'staff-portal' && !staffSession
+          ? { ...parsed, jeevanSetuScreen: 'staff-login' }
+          : parsed
+      );
     };
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [user, userLocation, applyHistoryState]);
+  }, [user, userLocation, staffSession, applyHistoryState]);
 
   const handleIntroComplete = useCallback(() => {
     setHasPlayedIntro(true);
@@ -420,6 +476,20 @@ export function App() {
   );
 
   const handleSidebarNavigate = (target: SidebarNavKey) => {
+    if (target === 'staff-portal') {
+      const nextView: InAppView = staffSession ? 'staff-portal' : 'staff-login';
+      if (activeView === nextView) return;
+      pushAppHistory({
+        jeevanSetuScreen: nextView,
+        selectedSpecialty: 'all',
+        searchQuery: '',
+        selectedHospitalId: null,
+        selectedHospital: null,
+        detailPreselectedSpecialty: 'all',
+      });
+      return;
+    }
+
     if (target === activeView) return;
     pushAppHistory({
       jeevanSetuScreen: target,
@@ -430,6 +500,56 @@ export function App() {
       detailPreselectedSpecialty: selectedSpecialty,
     });
   };
+
+  const handleStaffLoginSuccess = (session: StaffSession) => {
+    setStaffSession(session);
+    setStaffAuthNotice(null);
+    replaceAppHistory({
+      jeevanSetuScreen: 'staff-portal',
+      selectedSpecialty: 'all',
+      searchQuery: '',
+      selectedHospitalId: null,
+      selectedHospital: null,
+      detailPreselectedSpecialty: 'all',
+    });
+  };
+
+  const handleStaffLogout = async (notice?: string) => {
+    try {
+      await logoutHospitalStaff();
+    } finally {
+      setStaffSession(null);
+      setStaffAuthNotice(
+        notice || 'You have been signed out of the Hospital Staff Portal safely.'
+      );
+      replaceAppHistory({
+        jeevanSetuScreen: 'staff-login',
+        selectedSpecialty: 'all',
+        searchQuery: '',
+        selectedHospitalId: null,
+        selectedHospital: null,
+        detailPreselectedSpecialty: 'all',
+      });
+    }
+  };
+
+  const handleStaffSessionExpired = useCallback(
+    (message?: string) => {
+      setStaffSession(null);
+      setStaffAuthNotice(
+        message || 'Your hospital staff session has expired. Please sign in again.'
+      );
+      replaceAppHistory({
+        jeevanSetuScreen: 'staff-login',
+        selectedSpecialty: 'all',
+        searchQuery: '',
+        selectedHospitalId: null,
+        selectedHospital: null,
+        detailPreselectedSpecialty: 'all',
+      });
+    },
+    [replaceAppHistory]
+  );
 
   const handleNavigateToDashboard = ({
     specialty = 'all',
@@ -514,38 +634,53 @@ export function App() {
     });
   };
 
-  const handleSignOut = async () => {
-    try {
-      await logoutSession();
-    } finally {
-      if (user) {
-        saveStoredActiveHold(user.id, null);
-      }
-      historyDepthRef.current = 0;
-      window.history.replaceState({}, '', window.location.pathname);
-      setUser(null);
-      setUserLocation(null);
-      setActiveHold(null);
-      setHoldExpiredNotice(null);
-      setActiveView('triage');
-      setSelectedSpecialty('all');
-      setSearchQuery('');
-      setSelectedHospitalId(null);
-      setSelectedHospital(null);
-      setIsAuthLoading(false);
+  const handleRequestSignOut = () => {
+    setShowSignOutModal(true);
+  };
+
+  const handleConfirmSignOut = async () => {
+    await Promise.all([
+      logoutSession(
+        activeHold
+          ? { hospitalId: activeHold.hospitalId, bedId: activeHold.bedId }
+          : undefined,
+      ),
+      logoutHospitalStaff().catch(() => null),
+    ]);
+
+    if (user) {
+      saveStoredActiveHold(user.id, null);
     }
+    historyDepthRef.current = 0;
+    window.history.replaceState({}, '', window.location.pathname);
+    setShowSignOutModal(false);
+    setUser(null);
+    setStaffSession(null);
+    setStaffAuthNotice(null);
+    setUserLocation(null);
+    setActiveHold(null);
+    setHoldExpiredNotice(null);
+    setActiveView('triage');
+    setSelectedSpecialty('all');
+    setSearchQuery('');
+    setSelectedHospitalId(null);
+    setSelectedHospital(null);
+    setIsAuthLoading(false);
   };
 
   if (isBootstrapping) {
     return (
-      <div className="bg-jeevan-atmosphere flex min-h-dvh items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-3 border-[#1F8A7E]/25 border-t-[#1F8A7E]" />
-      </div>
+      <ThemeProvider>
+        <div className="bg-jeevan-atmosphere flex min-h-dvh items-center justify-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-3 border-[#1F8A7E]/25 border-t-[#1F8A7E]" />
+        </div>
+      </ThemeProvider>
     );
   }
 
   return (
-    <MotionConfig reducedMotion="user">
+    <ThemeProvider>
+      <MotionConfig reducedMotion="user">
       {!user ? (
         <AnimatePresence mode="wait">
           <motion.div
@@ -577,7 +712,7 @@ export function App() {
           >
             <WelcomeScreen
               user={user}
-              onSignOut={() => void handleSignOut()}
+              onSignOut={handleRequestSignOut}
               onLocationComplete={handleLocationComplete}
             />
           </motion.div>
@@ -598,7 +733,7 @@ export function App() {
             user={user}
             location={userLocation}
             onEditLocation={() => setIsSidebarLocationModalOpen(true)}
-            onSignOut={() => void handleSignOut()}
+            onSignOut={handleRequestSignOut}
           >
             <AnimatePresence mode="wait">
               {activeView === 'triage' ? (
@@ -613,7 +748,7 @@ export function App() {
                     user={user}
                     location={userLocation}
                     onUpdateLocation={handleUpdateActiveLocation}
-                    onSignOut={() => void handleSignOut()}
+                    onSignOut={handleRequestSignOut}
                     onNavigateToDashboard={handleNavigateToDashboard}
                     onOpenFamilyAssistance={handleOpenFamilyAssistance}
                     refreshTrigger={holdRefreshKey}
@@ -636,7 +771,7 @@ export function App() {
                     onOpenHospital={(hospital) => handleSelectHospital(hospital, 'all', '')}
                   />
                 </motion.div>
-              ) : activeView === 'staff-portal' ? (
+              ) : activeView === 'staff-portal' && staffSession ? (
                 <motion.div
                   key="staff-portal"
                   initial={{ opacity: 0 }}
@@ -646,11 +781,61 @@ export function App() {
                 >
                   <HospitalStaffPortalScreen
                     location={userLocation}
-                    activeHold={activeHold}
+                    staffSession={staffSession}
                     onHoldAllocated={handleHoldAllocated}
                     onMetricsUpdated={() => setHoldRefreshKey((prev) => prev + 1)}
+                    onStaffLogout={() => void handleStaffLogout()}
+                    onSessionExpired={handleStaffSessionExpired}
                     refreshTrigger={holdRefreshKey}
                     onBack={() => handleBackWithFallback('triage')}
+                  />
+                </motion.div>
+              ) : activeView === 'staff-register' ? (
+                <motion.div
+                  key="staff-register"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.25 }}
+                >
+                  <HospitalRegistrationScreen
+                    location={userLocation}
+                    onBackToLogin={() =>
+                      pushAppHistory({
+                        jeevanSetuScreen: 'staff-login',
+                        selectedSpecialty: 'all',
+                        searchQuery: '',
+                        selectedHospitalId: null,
+                        selectedHospital: null,
+                        detailPreselectedSpecialty: 'all',
+                      })
+                    }
+                  />
+                </motion.div>
+              ) : activeView === 'staff-login' || activeView === 'staff-portal' ? (
+                <motion.div
+                  key="staff-login"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.25 }}
+                >
+                  <HospitalStaffLoginScreen
+                    location={userLocation}
+                    onLoginSuccess={handleStaffLoginSuccess}
+                    onOpenRegistration={() =>
+                      pushAppHistory({
+                        jeevanSetuScreen: 'staff-register',
+                        selectedSpecialty: 'all',
+                        searchQuery: '',
+                        selectedHospitalId: null,
+                        selectedHospital: null,
+                        detailPreselectedSpecialty: 'all',
+                      })
+                    }
+                    onBack={() => handleBackWithFallback('triage')}
+                    sessionNotice={staffAuthNotice}
+                    onDismissNotice={() => setStaffAuthNotice(null)}
                   />
                 </motion.div>
               ) : activeView === 'family-assistance' ? (
@@ -665,7 +850,7 @@ export function App() {
                     user={user}
                     location={userLocation}
                     onBack={() => handleBackWithFallback('triage')}
-                    onSignOut={() => void handleSignOut()}
+                    onSignOut={handleRequestSignOut}
                   />
                 </motion.div>
               ) : activeView === 'hospital-detail' && selectedHospitalId ? (
@@ -687,7 +872,7 @@ export function App() {
                     onReleaseActiveHold={handleReleaseActiveHold}
                     refreshTrigger={holdRefreshKey}
                     onBackToHospitals={() => handleBackWithFallback('dashboard')}
-                    onSignOut={() => void handleSignOut()}
+                    onSignOut={handleRequestSignOut}
                   />
                 </motion.div>
               ) : (
@@ -702,7 +887,7 @@ export function App() {
                     user={user}
                     location={userLocation}
                     onUpdateLocation={handleUpdateActiveLocation}
-                    onSignOut={() => void handleSignOut()}
+                    onSignOut={handleRequestSignOut}
                     initialSpecialty={selectedSpecialty}
                     initialSearchQuery={searchQuery}
                     onBackToTriage={() => handleBackWithFallback('triage')}
@@ -726,7 +911,14 @@ export function App() {
           />
         </div>
       )}
-    </MotionConfig>
+
+      <SignOutConfirmModal
+        isOpen={showSignOutModal}
+        onCancel={() => setShowSignOutModal(false)}
+        onConfirm={handleConfirmSignOut}
+      />
+      </MotionConfig>
+    </ThemeProvider>
   );
 }
 

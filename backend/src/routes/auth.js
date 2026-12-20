@@ -3,7 +3,12 @@ const express = require('express');
 const { OAuth2Client } = require('google-auth-library');
 const jwt = require('jsonwebtoken');
 const config = require('../config');
-const { upsertUserOnLogin } = require('../services/userService');
+const {
+  getUserByIdAsync,
+  recordUserSignOut,
+  upsertUserOnLogin,
+} = require('../services/userService');
+const { releaseBed, releaseUserLockedBeds } = require('../services/hospitalStore');
 
 const router = express.Router();
 
@@ -193,7 +198,7 @@ router.post('/google/token', async (req, res) => {
   }
 });
 
-router.get('/me', (req, res) => {
+router.get('/me', async (req, res) => {
   const token = req.cookies[config.sessionCookieName];
   if (!token) {
     return res.status(401).json({ authenticated: false, user: null });
@@ -201,15 +206,30 @@ router.get('/me', (req, res) => {
 
   try {
     const decoded = jwt.verify(token, config.sessionSecret);
+    let storedUser = await getUserByIdAsync(decoded.sub).catch(() => null);
+    if (!storedUser || !storedUser.name || !storedUser.email) {
+      storedUser =
+        (await upsertUserOnLogin({
+          userId: decoded.sub,
+          email: decoded.email || '',
+          name: decoded.name || '',
+          givenName: decoded.givenName || '',
+          familyName: decoded.familyName || '',
+          picture: decoded.picture || '',
+          authProvider: 'google',
+        }).catch(() => storedUser)) || storedUser;
+    }
     return res.json({
       authenticated: true,
       user: {
+        userId: decoded.sub,
         id: decoded.sub,
-        email: decoded.email || '',
-        name: decoded.name,
-        givenName: decoded.givenName,
-        familyName: decoded.familyName || '',
-        picture: decoded.picture || '',
+        email: decoded.email || storedUser?.email || '',
+        name: decoded.name || storedUser?.name || '',
+        givenName: decoded.givenName || storedUser?.givenName || '',
+        familyName: decoded.familyName || storedUser?.familyName || '',
+        picture: decoded.picture || storedUser?.picture || '',
+        patientId: storedUser?.patientId ?? null,
       },
     });
   } catch (_err) {
@@ -218,10 +238,35 @@ router.get('/me', (req, res) => {
   }
 });
 
-router.post('/logout', (_req, res) => {
+router.post('/logout', async (req, res) => {
+  let userId = null;
+  const token = req.cookies[config.sessionCookieName];
+  if (token) {
+    try {
+      const decoded = jwt.verify(token, config.sessionSecret);
+      userId = decoded?.sub ? String(decoded.sub) : null;
+    } catch {
+      userId = null;
+    }
+  }
+
+  const hospitalId = typeof req.body?.hospitalId === 'string' ? req.body.hospitalId.trim() : '';
+  const bedId = typeof req.body?.bedId === 'string' ? req.body.bedId.trim() : '';
+  if (hospitalId && bedId) {
+    await releaseBed(hospitalId, bedId).catch(() => null);
+  }
+  if (userId) {
+    await releaseUserLockedBeds(userId).catch(() => null);
+    try {
+      await recordUserSignOut(userId);
+    } catch (err) {
+      console.warn('[auth/logout] Sign-out timestamp update failed:', err.message);
+    }
+  }
+
   res.clearCookie(config.sessionCookieName, { path: '/' });
   res.clearCookie(config.oauthStateCookieName, { path: '/' });
-  return res.json({ ok: true });
+  return res.json({ ok: true, deleted: false });
 });
 
 module.exports = router;

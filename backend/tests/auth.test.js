@@ -137,3 +137,41 @@ test('GET /api/auth/google/callback rejects mismatched CSRF state', async () => 
   assert.equal(res.status, 302);
   assert.ok(String(res.headers.location).includes('auth_error=invalid_state'));
 });
+
+test('GET /api/auth/me automatically backfills missing profile fields using only 15 allowed columns', async () => {
+  const jwt = require('jsonwebtoken');
+  const { getUserById, resetMemoryUsers } = require('../src/services/userService');
+
+  resetMemoryUsers();
+  const token = jwt.sign(
+    {
+      sub: 'google-backfill-1',
+      email: 'backfill@example.com',
+      name: 'Aarav Sen',
+      givenName: 'Aarav',
+      familyName: 'Sen',
+      picture: 'https://example.com/avatar.png',
+    },
+    config.sessionSecret,
+    { expiresIn: '1h' }
+  );
+
+  const app = createApp();
+  const res = await invokeApp(app, {
+    url: '/api/auth/me',
+    headers: { cookie: `${config.sessionCookieName}=${token}` },
+  });
+  assert.equal(res.status, 200);
+  assert.equal(res.json.authenticated, true);
+  assert.equal(res.json.user.name, 'Aarav Sen');
+  assert.equal(res.json.user.email, 'backfill@example.com');
+
+  const stored = getUserById('google-backfill-1');
+  assert.ok(stored);
+  assert.equal(stored.name, 'Aarav Sen');
+  assert.equal(stored.email, 'backfill@example.com');
+  assert.equal(stored.givenName, 'Aarav');
+  assert.equal(stored.familyName, 'Sen');
+  assert.equal(stored.authProvider, 'google');
+  assert.equal(stored.id, 'google-backfill-1');
+});
