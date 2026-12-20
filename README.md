@@ -281,3 +281,9 @@ JeevanSetu is an active full-stack cloud application focused on real-time emerge
 JeevanSetu turns static hospital listings into a live emergency coordination system.
 
 It combines real-time AWS DynamoDB bed tracking, smart capacity-and-distance ranking, atomic 20-minute reservations, ambulance dispatch tools, family winter shelter discovery, and a verified hospital staff portal to help patients reach the right bed faster when every minute counts.
+
+## Team
+
+* **Shreyasree Das** — shreyasree.das.che24@itbhu.ac.in
+* **Sakshi Kumari** — sakshi.kumari.che24@itbhu.ac.in
+* **Sakshi** — sakshi.student.che24@itbhu.ac.in

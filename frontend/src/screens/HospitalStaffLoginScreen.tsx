@@ -2,17 +2,20 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowLeft,
+  ArrowRight,
   CheckCircle,
   CircleNotch,
   Envelope,
+  EnvelopeSimple,
   Eye,
   EyeSlash,
   Hospital as HospitalIcon,
   Lock,
   MapPin,
-  Phone,
+  PhoneCall,
   ShieldCheck,
   UserCheck,
+  UsersThree,
   WarningCircle,
   X,
 } from '@phosphor-icons/react';
@@ -31,6 +34,27 @@ import {
 import { JeevanSetuLogo } from '../components/JeevanSetuLogo';
 
 const FIXED_STAFF_EMAIL = 'ksakshi2106@gmail.com';
+
+const TEAM_SUPPORT_CONTACTS = [
+  {
+    name: 'Shreyasree Das',
+    email: 'shreyasree.das.che24@itbhu.ac.in',
+    phoneDisplay: '+91 7003211632',
+    phoneHref: 'tel:+917003211632',
+  },
+  {
+    name: 'Sakshi Kumari',
+    email: 'sakshi.kumari.che24@itbhu.ac.in',
+    phoneDisplay: '+91 78704 88414',
+    phoneHref: 'tel:+917870488414',
+  },
+  {
+    name: 'Sakshi',
+    email: 'sakshi.student.che24@itbhu.ac.in',
+    phoneDisplay: '+91 70616 42264',
+    phoneHref: 'tel:+917061642264',
+  },
+] as const;
 
 interface HospitalStaffLoginScreenProps {
   location: UserLocation;
@@ -74,11 +98,25 @@ export function HospitalStaffLoginScreen({
 
   // Forgot password modal state
   const [isForgotOpen, setIsForgotOpen] = useState(false);
+  const [isTeamSupportOpen, setIsTeamSupportOpen] = useState(false);
   const [resetEmail, setResetEmail] = useState(FIXED_STAFF_EMAIL);
   const [resetHospitalId, setResetHospitalId] = useState('');
   const [isResetSubmitting, setIsResetSubmitting] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
   const [resetSuccess, setResetSuccess] = useState<string | null>(null);
+
+  // Close modals on Escape key press
+  useEffect(() => {
+    if (!isTeamSupportOpen && !isForgotOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        if (isTeamSupportOpen) setIsTeamSupportOpen(false);
+        if (isForgotOpen) setIsForgotOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isTeamSupportOpen, isForgotOpen]);
 
   // 1. Fetch distinct cities from DynamoDB JeevanSetu_Hospitals on mount
   useEffect(() => {
@@ -291,15 +329,22 @@ export function HospitalStaffLoginScreen({
                 <UserCheck weight="fill" className="h-4 w-4 text-[#1F8A7E] dark:text-[#47C2AE]" aria-hidden="true" />
                 <span>Register Staff Account</span>
               </button>
-              <div className="space-y-1 pt-1 text-[11px] text-white/85">
-                <p className="flex items-center gap-1.5">
-                  <Envelope weight="fill" className="h-3.5 w-3.5 text-[#7CE3D3]" aria-hidden="true" />
-                  <span>{adminContact.email}</span>
+              <div className="border-t border-white/15 pt-2.5">
+                <p className="text-[11px] font-medium text-white/75 dark:text-[#A9C9DC]">
+                  Any doubts?
                 </p>
-                <p className="flex items-center gap-1.5">
-                  <Phone weight="fill" className="h-3.5 w-3.5 text-[#7CE3D3]" aria-hidden="true" />
-                  <span>{adminContact.phone}</span>
-                </p>
+                <button
+                  type="button"
+                  onClick={() => setIsTeamSupportOpen(true)}
+                  className="group mt-0.5 inline-flex items-center gap-1.5 text-xs font-bold text-[#7CE0D3] transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7CE0D3] rounded cursor-pointer"
+                >
+                  <span>Contact Team Support</span>
+                  <ArrowRight
+                    weight="bold"
+                    className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1"
+                    aria-hidden="true"
+                  />
+                </button>
               </div>
             </div>
           </aside>
@@ -533,6 +578,102 @@ export function HospitalStaffLoginScreen({
           </section>
         </motion.div>
       </main>
+
+      {/* Team Support Modal */}
+      <AnimatePresence>
+        {isTeamSupportOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="team-support-title"
+          >
+            <motion.div
+              aria-hidden="true"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsTeamSupportOpen(false)}
+              className="fixed inset-0 bg-[#0B2545]/55 backdrop-blur-xs dark:bg-[#02121D]/78"
+            />
+
+            <motion.div
+              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 10 }}
+              transition={{ duration: 0.2 }}
+              className="relative z-10 w-full max-w-lg rounded-[28px] border border-[#DCE7F2] bg-white p-6 shadow-2xl dark:border-[rgba(0,109,164,0.45)] dark:bg-[linear-gradient(160deg,rgba(2,43,66,0.95)_0%,rgba(0,53,84,0.95)_100%)] dark:backdrop-blur-md sm:p-7"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#134074]/10 text-[#1F8A7E] dark:border dark:border-[#004D74] dark:bg-[#032030] dark:text-[#47C2AE]">
+                    <UsersThree weight="fill" className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <h3
+                      id="team-support-title"
+                      className="font-garamond-semibold text-[1.45rem] text-[#0B2545] dark:text-white"
+                    >
+                      JeevanSetu Team Support
+                    </h3>
+                    <p className="mt-0.5 text-xs text-[#486581] dark:text-[#A9C9DC]">
+                      Reach out directly to any team member for onboarding or portal assistance.
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIsTeamSupportOpen(false)}
+                  aria-label="Close team support modal"
+                  className="rounded-full p-1.5 text-[#486581] transition hover:bg-[#F4F8FB] hover:text-[#0B2545] dark:text-[#A9C9DC] dark:hover:bg-[#003554] dark:hover:text-white cursor-pointer"
+                >
+                  <X weight="bold" className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-5 space-y-3">
+                {TEAM_SUPPORT_CONTACTS.map((member) => (
+                  <div
+                    key={member.email}
+                    className="rounded-2xl border border-[#DCE7F2] bg-[#F8FBFE] p-4 transition dark:border-[#004D74] dark:bg-[#032030] dark:hover:border-[#006DA4]"
+                  >
+                    <p className="text-sm font-bold text-[#0B2545] dark:text-white">
+                      {member.name}
+                    </p>
+
+                    <div className="mt-2.5 flex flex-col gap-2">
+                      <a
+                        href={`mailto:${member.email}`}
+                        className="inline-flex min-w-0 items-center gap-2 rounded-xl border border-[#DCE7F2] bg-white px-3 py-2 text-xs font-medium text-[#134074] transition hover:border-[#1F8A7E]/50 hover:bg-[#F4FAF9] dark:border-[#004D74] dark:bg-[#022B42]/70 dark:text-[#A9C9DC] dark:hover:border-[#006DA4] dark:hover:bg-[#003554] dark:hover:text-white"
+                      >
+                        <EnvelopeSimple
+                          weight="fill"
+                          className="h-4 w-4 shrink-0 text-[#1F8A7E] dark:text-[#47C2AE]"
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">{member.email}</span>
+                      </a>
+
+                      <a
+                        href={member.phoneHref}
+                        className="inline-flex min-w-0 items-center gap-2 rounded-xl border border-[#DCE7F2] bg-white px-3 py-2 text-xs font-medium text-[#134074] transition hover:border-[#1F8A7E]/50 hover:bg-[#F4FAF9] dark:border-[#004D74] dark:bg-[#022B42]/70 dark:text-[#A9C9DC] dark:hover:border-[#006DA4] dark:hover:bg-[#003554] dark:hover:text-white"
+                      >
+                        <PhoneCall
+                          weight="fill"
+                          className="h-4 w-4 shrink-0 text-[#1F8A7E] dark:text-[#47C2AE]"
+                          aria-hidden="true"
+                        />
+                        <span>{member.phoneDisplay}</span>
+                      </a>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Forgot Password Modal */}
       <AnimatePresence>
