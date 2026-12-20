@@ -14,7 +14,6 @@ import {
   MapPin,
   Phone,
   Pulse,
-  SignOut,
   X,
 } from '@phosphor-icons/react';
 import type { AuthUser, BedTypeKey, Hospital, Lodge, SpecialtyKey, UserLocation } from '../types';
@@ -26,8 +25,6 @@ import {
   type SortOption,
 } from '../utils/hospitalSort';
 import { enrichSingleLodge, type EnrichedLodge } from '../utils/shelterHelpers';
-import { JeevanSetuLogo } from '../components/JeevanSetuLogo';
-import { ThemeToggleButton } from '../components/ThemeToggleButton';
 import { LocationPermissionModal } from '../components/LocationPermissionModal';
 import { WinterSheltersPreview } from '../components/WinterSheltersPreview';
 import { ShelterDetailModal } from '../components/ShelterDetailModal';
@@ -64,7 +61,7 @@ export function DashboardScreen({
   user,
   location,
   onUpdateLocation,
-  onSignOut,
+  onSignOut: _onSignOut,
   initialSpecialty = 'all',
   initialSearchQuery = '',
   onBackToTriage,
@@ -81,7 +78,6 @@ export function DashboardScreen({
   const [isLoading, setIsLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
-  const [avatarFailed, setAvatarFailed] = useState(false);
   const [selectedHospitalShelter, setSelectedHospitalShelter] = useState<EnrichedLodge | null>(
     null
   );
@@ -164,13 +160,6 @@ export function DashboardScreen({
     }, 0);
   }, [filteredHospitals, selectedSpecialty]);
 
-  const initials = (user.name || user.email || 'J')
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join('');
-
   const displayFirstName = (user.givenName || user.name || '')
     .trim()
     .split(/\s+/)
@@ -182,66 +171,32 @@ export function DashboardScreen({
     <div className="bg-jeevan-atmosphere min-h-dvh">
       {/* Top Navigation */}
       <header className="relative z-20 border-b border-[var(--border-header)] bg-[var(--bg-chrome-translucent)] backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5 px-3 py-3 sm:gap-3 sm:px-6">
+          <div className="flex items-center gap-2.5 sm:gap-3">
             {onBackToTriage && (
               <button
                 type="button"
                 onClick={onBackToTriage}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[#1F8A7E]/50 hover:bg-[var(--bg-surface-tint)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[#1F8A7E]/50 hover:bg-[var(--bg-surface-tint)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
               >
                 <ArrowLeft weight="bold" className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Back to Triage</span>
               </button>
             )}
-            <JeevanSetuLogo size="sm" />
-            <span className="hidden rounded-full bg-[#1F8A7E]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-teal-strong)] sm:inline-flex">
+            <span className="inline-flex rounded-full bg-[#1F8A7E]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-teal-strong)]">
               Emergency Network
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <button
-              type="button"
-              onClick={() => setIsLocationModalOpen(true)}
-              className="inline-flex max-w-[230px] items-center gap-1.5 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-teal)] hover:bg-[var(--bg-surface-active)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
-              title="Update location"
-            >
-              <MapPin weight="fill" className="h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
-              <span className="truncate">{location.label}</span>
-            </button>
-
-            <ThemeToggleButton />
-
-            <div className="flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-1 pr-3 pl-1">
-              {user.picture && !avatarFailed ? (
-                <img
-                  src={user.picture}
-                  alt={user.name}
-                  referrerPolicy="no-referrer"
-                  onError={() => setAvatarFailed(true)}
-                  className="h-7 w-7 rounded-full object-cover"
-                />
-              ) : (
-                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0B2545] text-[11px] font-bold text-white">
-                  {initials}
-                </div>
-              )}
-              <span className="hidden text-xs font-semibold text-[var(--text-primary)] sm:inline">
-                {user.givenName || user.name}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={onSignOut}
-              aria-label="Sign out"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-body)] transition hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
-            >
-              <SignOut weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Sign out</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setIsLocationModalOpen(true)}
+            className="hidden max-w-[230px] items-center gap-1.5 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-teal)] hover:bg-[var(--bg-surface-active)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] lg:inline-flex cursor-pointer"
+            title="Update location"
+          >
+            <MapPin weight="fill" className="h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
+            <span className="truncate">{location.label}</span>
+          </button>
         </div>
       </header>
 
