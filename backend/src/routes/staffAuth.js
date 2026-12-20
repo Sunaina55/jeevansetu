@@ -5,6 +5,7 @@ const {
   StaffAuthError,
   authenticateHospitalStaff,
   listRegisteredHospitals,
+  registerStaffForExistingHospital,
   requestPasswordReset,
 } = require('../services/hospitalStaffService');
 const {
@@ -48,9 +49,14 @@ function resetLoginRateLimit(key) {
  * Public list of registered active hospitals for the login dropdown.
  * Omits uniqueHospitalId and all staff information.
  */
-router.get('/hospitals', async (_req, res) => {
+router.get('/hospitals', async (req, res) => {
   try {
-    const hospitals = await listRegisteredHospitals();
+    const city = typeof req.query.city === 'string' ? req.query.city.trim() : '';
+    const state = typeof req.query.state === 'string' ? req.query.state.trim() : '';
+    const location = typeof req.query.location === 'string' ? req.query.location.trim() : '';
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+
+    const hospitals = await listRegisteredHospitals({ city, state, location, q });
     return res.json({
       hospitals,
       registrationNotice:
@@ -76,6 +82,31 @@ router.get('/register/meta', (_req, res) => {
     maxDocumentSizeBytes: 2 * 1024 * 1024,
     allowedDocumentTypes: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
   });
+});
+
+/**
+ * Existing-hospital-only staff registration.
+ * Verifies the selected hospital exists in JeevanSetu_Hospitals, generates a
+ * cryptographically secure random staff ID (e.g. JS-KOL-4821), and stores the
+ * staff account in HospitalStaff without modifying hospital capacity data.
+ */
+router.post('/register-existing', async (req, res) => {
+  try {
+    const result = await registerStaffForExistingHospital(req.body || {});
+    return res.status(201).json(result);
+  } catch (err) {
+    if (err instanceof StaffAuthError) {
+      return res.status(err.status).json({
+        error: err.code,
+        message: err.message,
+      });
+    }
+    console.error('[staff-auth/register-existing] Registration error:', err.message);
+    return res.status(500).json({
+      error: 'registration_failed',
+      message: 'Unable to complete staff registration right now. Please try again.',
+    });
+  }
 });
 
 /**

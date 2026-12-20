@@ -382,6 +382,73 @@ test('Staff login verifies manually entered hospitalName matches the supplied un
   assert.equal(missingNameRes.status, 400);
 });
 
+test('Existing-hospital staff registration generates secure random JS-CITY-XXXX ID without modifying hospital', async () => {
+  await resetStaffStore();
+  const app = createApp();
+
+  const regRes = await invokeApp(app, {
+    method: 'POST',
+    url: '/api/staff-auth/register-existing',
+    body: {
+      hospitalId: 'hosp_1',
+      licenceNumber: 'WB-CEA-2026-8899',
+      staffName: 'Dr. Kavita Roy',
+      staffEmail: 'kavita.roy@sskm.jeevansetu.in',
+      password: 'StrongPassword!99',
+      confirmPassword: 'StrongPassword!99',
+    },
+  });
+  assert.equal(regRes.status, 201);
+  assert.equal(regRes.json.registered, true);
+  assert.match(regRes.json.staffLoginId, /^JS-[A-Z]{3}-\d{4}$/);
+  assert.equal(regRes.json.hospitalId, 'hosp_1');
+  assert.equal(regRes.json.staffEmail, 'kavita.roy@sskm.jeevansetu.in');
+  assert.equal(regRes.json.passwordHash, undefined);
+
+  // Duplicate email is rejected
+  const dupRes = await invokeApp(app, {
+    method: 'POST',
+    url: '/api/staff-auth/register-existing',
+    body: {
+      hospitalId: 'hosp_1',
+      licenceNumber: 'WB-CEA-2026-8899',
+      staffEmail: 'kavita.roy@sskm.jeevansetu.in',
+      password: 'StrongPassword!99',
+      confirmPassword: 'StrongPassword!99',
+    },
+  });
+  assert.equal(dupRes.status, 409);
+
+  // Unknown hospital is rejected
+  const missingHosp = await invokeApp(app, {
+    method: 'POST',
+    url: '/api/staff-auth/register-existing',
+    body: {
+      hospitalId: 'hosp_does_not_exist',
+      licenceNumber: 'WB-CEA-2026-8899',
+      staffEmail: 'new@unknown.org',
+      password: 'StrongPassword!99',
+      confirmPassword: 'StrongPassword!99',
+    },
+  });
+  assert.equal(missingHosp.status, 404);
+
+  // Can log in using the generated staffLoginId as identifier
+  const loginRes = await invokeApp(app, {
+    method: 'POST',
+    url: '/api/staff-auth/login',
+    body: {
+      hospitalName: 'SSKM Hospital (IPGMER)',
+      uniqueHospitalId: 'JS-HOSP-SSKM-001',
+      identifier: regRes.json.staffLoginId,
+      password: 'StrongPassword!99',
+    },
+  });
+  assert.equal(loginRes.status, 200);
+  assert.equal(loginRes.json.authenticated, true);
+  assert.equal(loginRes.json.staff.hospitalId, 'hosp_1');
+});
+
 test('POST /api/staff-auth/forgot-password returns generic non-enumerating confirmation', async () => {
   await resetStaffStore();
   const app = createApp();

@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const {
   GetCommand,
   PutCommand,
@@ -201,16 +202,19 @@ async function registerApprovedHospitalAndStaff({ hospital, staff }) {
 
 function mapDynamoHospitalToRecord(item) {
   if (!item) return null;
-  const uniqueId = item.uniqueHospitalId || item.hospitalId;
+  const ninId = item.NINId || item.ninId || null;
+  const stableId = item.hospitalId || (ninId ? String(ninId) : '');
+  if (!stableId) return null;
+  const uniqueId = item.uniqueHospitalId || stableId;
   return createHospitalRecord({
-    hospitalId: item.hospitalId,
-    hospitalName: item.hospitalName || item.name,
+    hospitalId: stableId,
+    hospitalName: item.hospitalName || item.name || stableId,
     uniqueHospitalId: uniqueId,
     address: item.address || '',
     location: item.location || {
       lat: Number(item.lat ?? 0),
       lng: Number(item.lng ?? 0),
-      city: String(item.district || item.state || '').trim(),
+      city: String(item.district || item.city || item.state || '').trim(),
     },
     phone: item.phone || item.receptionPhone || '',
     status: item.status || 'ACTIVE',
@@ -228,16 +232,14 @@ async function listAllRegisteredHospitalsRaw() {
   const client = getDocClient();
   if (client) {
     try {
-      // Load approved hospitals stored in the primary Hospitals table (only those with uniqueHospitalId/approved status)
+  // Load approved hospitals stored in the primary JeevanSetu_Hospitals table
       const primaryRes = await client.send(
         new ScanCommand({ TableName: config.aws.hospitalsTable })
       );
       if (Array.isArray(primaryRes.Items)) {
         for (const item of primaryRes.Items) {
-          if (item.uniqueHospitalId) {
-            const rec = mapDynamoHospitalToRecord(item);
-            if (rec) byId.set(rec.hospitalId, rec);
-          }
+          const rec = mapDynamoHospitalToRecord(item);
+          if (rec) byId.set(rec.hospitalId, rec);
         }
       }
     } catch (err) {
@@ -295,10 +297,67 @@ async function listAllStaffRaw() {
   return Array.from(byId.values());
 }
 
-async function listRegisteredHospitals() {
+function normalizeLocationToken(value) {
+  return String(value || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function hospitalMatchesLocation(hospital, { city = '', state = '', location = '' } = {}) {
+  const rawCity = normalizeLocationToken(city);
+  const rawState = normalizeLocationToken(state);
+  const rawLoc = normalizeLocationToken(location);
+
+  if (!rawCity && !rawState && !rawLoc) return true;
+
+  const haystack = normalizeLocationToken(
+    [
+      hospital.location?.city,
+      hospital.location?.state,
+      hospital.location?.district,
+      hospital.address,
+      hospital.hospitalName,
+    ]
+      .filter(Boolean)
+      .join(' ')
+  );
+
+  if (!haystack) return false;
+
+  if (rawCity && haystack.includes(rawCity)) return true;
+  if (rawState && !rawCity && haystack.includes(rawState)) return true;
+
+  if (rawLoc) {
+    // Check primary location token before comma (e.g. "Bhagalpur, Bihar" -> "bhagalpur")
+    const primaryToken = normalizeLocationToken(String(location).split(',')[0]);
+    if (primaryToken && primaryToken.length >= 2 && haystack.includes(primaryToken)) {
+      return true;
+    }
+    if (haystack.includes(rawLoc)) return true;
+  }
+
+  return false;
+}
+
+async function listRegisteredHospitals({ city = '', state = '', location = '', q = '' } = {}) {
   const all = await listAllRegisteredHospitalsRaw();
+  const hasLocationFilter = Boolean(
+    String(city || '').trim() || String(state || '').trim() || String(location || '').trim()
+  );
+  const searchQuery = normalizeLocationToken(q);
+
   return all
     .filter((h) => h.status === 'ACTIVE')
+    .filter((h) =>
+      hasLocationFilter ? hospitalMatchesLocation(h, { city, state, location }) : true
+    )
+    .filter((h) => {
+      if (!searchQuery) return true;
+      const text = normalizeLocationToken(`${h.hospitalName} ${h.address}`);
+      return text.includes(searchQuery);
+    })
     .sort((a, b) => a.hospitalName.localeCompare(b.hospitalName))
     .map(toPublicHospitalOption);
 }
@@ -314,7 +373,7 @@ async function getHospitalRecordById(hospitalId) {
           Key: { hospitalId },
         })
       );
-      if (primary.Item && primary.Item.uniqueHospitalId) {
+      if (primary.Item) {
         return mapDynamoHospitalToRecord(primary.Item);
       }
     } catch (err) {
@@ -361,12 +420,164 @@ async function getStaffRecordById(staffId) {
   return state.staff.get(staffId) || null;
 }
 
+function deriveCityCode(hospital) {
+  const rawCity = String(hospital?.location?.city || hospital?.hospitalName || 'IND')
+    .trim()
+    .replace(/[^a-zA-Z]/g, '')
+    .toUpperCase();
+  return (rawCity.slice(0, 3) || 'IND').padEnd(3, 'X');
+}
+
+/**
+ * Generates a cryptographically secure random staff login ID (e.g. JS-KOL-4821).
+ * Never derived from the hospital's NINId.
+ */
+function generateSecureStaffLoginId(hospital) {
+  const cityCode = deriveCityCode(hospital);
+  const randomDigits = crypto.randomInt(1000, 10000);
+  return `JS-${cityCode}-${randomDigits}`;
+}
+
+/**
+ * Registers a staff account linked to an EXISTING hospital in JeevanSetu_Hospitals.
+ * Never creates duplicate hospital records and never modifies hospital capacity data.
+ */
+async function registerStaffForExistingHospital({
+  hospitalId,
+  licenceNumber,
+  staffEmail,
+  staffName = '',
+  password,
+  confirmPassword,
+}) {
+  const cleanHospitalId = typeof hospitalId === 'string' ? hospitalId.trim() : '';
+  const cleanLicence = typeof licenceNumber === 'string' ? licenceNumber.trim().toUpperCase() : '';
+  const cleanEmail = typeof staffEmail === 'string' ? staffEmail.trim().toLowerCase() : '';
+  const cleanName =
+    typeof staffName === 'string' && staffName.trim()
+      ? staffName.trim()
+      : cleanEmail.split('@')[0] || 'Hospital Staff';
+  const cleanPassword = typeof password === 'string' ? password : '';
+  const cleanConfirm = typeof confirmPassword === 'string' ? confirmPassword : '';
+
+  if (!cleanHospitalId) {
+    throw new StaffAuthError(400, 'missing_hospital', 'Please select your registered hospital.');
+  }
+  if (cleanLicence.length < 4) {
+    throw new StaffAuthError(400, 'invalid_licence', 'Please enter a valid hospital licence number.');
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    throw new StaffAuthError(400, 'invalid_email', 'Please enter a valid staff email address.');
+  }
+  if (cleanPassword.length < 8) {
+    throw new StaffAuthError(400, 'weak_password', 'Password must be at least 8 characters long.');
+  }
+  if (cleanConfirm !== '' && cleanPassword !== cleanConfirm) {
+    throw new StaffAuthError(400, 'password_mismatch', 'Password and Confirm Password do not match.');
+  }
+
+  // Verify the selected hospital exists and is active in JeevanSetu_Hospitals
+  const hospital = await getHospitalRecordById(cleanHospitalId);
+  if (!hospital || hospital.status !== 'ACTIVE') {
+    throw new StaffAuthError(
+      404,
+      'hospital_not_found',
+      'Selected hospital was not found in the active JeevanSetu hospitals directory.'
+    );
+  }
+
+  // Prevent duplicate staff accounts for the same email
+  const existingStaff = await findStaffByIdentifier(cleanEmail);
+  if (existingStaff) {
+    throw new StaffAuthError(
+      409,
+      'duplicate_staff_email',
+      'A staff account with this email address already exists.'
+    );
+  }
+
+  const passwordHash = await hashPassword(cleanPassword);
+  const client = getDocClient();
+  const state = await ensureStoreInitialized();
+
+  // Retry with cryptographically secure random IDs until unique (enforced by DynamoDB ConditionExpression)
+  const MAX_RETRIES = 10;
+  for (let attempt = 0; attempt < MAX_RETRIES; attempt += 1) {
+    const generatedStaffId = generateSecureStaffLoginId(hospital);
+    const staffRecord = createHospitalStaffRecord({
+      staffId: generatedStaffId,
+      name: cleanName,
+      email: cleanEmail,
+      username: generatedStaffId.toLowerCase(),
+      passwordHash,
+      hospitalId: hospital.hospitalId,
+      licenceNumber: cleanLicence,
+      role: 'ADMIN',
+      status: 'ACTIVE',
+    });
+
+    if (client) {
+      try {
+        await client.send(
+          new PutCommand({
+            TableName: config.aws.hospitalStaffTable,
+            Item: staffRecord,
+            ConditionExpression: 'attribute_not_exists(staffId)',
+          })
+        );
+        state.staff.set(staffRecord.staffId, staffRecord);
+        return {
+          registered: true,
+          staffId: staffRecord.staffId,
+          staffLoginId: staffRecord.staffId,
+          hospitalId: hospital.hospitalId,
+          hospitalName: hospital.hospitalName,
+          staffEmail: staffRecord.email,
+          status: 'ACTIVE',
+          message: 'Staff account created and linked to your existing hospital.',
+        };
+      } catch (err) {
+        if (err?.name === 'ConditionalCheckFailedException') {
+          continue; // Collision on random ID — retry
+        }
+        throw err;
+      }
+    } else {
+      if (state.staff.has(generatedStaffId)) {
+        continue;
+      }
+      state.staff.set(staffRecord.staffId, staffRecord);
+      return {
+        registered: true,
+        staffId: staffRecord.staffId,
+        staffLoginId: staffRecord.staffId,
+        hospitalId: hospital.hospitalId,
+        hospitalName: hospital.hospitalName,
+        staffEmail: staffRecord.email,
+        status: 'ACTIVE',
+        message: 'Staff account created and linked to your existing hospital.',
+      };
+    }
+  }
+
+  throw new StaffAuthError(
+    500,
+    'staff_id_generation_failed',
+    'Could not generate a unique staff login ID. Please try again.'
+  );
+}
+
 async function findStaffByIdentifier(identifier) {
   const normalized = String(identifier || '').trim().toLowerCase();
   if (!normalized) return null;
   const all = await listAllStaffRaw();
   return (
-    all.find((s) => s.email === normalized || s.username === normalized) || null
+    all.find(
+      (s) =>
+        s.email === normalized ||
+        s.username === normalized ||
+        s.staffId.toLowerCase() === normalized
+    ) || null
   );
 }
 
@@ -585,6 +796,8 @@ module.exports = {
   findStaffByIdentifier,
   listAllRegisteredHospitalsRaw,
   registerApprovedHospitalAndStaff,
+  registerStaffForExistingHospital,
+  generateSecureStaffLoginId,
   createHospitalStaff,
   authenticateHospitalStaff,
   getHospitalAndStaffBySession,
