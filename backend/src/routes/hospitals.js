@@ -1,0 +1,214 @@
+const express = require('express');
+const {
+  VALID_SPECIALTIES,
+  StoreError,
+  allocateBed,
+  bookBed,
+  getHospitalDetail,
+  joinWaitlist,
+  listHospitalsAndLodges,
+  releaseBed,
+  updateHospitalStaffStatus,
+} = require('../services/hospitalStore');
+
+const router = express.Router();
+
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function attachDistance(hospital, reqQuery) {
+  const lat = reqQuery.lat !== undefined ? Number(reqQuery.lat) : null;
+  const lng = reqQuery.lng !== undefined ? Number(reqQuery.lng) : null;
+  const hasCoordinates =
+    lat !== null && lng !== null && Number.isFinite(lat) && Number.isFinite(lng);
+
+  return {
+    ...hospital,
+    distanceKm: hasCoordinates
+      ? Number(haversineKm(lat, lng, hospital.lat, hospital.lng).toFixed(2))
+      : null,
+  };
+}
+
+router.get('/', async (req, res) => {
+  try {
+    const lat = req.query.lat !== undefined ? Number(req.query.lat) : null;
+    const lng = req.query.lng !== undefined ? Number(req.query.lng) : null;
+    const city = typeof req.query.city === 'string' ? req.query.city.trim() : '';
+    const hasCoords =
+      lat !== null && lng !== null && Number.isFinite(lat) && Number.isFinite(lng);
+
+    const data = await listHospitalsAndLodges(hasCoords ? { lat, lng, city } : { city });
+    const specialty =
+      typeof req.query.specialty === 'string' && VALID_SPECIALTIES.includes(req.query.specialty)
+        ? req.query.specialty
+        : null;
+
+    let hospitals = (data.hospitals || []).map((hospital) => attachDistance(hospital, req.query));
+
+    if (specialty) {
+      hospitals = hospitals.filter(
+        (hospital) =>
+          hospital.specialties &&
+          hospital.specialties[specialty] &&
+          hospital.specialties[specialty].bedsAvailable > 0
+      );
+    }
+
+    if (hospitals.some((h) => h.distanceKm !== null)) {
+      hospitals.sort((a, b) => (a.distanceKm ?? 0) - (b.distanceKm ?? 0));
+    }
+
+    res.json({
+      hospitals,
+      lodges: data.lodges || [],
+    });
+  } catch (err) {
+    console.error('[hospitals] Failed to load hospital dataset:', err.message);
+    res.status(500).json({ error: 'failed_to_load_hospitals' });
+  }
+});
+
+router.get('/:id', async (req, res) => {
+  try {
+    const detail = await getHospitalDetail(req.params.id);
+    if (!detail) {
+      return res.status(404).json({ error: 'hospital_not_found', message: 'Hospital not found.' });
+    }
+
+    const hospital = attachDistance(detail.hospital, req.query);
+    return res.json({
+      hospital,
+      lodges: detail.lodges,
+      nearbyShelters: detail.lodges,
+    });
+  } catch (err) {
+    console.error('[hospitals/:id] Failed to fetch hospital detail:', err.message);
+    return res.status(500).json({ error: 'failed_to_load_hospital_detail' });
+  }
+});
+
+router.post('/:id/book-bed', async (req, res) => {
+  try {
+    const specialty = typeof req.body?.specialty === 'string' ? req.body.specialty : null;
+    const bedType = typeof req.body?.bedType === 'string' ? req.body.bedType : null;
+    const result = await bookBed(req.params.id, { specialty, bedType });
+    const hospital = attachDistance(result.hospital, req.query);
+
+    return res.status(201).json({
+      bedId: result.bedId,
+      expiresAt: result.expiresAt,
+      hospital,
+    });
+  } catch (err) {
+    if (err instanceof StoreError) {
+      return res.status(err.status).json({ error: err.code, message: err.message });
+    }
+    console.error('[hospitals/:id/book-bed] Booking failed:', err.message);
+    return res.status(500).json({ error: 'failed_to_book_bed', message: 'Unable to book bed.' });
+  }
+});
+
+router.post('/:id/release-bed', async (req, res) => {
+  try {
+    const bedId = typeof req.body?.bedId === 'string' ? req.body.bedId.trim() : '';
+    const result = await releaseBed(req.params.id, bedId);
+    const hospital = attachDistance(result.hospital, req.query);
+
+    return res.json({
+      released: result.released,
+      alreadyReleased: result.alreadyReleased,
+      hospital,
+    });
+  } catch (err) {
+    if (err instanceof StoreError) {
+      return res.status(err.status).json({ error: err.code, message: err.message });
+    }
+    console.error('[hospitals/:id/release-bed] Release failed:', err.message);
+    return res
+      .status(500)
+      .json({ error: 'failed_to_release_bed', message: 'Unable to release bed hold.' });
+  }
+});
+
+router.post('/:id/waitlist', async (req, res) => {
+  try {
+    const bedType = typeof req.body?.bedType === 'string' ? req.body.bedType : null;
+    const specialty = typeof req.body?.specialty === 'string' ? req.body.specialty : null;
+    const result = await joinWaitlist(req.params.id, { bedType, specialty });
+    const hospital = attachDistance(result.hospital, req.query);
+
+    return res.status(201).json({
+      token: result.token,
+      position: result.position,
+      targetKey: result.targetKey,
+      waitingCount: result.waitingCount,
+      hospital,
+    });
+  } catch (err) {
+    if (err instanceof StoreError) {
+      return res.status(err.status).json({ error: err.code, message: err.message });
+    }
+    console.error('[hospitals/:id/waitlist] Waitlist request failed:', err.message);
+    return res
+      .status(500)
+      .json({ error: 'failed_to_join_waitlist', message: 'Unable to join waitlist.' });
+  }
+});
+
+router.post('/:id/allocate-bed', async (req, res) => {
+  try {
+    const bedId = typeof req.body?.bedId === 'string' ? req.body.bedId.trim() : '';
+    const result = await allocateBed(req.params.id, bedId);
+    const hospital = attachDistance(result.hospital, req.query);
+
+    return res.json({
+      allocated: result.allocated,
+      allocatedBed: result.allocatedBed,
+      hospital,
+    });
+  } catch (err) {
+    if (err instanceof StoreError) {
+      return res.status(err.status).json({ error: err.code, message: err.message });
+    }
+    console.error('[hospitals/:id/allocate-bed] Allocation failed:', err.message);
+    return res
+      .status(500)
+      .json({ error: 'failed_to_allocate_bed', message: 'Unable to allocate bed.' });
+  }
+});
+
+router.patch('/:id/staff-status', async (req, res) => {
+  try {
+    const { availableBeds, waitingBeds, nextDischargeMins } = req.body || {};
+    const result = await updateHospitalStaffStatus(req.params.id, {
+      availableBeds,
+      waitingBeds,
+      nextDischargeMins,
+    });
+    const hospital = attachDistance(result.hospital, req.query);
+
+    return res.json({
+      updated: result.updated,
+      hospital,
+    });
+  } catch (err) {
+    if (err instanceof StoreError) {
+      return res.status(err.status).json({ error: err.code, message: err.message });
+    }
+    console.error('[hospitals/:id/staff-status] Update failed:', err.message);
+    return res
+      .status(500)
+      .json({ error: 'failed_to_update_status', message: 'Unable to update hospital status.' });
+  }
+});
+
+module.exports = router;

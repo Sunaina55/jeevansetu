@@ -1,0 +1,328 @@
+import { useEffect, useMemo, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import {
+  ArrowLeft,
+  Building2,
+  Home,
+  LogOut,
+  MapPin,
+  Navigation,
+  Phone,
+  ShieldCheck,
+} from 'lucide-react';
+import type { AuthUser, Hospital, Lodge, UserLocation } from '../types';
+import { fetchHospitals } from '../services/hospitalService';
+import { getSheltersForActiveLocation } from '../utils/shelterHelpers';
+import { JeevanSetuLogo } from '../components/JeevanSetuLogo';
+
+interface FamilyAssistanceScreenProps {
+  user: AuthUser;
+  location: UserLocation;
+  onBack: () => void;
+  onSignOut: () => void;
+}
+
+type ShelterFilter = 'all' | 'free' | 'paid';
+
+export function FamilyAssistanceScreen({
+  user,
+  location,
+  onBack,
+  onSignOut,
+}: FamilyAssistanceScreenProps) {
+  const prefersReducedMotion = useReducedMotion();
+  const [hospitals, setHospitals] = useState<Hospital[]>([]);
+  const [lodges, setLodges] = useState<Lodge[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [filter, setFilter] = useState<ShelterFilter>('all');
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      setIsLoading(true);
+      setErrorMessage(null);
+      try {
+        const res = await fetchHospitals({
+          lat: location.lat,
+          lng: location.lng,
+          city: location.city || location.label,
+        });
+        if (!cancelled) {
+          setHospitals(res.hospitals);
+          setLodges(res.lodges);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setErrorMessage(
+            err instanceof Error ? err.message : 'Unable to load nearby shelters and lodges.'
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    }
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [location.lat, location.lng, location.city, location.label, location.updatedAt]);
+
+  const allShelters = useMemo(
+    () => getSheltersForActiveLocation(hospitals, lodges, location),
+    [hospitals, lodges, location]
+  );
+
+  const filteredShelters = useMemo(() => {
+    if (filter === 'free') {
+      return allShelters.filter((s) => s.pricePerNight === 0);
+    }
+    if (filter === 'paid') {
+      return allShelters.filter((s) => s.pricePerNight > 0);
+    }
+    return allShelters;
+  }, [allShelters, filter]);
+
+  const freeCount = useMemo(
+    () => allShelters.filter((s) => s.pricePerNight === 0).length,
+    [allShelters]
+  );
+
+  const initials = (user.name || user.email || 'J')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join('');
+
+  return (
+    <div className="bg-jeevan-atmosphere min-h-dvh">
+      <header className="relative z-20 border-b border-[#0B2545]/8 bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#0B2545]/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#134074] transition hover:border-[#1F8A7E]/40 hover:bg-[#F4FAF9] hover:text-[#0B2545] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Back</span>
+            </button>
+            <JeevanSetuLogo size="sm" />
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <div className="hidden items-center gap-1.5 rounded-full border border-[#1F8A7E]/25 bg-[#F4FAF9] px-3 py-1.5 text-xs font-semibold text-[#0B2545] sm:inline-flex">
+              <MapPin className="h-3.5 w-3.5 text-[#1F8A7E]" aria-hidden="true" />
+              <span className="max-w-[200px] truncate">{location.label}</span>
+            </div>
+
+            <div className="flex items-center gap-2 rounded-full border border-[#0B2545]/10 bg-white py-1 pr-3 pl-1">
+              {user.picture && !avatarFailed ? (
+                <img
+                  src={user.picture}
+                  alt={user.name}
+                  referrerPolicy="no-referrer"
+                  onError={() => setAvatarFailed(true)}
+                  className="h-7 w-7 rounded-full object-cover"
+                />
+              ) : (
+                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0B2545] text-[11px] font-bold text-white">
+                  {initials}
+                </div>
+              )}
+              <span className="hidden text-xs font-semibold text-[#0B2545] sm:inline">
+                {user.givenName || user.name}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={onSignOut}
+              aria-label="Sign out"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#0B2545]/12 bg-white px-3 py-1.5 text-xs font-medium text-[#334E68] transition hover:bg-[#F4F8FB] hover:text-[#0B2545] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Sign out</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+        {/* Hero Banner */}
+        <motion.section
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+          className="rounded-[28px] bg-gradient-to-br from-[#0B2545] via-[#134074] to-[#176B63] p-6 text-white shadow-[0_20px_50px_-18px_rgba(11,37,69,0.45)] sm:p-8"
+        >
+          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-xs font-medium text-[#B8F2E6]">
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                Family Assistance &amp; Winter Relief
+              </span>
+              <h1 className="font-display mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
+                Winter Night Shelters &amp; Affordable Lodges
+              </h1>
+              <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-white/80">
+                Safe resting places for patient families and attendants near hospitals in{' '}
+                <strong className="font-semibold text-white">{location.label}</strong>.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 sm:flex sm:items-center">
+              <div className="rounded-2xl bg-white/10 px-4 py-3 backdrop-blur-xs">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-white/70">
+                  Total Options
+                </p>
+                <p className="font-display mt-1 text-2xl font-bold">{allShelters.length}</p>
+              </div>
+              <div className="rounded-2xl bg-white/10 px-4 py-3 backdrop-blur-xs">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-white/70">
+                  Free Shelters
+                </p>
+                <p className="font-display mt-1 text-2xl font-bold text-[#7CE7D7]">{freeCount}</p>
+              </div>
+            </div>
+          </div>
+        </motion.section>
+
+        {/* Filter Pills */}
+        <section className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Shelter type filter">
+          {(
+            [
+              { id: 'all', label: 'All' },
+              { id: 'free', label: 'Free Shelters' },
+              { id: 'paid', label: 'Low-Cost Lodges' },
+            ] as const
+          ).map((tab) => {
+            const active = filter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setFilter(tab.id)}
+                className={`rounded-full px-4 py-2 text-xs font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] ${
+                  active
+                    ? 'bg-[#0B2545] text-white shadow-sm'
+                    : 'border border-[#0B2545]/10 bg-white text-[#334E68] hover:border-[#1F8A7E]/40 hover:text-[#0B2545]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </section>
+
+        {/* Shelters List */}
+        <section>
+          {errorMessage ? (
+            <div className="rounded-2xl border border-red-200 bg-white p-6 text-center text-sm text-red-700">
+              {errorMessage}
+            </div>
+          ) : isLoading ? (
+            <div className="grid gap-4 md:grid-cols-2">
+              {[1, 2, 3, 4].map((skeleton) => (
+                <div
+                  key={skeleton}
+                  className="h-40 animate-pulse rounded-3xl border border-[#DCE7F2] bg-white/80 p-5"
+                />
+              ))}
+            </div>
+          ) : filteredShelters.length === 0 ? (
+            <div className="rounded-3xl border border-[#DCE7F2] bg-white p-8 text-center">
+              <Home className="mx-auto h-8 w-8 text-[#829AB1]" />
+              <p className="mt-2 font-semibold text-[#0B2545]">
+                No shelters matched this filter in {location.label}.
+              </p>
+              <button
+                type="button"
+                onClick={() => setFilter('all')}
+                className="mt-3 text-xs font-semibold text-[#1F8A7E] hover:underline cursor-pointer"
+              >
+                Show all shelters &amp; lodges
+              </button>
+            </div>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+              {filteredShelters.map((shelter) => {
+                const isFree = shelter.pricePerNight === 0;
+                const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+                  `${shelter.lat},${shelter.lng}`
+                )}`;
+
+                return (
+                  <article
+                    key={shelter.lodgeId}
+                    className="flex flex-col justify-between rounded-3xl border border-[#DCE7F2] bg-white p-5 shadow-[0_8px_28px_-12px_rgba(11,37,69,0.12)] transition hover:border-[#1F8A7E]/40"
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center rounded-full bg-[#134074]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#134074]">
+                          {shelter.type}
+                        </span>
+                        <span
+                          className={`rounded-full px-3 py-0.5 text-xs font-bold ${
+                            isFree
+                              ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                              : 'bg-[#F4FAF9] text-[#0F766E] ring-1 ring-[#1F8A7E]/25'
+                          }`}
+                        >
+                          {isFree ? 'Free' : `₹${shelter.pricePerNight}/night`}
+                        </span>
+                      </div>
+
+                      <h2 className="font-display mt-3 text-lg font-bold text-[#0B2545]">
+                        {shelter.name}
+                      </h2>
+
+                      <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-[#486581]">
+                        <span className="inline-flex items-center gap-1 font-semibold text-[#1F8A7E]">
+                          <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                          {shelter.distanceLabel} away
+                        </span>
+                        {shelter.hospitalName && (
+                          <span className="inline-flex items-center gap-1">
+                            <Building2 className="h-3.5 w-3.5 text-[#829AB1]" aria-hidden="true" />
+                            Near {shelter.hospitalName}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-[#EDF3F8] pt-4">
+                      <a
+                        href={`tel:${shelter.phone}`}
+                        className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[#1F8A7E]/10 px-4 py-2 text-xs font-semibold text-[#0F766E] transition hover:bg-[#1F8A7E]/20"
+                      >
+                        <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Call</span>
+                      </a>
+
+                      <a
+                        href={mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#0B2545] to-[#1F8A7E] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:brightness-105"
+                      >
+                        <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Directions</span>
+                      </a>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </main>
+    </div>
+  );
+}
