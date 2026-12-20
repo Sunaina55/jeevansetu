@@ -392,39 +392,26 @@ async function listRegisteredHospitals({ city = '', state = '', location = '', q
 
 async function getHospitalRecordById(hospitalId) {
   if (!hospitalId) return null;
+  const targetId = String(hospitalId).trim();
   const client = getDocClient();
   if (client) {
     try {
-      const primary = await client.send(
-        new GetCommand({
-          TableName: config.aws.hospitalsTable,
-          Key: { hospitalId },
-        })
-      );
-      if (primary.Item) {
-        return mapDynamoHospitalToRecord(primary.Item);
+      const allItems = await scanAllDynamoHospitals(client);
+      const matchedItem = allItems.find((item) => {
+        const itemHospitalId = item.hospitalId ? String(item.hospitalId).trim() : '';
+        const itemNinId = String(item.NINid || item.NINId || item.ninId || '').trim();
+        return itemHospitalId === targetId || itemNinId === targetId;
+      });
+      if (matchedItem) {
+        return mapDynamoHospitalToRecord(matchedItem);
       }
     } catch (err) {
       console.warn('[hospitalStaffService] DynamoDB Hospitals lookup fallback:', err.message);
     }
-
-    try {
-      const res = await client.send(
-        new GetCommand({
-          TableName: config.aws.registeredHospitalsTable,
-          Key: { hospitalId },
-        })
-      );
-      if (res.Item) return createHospitalRecord(res.Item);
-    } catch (err) {
-      if (err?.name !== 'ResourceNotFoundException') {
-        console.warn('[hospitalStaffService] DynamoDB hospital lookup fallback:', err.message);
-      }
-    }
   }
 
   const state = await ensureStoreInitialized();
-  return state.hospitals.get(hospitalId) || null;
+  return state.hospitals.get(targetId) || null;
 }
 
 async function getStaffRecordById(staffId) {
@@ -512,6 +499,27 @@ async function registerStaffForExistingHospital({
 
   // Retrieve the exact existing hospital record from DynamoDB / store
   const hospital = await getHospitalRecordById(cleanHospitalId);
+  const ninMatches = Boolean(
+    hospital?.ninId &&
+      cleanNinId &&
+      timingSafeStringEqual(cleanNinId, String(hospital.ninId).trim())
+  );
+  console.log('[register-existing] Lookup debug:', {
+    selectedCity: hospital?.location?.city || null,
+    selectedHospitalName: hospital?.hospitalName || null,
+    selectedHospitalId: cleanHospitalId,
+    foundRecord: hospital
+      ? {
+          hospitalId: hospital.hospitalId,
+          hospitalName: hospital.hospitalName,
+          ninId: hospital.ninId,
+          city: hospital.location?.city,
+          status: hospital.status,
+        }
+      : null,
+    ninMatches,
+  });
+
   if (!hospital || hospital.status !== 'ACTIVE') {
     throw new StaffAuthError(
       404,
@@ -521,14 +529,12 @@ async function registerStaffForExistingHospital({
   }
 
   // Verify entered NINid matches the selected hospital's NINid when provided
-  if (cleanNinId) {
-    if (!hospital.ninId || !timingSafeStringEqual(cleanNinId, String(hospital.ninId).trim())) {
-      throw new StaffAuthError(
-        401,
-        'invalid_ninid',
-        'The entered Hospital NINid does not match the selected hospital.'
-      );
-    }
+  if (cleanNinId && !ninMatches) {
+    throw new StaffAuthError(
+      401,
+      'invalid_ninid',
+      'The entered Hospital NINid does not match the selected hospital.'
+    );
   }
 
   // Prevent duplicate staff registration for the SAME hospital + fixed email
@@ -595,6 +601,21 @@ async function registerStaffForExistingHospital({
     status: 'ACTIVE',
     message: 'Hospital Staff Registration Successful!',
   };
+}
+
+async function findStaffForHospital(hospitalId, identifier) {
+  const normalized = String(identifier || '').trim().toLowerCase();
+  if (!normalized || !hospitalId) return null;
+  const all = await listAllStaffRaw();
+  return (
+    all.find(
+      (s) =>
+        s.hospitalId === hospitalId &&
+        (s.email === normalized ||
+          s.username === normalized ||
+          s.staffId.toLowerCase() === normalized)
+    ) || null
+  );
 }
 
 async function findStaffByIdentifier(identifier) {
@@ -744,13 +765,8 @@ async function authenticateHospitalStaff({
     throw new StaffAuthError(401, 'invalid_credentials', GENERIC_AUTH_FAILURE);
   }
 
-  const staff = await findStaffByIdentifier(cleanIdentifier);
+  const staff = await findStaffForHospital(hospital.hospitalId, cleanIdentifier);
   if (!staff || staff.status !== 'ACTIVE') {
-    throw new StaffAuthError(401, 'invalid_credentials', GENERIC_AUTH_FAILURE);
-  }
-
-  // Strictly enforce that the staff account belongs to the verified hospital
-  if (staff.hospitalId !== hospital.hospitalId) {
     throw new StaffAuthError(401, 'invalid_credentials', GENERIC_AUTH_FAILURE);
   }
 

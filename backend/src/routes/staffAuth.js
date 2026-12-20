@@ -115,10 +115,17 @@ router.post('/register-existing', async (req, res) => {
         message: err.message,
       });
     }
-    console.error('[staff-auth/register-existing] Registration error:', err.message);
+    console.error('[staff-auth/register-existing] Registration error:', {
+      name: err?.name,
+      code: err?.code,
+      message: err?.message,
+    });
     return res.status(500).json({
       error: 'registration_failed',
-      message: 'Unable to complete staff registration right now. Please try again.',
+      message:
+        config.nodeEnv !== 'production' && err?.message
+          ? `Registration failed (${err.name || 'Error'}): ${err.message}`
+          : 'Unable to complete staff registration right now. Please try again.',
     });
   }
 });
