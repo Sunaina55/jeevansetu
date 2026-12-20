@@ -8,13 +8,10 @@ import {
   NavigationArrow,
   Phone,
   ShieldCheck,
-  SignOut,
 } from '@phosphor-icons/react';
 import type { AuthUser, Hospital, Lodge, UserLocation } from '../types';
 import { fetchHospitals } from '../services/hospitalService';
 import { getSheltersForActiveLocation, type EnrichedLodge } from '../utils/shelterHelpers';
-import { JeevanSetuLogo } from '../components/JeevanSetuLogo';
-import { ThemeToggleButton } from '../components/ThemeToggleButton';
 import { ShelterDetailModal } from '../components/ShelterDetailModal';
 
 interface FamilyAssistanceScreenProps {
@@ -27,10 +24,10 @@ interface FamilyAssistanceScreenProps {
 type ShelterFilter = 'all' | 'free' | 'paid';
 
 export function FamilyAssistanceScreen({
-  user,
+  user: _user,
   location,
   onBack,
-  onSignOut,
+  onSignOut: _onSignOut,
 }: FamilyAssistanceScreenProps) {
   const prefersReducedMotion = useReducedMotion();
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
@@ -38,7 +35,6 @@ export function FamilyAssistanceScreen({
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [filter, setFilter] = useState<ShelterFilter>('all');
-  const [avatarFailed, setAvatarFailed] = useState(false);
   const [selectedShelter, setSelectedShelter] = useState<EnrichedLodge | null>(null);
 
   useEffect(() => {
@@ -94,65 +90,22 @@ export function FamilyAssistanceScreen({
     [allShelters]
   );
 
-  const initials = (user.name || user.email || 'J')
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join('');
-
   return (
     <div className="bg-jeevan-atmosphere min-h-dvh">
       <header className="relative z-20 border-b border-[var(--border-header)] bg-[var(--bg-chrome-translucent)] backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={onBack}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[#1F8A7E]/50 hover:bg-[var(--bg-surface-tint)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
-            >
-              <ArrowLeft weight="bold" className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Back</span>
-            </button>
-            <JeevanSetuLogo size="sm" />
-          </div>
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2.5 px-3 py-3 sm:px-6">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[#1F8A7E]/50 hover:bg-[var(--bg-surface-tint)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
+          >
+            <ArrowLeft weight="bold" className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Back</span>
+          </button>
 
-          <div className="flex items-center gap-2.5">
-            <div className="hidden items-center gap-1.5 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] sm:inline-flex">
-              <MapPin weight="fill" className="h-3.5 w-3.5 text-[var(--accent-teal)]" aria-hidden="true" />
-              <span className="max-w-[200px] truncate">{location.label}</span>
-            </div>
-
-            <ThemeToggleButton />
-
-            <div className="flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-1 pr-3 pl-1">
-              {user.picture && !avatarFailed ? (
-                <img
-                  src={user.picture}
-                  alt={user.name}
-                  referrerPolicy="no-referrer"
-                  onError={() => setAvatarFailed(true)}
-                  className="h-7 w-7 rounded-full object-cover"
-                />
-              ) : (
-                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0B2545] text-[11px] font-bold text-white">
-                  {initials}
-                </div>
-              )}
-              <span className="hidden text-xs font-semibold text-[var(--text-primary)] sm:inline">
-                {user.givenName || user.name}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={onSignOut}
-              aria-label="Sign out"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-body)] transition hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
-            >
-              <SignOut weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Sign out</span>
-            </button>
+          <div className="hidden items-center gap-1.5 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] lg:inline-flex">
+            <MapPin weight="fill" className="h-3.5 w-3.5 text-[var(--accent-teal)]" aria-hidden="true" />
+            <span className="max-w-[220px] truncate">{location.label}</span>
           </div>
         </div>
       </header>
