@@ -461,8 +461,36 @@ test('1:1:3 bed ratio, deterministic NINId, and strict userId -> patientId lifec
   });
   assert.equal(logoutRes.status, 200);
   assert.equal(logoutRes.json.ok, true);
-  assert.equal(logoutRes.json.deleted, true);
-  assert.equal(getUserById('google-user-99'), null);
+  assert.equal(logoutRes.json.deleted, false);
+
+  const preservedUser = getUserById('google-user-99');
+  assert.ok(preservedUser);
+  assert.equal(preservedUser.name, 'Shreya');
+  assert.equal(preservedUser.email, 'shreya@example.com');
+  assert.equal(preservedUser.authProvider, 'google');
+  assert.ok(preservedUser.lastLoginAt);
+  assert.ok(preservedUser.updatedAt);
+
+  const ALLOWED_USER_COLS = new Set([
+    'userId',
+    'activeBooking',
+    'authProvider',
+    'createdAt',
+    'email',
+    'familyName',
+    'givenName',
+    'id',
+    'lastLoginAt',
+    'linkedNINId',
+    'name',
+    'patientId',
+    'phone',
+    'picture',
+    'updatedAt',
+  ]);
+  for (const key of Object.keys(preservedUser)) {
+    assert.ok(ALLOWED_USER_COLS.has(key), `Unexpected JeevanSetu_Users attribute: ${key}`);
+  }
 
   const afterLogout = await invokeApp(app, { url: '/api/hospitals/hosp_1' });
   assert.equal(afterLogout.json.hospital.availableBeds, initialAvail);

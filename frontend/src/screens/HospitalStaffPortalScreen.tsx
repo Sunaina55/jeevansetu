@@ -201,7 +201,7 @@ export function HospitalStaffPortalScreen({
   const allocatedBeds = useMemo(() => hospital?.allocatedBeds || [], [hospital]);
 
   return (
-    <div className="bg-jeevan-atmosphere min-h-full">
+    <div className="staff-portal-theme bg-jeevan-atmosphere min-h-full">
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
@@ -240,7 +240,7 @@ export function HospitalStaffPortalScreen({
           initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
-          className="rounded-[28px] bg-gradient-to-br from-[#0B2545] via-[#134074] to-[#176B63] p-6 text-white shadow-[0_20px_50px_-18px_rgba(11,37,69,0.45)] sm:p-8"
+          className="staff-left-aside rounded-[28px] bg-gradient-to-br from-[#0B2545] via-[#134074] to-[#176B63] p-6 text-white shadow-[0_20px_50px_-18px_rgba(11,37,69,0.45)] sm:p-8"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-xs font-medium text-[#B8F2E6]">
@@ -279,7 +279,7 @@ export function HospitalStaffPortalScreen({
         </motion.section>
 
         {/* Locked Facility Access Banner */}
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-3.5 shadow-[var(--shadow-card)]">
+        <section className="ocean-card flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-3.5 shadow-[var(--shadow-card)]">
           <div className="flex items-center gap-2.5 text-xs text-[var(--text-body)] sm:text-sm">
             <HospitalIcon weight="fill" className="h-4 w-4 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
             <span>
@@ -324,7 +324,7 @@ export function HospitalStaffPortalScreen({
         ) : hospital ? (
           <>
             {/* Live Bed Metrics Controls */}
-            <section className="rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)] sm:p-6">
+            <section className="ocean-card rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)] sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
@@ -339,7 +339,7 @@ export function HospitalStaffPortalScreen({
                   type="button"
                   disabled={isSavingMetrics}
                   onClick={() => void handleSaveMetrics()}
-                  className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-gradient-to-r from-[#0B2545] to-[#1F8A7E] px-5 py-2 text-xs font-semibold text-white shadow-sm transition hover:brightness-105 cursor-pointer disabled:opacity-60"
+                  className="staff-primary-cta inline-flex min-h-[42px] items-center gap-2 rounded-full bg-gradient-to-r from-[#0B2545] to-[#1F8A7E] px-5 py-2 text-xs font-semibold text-white shadow-sm transition hover:brightness-105 cursor-pointer disabled:opacity-60"
                 >
                   {isSavingMetrics ? (
                     <CircleNotch weight="bold" className="h-4 w-4 animate-spin" />
@@ -352,7 +352,7 @@ export function HospitalStaffPortalScreen({
 
               <div className="mt-4 grid gap-4 sm:grid-cols-3">
                 {/* Available Beds */}
-                <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] p-4">
+                <div className="ocean-well rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] p-4">
                   <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)]">
                     <Bed weight="fill" className="h-4 w-4 text-[var(--accent-teal)]" />
                     Available Beds
@@ -381,7 +381,7 @@ export function HospitalStaffPortalScreen({
                 </div>
 
                 {/* Waiting Beds */}
-                <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] p-4">
+                <div className="ocean-well rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] p-4">
                   <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)]">
                     <Hourglass weight="fill" className="h-4 w-4 text-[var(--text-secondary)]" />
                     Waiting Queue
@@ -410,7 +410,7 @@ export function HospitalStaffPortalScreen({
                 </div>
 
                 {/* Next Discharge Mins */}
-                <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] p-4">
+                <div className="ocean-well rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] p-4">
                   <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)]">
                     <Clock weight="fill" className="h-4 w-4 text-[var(--accent-teal)]" />
                     Next Discharge (mins)
@@ -441,7 +441,7 @@ export function HospitalStaffPortalScreen({
             </section>
 
             {/* Locked Beds Queue */}
-            <section className="rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)] sm:p-6">
+            <section className="ocean-card rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)] sm:p-6">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
                   <Lock weight="fill" className="h-5 w-5 text-[var(--accent-teal)]" />
@@ -496,7 +496,7 @@ export function HospitalStaffPortalScreen({
                           type="button"
                           disabled={allocatingBedId === lock.bedId || rejectingBedId === lock.bedId}
                           onClick={() => void handleConfirmArrival(lock.bedId)}
-                          className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B2545] to-[#1F8A7E] px-5 py-2 text-xs font-semibold text-white shadow-sm transition hover:brightness-105 cursor-pointer disabled:opacity-60"
+                          className="staff-primary-cta inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B2545] to-[#1F8A7E] px-5 py-2 text-xs font-semibold text-white shadow-sm transition hover:brightness-105 cursor-pointer disabled:opacity-60"
                         >
                           {allocatingBedId === lock.bedId ? (
                             <CircleNotch weight="bold" className="h-4 w-4 animate-spin" />
@@ -513,7 +513,7 @@ export function HospitalStaffPortalScreen({
             </section>
 
             {/* Allocated Beds Log */}
-            <section className="rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)] sm:p-6">
+            <section className="ocean-card rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)] sm:p-6">
               <h2 className="font-display flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
                 <CheckCircle weight="fill" className="h-5 w-5 text-[var(--text-secondary)]" />
                 Allocated Beds ({allocatedBeds.length})
@@ -528,7 +528,7 @@ export function HospitalStaffPortalScreen({
                   {allocatedBeds.map((item) => (
                     <div
                       key={`${item.bedId}-${item.allocatedAt}`}
-                      className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] p-3.5"
+                      className="ocean-well rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] p-3.5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-display text-sm font-extrabold text-[var(--text-primary)]">

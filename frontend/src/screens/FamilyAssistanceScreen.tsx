@@ -221,7 +221,7 @@ export function FamilyAssistanceScreen({
                 className={`rounded-full px-4 py-2 text-xs font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] ${
                   active
                     ? 'bg-[#0B2545] text-white shadow-sm dark:bg-[#1F8A7E] dark:text-[#07111E]'
-                    : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-body)] hover:border-[#1F8A7E]/50 hover:text-[var(--text-primary)]'
+                    : 'ocean-card border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-body)] hover:border-[#1F8A7E]/50 hover:text-[var(--text-primary)]'
                 }`}
               >
                 {tab.label}
@@ -246,7 +246,7 @@ export function FamilyAssistanceScreen({
               ))}
             </div>
           ) : filteredShelters.length === 0 ? (
-            <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center">
+            <div className="ocean-card rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center">
               <House weight="fill" className="mx-auto h-9 w-9 text-[var(--text-placeholder)]" />
               <p className="mt-2 font-semibold text-[var(--text-primary)]">
                 No shelters matched this filter in {location.label}.
@@ -280,14 +280,14 @@ export function FamilyAssistanceScreen({
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-flex items-center rounded-full bg-[#134074]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)] dark:bg-blue-950/60">
+                        <span className="ocean-well inline-flex items-center rounded-full bg-[#134074]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)] dark:text-[#7CE0D3]">
                           {shelter.type}
                         </span>
                         <span
                           className={`rounded-full px-3 py-0.5 text-xs font-bold ${
                             isFree
                               ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-700/60'
-                              : 'bg-[var(--bg-surface-tint)] text-[var(--accent-teal-strong)] ring-1 ring-[#1F8A7E]/30'
+                              : 'ocean-well bg-[var(--bg-surface-tint)] text-[var(--accent-teal-strong)] ring-1 ring-[#1F8A7E]/30 dark:ring-0'
                           }`}
                         >
                           {isFree ? 'Free' : `₹${shelter.pricePerNight}/night`}

@@ -27,11 +27,11 @@ export function WinterSheltersPreview({
     <>
       <section
         aria-label="Family winter shelters preview"
-        className="rounded-[28px] border border-[var(--border-modal)] bg-[var(--bg-modal)] p-5 shadow-[var(--shadow-card)] sm:p-6"
+        className="ocean-card rounded-[28px] border border-[var(--border-modal)] bg-[var(--bg-modal)] p-5 shadow-[var(--shadow-card)] sm:p-6"
       >
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#134074]/10 text-[var(--text-secondary)] dark:bg-blue-950/60">
+            <div className="ocean-well flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#134074]/10 text-[var(--text-secondary)] dark:text-[#47C2AE]">
               <House weight="fill" className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
@@ -87,7 +87,7 @@ export function WinterSheltersPreview({
                         className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                           isFree
                             ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-700/60'
-                            : 'bg-[#134074]/10 text-[var(--text-secondary)] dark:bg-blue-950/60'
+                            : 'ocean-well bg-[#134074]/10 text-[var(--text-secondary)] dark:text-[#7CE0D3]'
                         }`}
                       >
                         {isFree ? 'Free' : `₹${shelter.pricePerNight}/night`}

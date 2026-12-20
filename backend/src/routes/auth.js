@@ -4,8 +4,8 @@ const { OAuth2Client } = require('google-auth-library');
 const jwt = require('jsonwebtoken');
 const config = require('../config');
 const {
-  deleteUserById,
   getUserByIdAsync,
+  recordUserSignOut,
   upsertUserOnLogin,
 } = require('../services/userService');
 const { releaseBed, releaseUserLockedBeds } = require('../services/hospitalStore');
@@ -206,17 +206,29 @@ router.get('/me', async (req, res) => {
 
   try {
     const decoded = jwt.verify(token, config.sessionSecret);
-    const storedUser = await getUserByIdAsync(decoded.sub).catch(() => null);
+    let storedUser = await getUserByIdAsync(decoded.sub).catch(() => null);
+    if (!storedUser || !storedUser.name || !storedUser.email) {
+      storedUser =
+        (await upsertUserOnLogin({
+          userId: decoded.sub,
+          email: decoded.email || '',
+          name: decoded.name || '',
+          givenName: decoded.givenName || '',
+          familyName: decoded.familyName || '',
+          picture: decoded.picture || '',
+          authProvider: 'google',
+        }).catch(() => storedUser)) || storedUser;
+    }
     return res.json({
       authenticated: true,
       user: {
         userId: decoded.sub,
         id: decoded.sub,
-        email: decoded.email || '',
-        name: decoded.name,
-        givenName: decoded.givenName,
-        familyName: decoded.familyName || '',
-        picture: decoded.picture || '',
+        email: decoded.email || storedUser?.email || '',
+        name: decoded.name || storedUser?.name || '',
+        givenName: decoded.givenName || storedUser?.givenName || '',
+        familyName: decoded.familyName || storedUser?.familyName || '',
+        picture: decoded.picture || storedUser?.picture || '',
         patientId: storedUser?.patientId ?? null,
       },
     });
@@ -245,12 +257,16 @@ router.post('/logout', async (req, res) => {
   }
   if (userId) {
     await releaseUserLockedBeds(userId).catch(() => null);
-    await deleteUserById(userId);
+    try {
+      await recordUserSignOut(userId);
+    } catch (err) {
+      console.warn('[auth/logout] Sign-out timestamp update failed:', err.message);
+    }
   }
 
   res.clearCookie(config.sessionCookieName, { path: '/' });
   res.clearCookie(config.oauthStateCookieName, { path: '/' });
-  return res.json({ ok: true, deleted: Boolean(userId) });
+  return res.json({ ok: true, deleted: false });
 });
 
 module.exports = router;

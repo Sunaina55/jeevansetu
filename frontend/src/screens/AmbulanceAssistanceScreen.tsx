@@ -180,10 +180,10 @@ export function AmbulanceAssistanceScreen({
 
           <a
             href="tel:102"
-            className="group flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)] transition hover:border-[#1F8A7E]/50 hover:bg-[var(--bg-surface-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E]"
+            className="ocean-card ocean-card-interactive group flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)] transition hover:border-[#1F8A7E]/50 hover:bg-[var(--bg-surface-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E]"
           >
             <div className="flex items-center gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#134074]/10 text-[var(--text-secondary)] dark:bg-blue-950/60">
+              <div className="ocean-well flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#134074]/10 text-[var(--text-secondary)] dark:text-[#7CE0D3]">
                 <Phone weight="fill" className="h-6 w-6" aria-hidden="true" />
               </div>
               <div>
@@ -204,7 +204,7 @@ export function AmbulanceAssistanceScreen({
         </section>
 
         {/* One-Tap Copy / Share Live GPS Coordinates Card */}
-        <section className="rounded-[28px] border border-[var(--border-modal)] bg-[var(--bg-modal)] p-5 shadow-[var(--shadow-card)] sm:p-6">
+        <section className="ocean-card rounded-[28px] border border-[var(--border-modal)] bg-[var(--bg-modal)] p-5 shadow-[var(--shadow-card)] sm:p-6">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
             <div className="space-y-1.5">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--accent-teal-strong)]">
@@ -225,7 +225,7 @@ export function AmbulanceAssistanceScreen({
               <button
                 type="button"
                 onClick={() => void handleCopyCoords()}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-teal)] hover:bg-[var(--bg-surface-active)] cursor-pointer"
+                className="ocean-well ocean-well-interactive inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-teal)] hover:bg-[var(--bg-surface-active)] cursor-pointer"
               >
                 {copiedCoords ? (
                   <>
@@ -253,7 +253,7 @@ export function AmbulanceAssistanceScreen({
         </section>
 
         {/* Emergency Pre-Alert Checklist */}
-        <section className="rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)] sm:p-6">
+        <section className="ocean-card rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)] sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <ClipboardText weight="fill" className="h-5 w-5 text-[var(--accent-teal)]" aria-hidden="true" />
@@ -273,7 +273,7 @@ export function AmbulanceAssistanceScreen({
           </div>
 
           {/* Active Bed Hold Link inside Checklist */}
-          <div className="mt-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] p-4">
+          <div className="ocean-well mt-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] p-4">
             {activeHold ? (
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <div className="flex items-start gap-2.5">
@@ -340,7 +340,7 @@ export function AmbulanceAssistanceScreen({
                 {nearestEmergencyHospitals.map((hospital) => (
                   <div
                     key={hospital.hospitalId}
-                    className="flex min-w-0 items-center justify-between gap-3 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5"
+                    className="ocean-well ocean-well-interactive flex min-w-0 items-center justify-between gap-3 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5"
                   >
                     <div className="min-w-0 flex-1">
                       <button

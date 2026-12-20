@@ -308,7 +308,7 @@ export function DashboardScreen({
                   className={`rounded-full px-4 py-2 text-xs font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] ${
                     active
                       ? 'bg-[#0B2545] text-white shadow-sm dark:bg-[#1F8A7E] dark:text-[#07111E]'
-                      : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-body)] hover:border-[#1F8A7E]/50 hover:text-[var(--text-primary)]'
+                      : 'ocean-card border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-body)] hover:border-[#1F8A7E]/50 hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {filter.label}
@@ -330,7 +330,7 @@ export function DashboardScreen({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Filter by hospital or specialty..."
                 aria-label="Filter hospitals"
-                className="w-full rounded-full border border-[var(--border-input)] bg-[var(--bg-input)] py-2 pr-8 pl-9 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
+                className="ocean-input w-full rounded-full border border-[var(--border-input)] bg-[var(--bg-input)] py-2 pr-8 pl-9 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
               />
               {searchQuery && (
                 <button
@@ -354,7 +354,7 @@ export function DashboardScreen({
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortOption)}
                 aria-label="Sort hospitals"
-                className="appearance-none rounded-full border border-[var(--border-input)] bg-[var(--bg-input)] py-2 pr-8 pl-9 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[#1F8A7E]/60 focus:border-[#1F8A7E] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25 cursor-pointer"
+                className="ocean-input appearance-none rounded-full border border-[var(--border-input)] bg-[var(--bg-input)] py-2 pr-8 pl-9 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[#1F8A7E]/60 focus:border-[#1F8A7E] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25 cursor-pointer"
               >
                 {SORT_OPTION_LABELS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -373,7 +373,7 @@ export function DashboardScreen({
               type="button"
               onClick={() => void loadData()}
               disabled={isLoading}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-secondary)] transition hover:bg-[var(--bg-surface-muted)] cursor-pointer disabled:opacity-60"
+              className="ocean-card inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-secondary)] transition hover:bg-[var(--bg-surface-muted)] cursor-pointer disabled:opacity-60"
             >
               <ArrowsClockwise weight="bold" className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
@@ -397,7 +397,7 @@ export function DashboardScreen({
               ))}
             </div>
           ) : filteredHospitals.length === 0 ? (
-            <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center">
+            <div className="ocean-card rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center">
               <HospitalIcon weight="fill" className="mx-auto h-9 w-9 text-[var(--text-placeholder)]" />
               <p className="mt-2 font-semibold text-[var(--text-primary)]">
                 No hospitals with available beds matched this filter.
@@ -434,7 +434,7 @@ export function DashboardScreen({
                         handleCardOpen();
                       }
                     }}
-                    className={`flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-[var(--card-border)] bg-[var(--card-bg)] p-5 shadow-[var(--card-shadow)] ${
+                    className={`ocean-card flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-[var(--card-border)] bg-[var(--card-bg)] p-5 shadow-[var(--card-shadow)] ${
                       onSelectHospital
                         ? 'interactive-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E]'
                         : ''
@@ -480,7 +480,7 @@ export function DashboardScreen({
                           href={`tel:${hospital.phone}`}
                           onClick={(e) => e.stopPropagation()}
                           onKeyDown={(e) => e.stopPropagation()}
-                          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#1F8A7E]/12 px-3 py-1.5 text-xs font-semibold text-[var(--accent-teal-strong)] transition hover:bg-[#1F8A7E]/22"
+                          className="ocean-well ocean-well-interactive inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#1F8A7E]/12 px-3 py-1.5 text-xs font-semibold text-[var(--accent-teal-strong)] transition hover:bg-[#1F8A7E]/22"
                         >
                           <Phone weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Call</span>

@@ -1160,7 +1160,10 @@ class StoreError extends Error {
   }
 }
 
-async function bookBed(hospitalIdOrNin, { specialty = null, bedType = null, userId = null } = {}) {
+async function bookBed(
+  hospitalIdOrNin,
+  { specialty = null, bedType = null, userId = null, userProfile = null } = {}
+) {
   const validSpec = specialty && VALID_SPECIALTIES.includes(specialty) ? specialty : null;
   const validBedType = bedType && VALID_BED_TYPES.includes(bedType) ? bedType : null;
 
@@ -1236,6 +1239,7 @@ async function bookBed(hospitalIdOrNin, { specialty = null, bedType = null, user
       bedType: targetBed.bedType,
       expiresAt,
     },
+    userProfile,
   });
 
   const client = getDynamoDocClient();
@@ -1329,7 +1333,11 @@ async function bookBed(hospitalIdOrNin, { specialty = null, bedType = null, user
   };
 }
 
-async function releaseBed(hospitalIdOrNin, bedIdOrCode, { userId = null } = {}) {
+async function releaseBed(
+  hospitalIdOrNin,
+  bedIdOrCode,
+  { userId = null, userProfile = null } = {}
+) {
   if (!bedIdOrCode || typeof bedIdOrCode !== 'string') {
     throw new StoreError('invalid_bed_id', 400, 'bedId is required.');
   }
@@ -1346,7 +1354,7 @@ async function releaseBed(hospitalIdOrNin, bedIdOrCode, { userId = null } = {}) 
 
   if (!targetBed) {
     if (userId) {
-      await clearUserBookingLink(userId).catch(() => null);
+      await clearUserBookingLink(userId, userProfile).catch(() => null);
     }
     return {
       released: false,
@@ -1423,7 +1431,10 @@ async function releaseBed(hospitalIdOrNin, bedIdOrCode, { userId = null } = {}) 
 
   const ownerUserId = targetBed.userId || userId;
   if (ownerUserId) {
-    await clearUserBookingLink(ownerUserId).catch(() => null);
+    await clearUserBookingLink(
+      ownerUserId,
+      ownerUserId === userId ? userProfile : null
+    ).catch(() => null);
   }
 
   return {
@@ -1477,7 +1488,10 @@ async function releaseUserLockedBeds(userId) {
   return releasedCount;
 }
 
-async function joinWaitlist(hospitalIdOrNin, { bedType = null, specialty = null, userId = null } = {}) {
+async function joinWaitlist(
+  hospitalIdOrNin,
+  { bedType = null, specialty = null, userId = null, userProfile = null } = {}
+) {
   const validBedType = bedType && VALID_BED_TYPES.includes(bedType) ? bedType : null;
   const validSpec = specialty && VALID_SPECIALTIES.includes(specialty) ? specialty : null;
 
@@ -1543,16 +1557,7 @@ async function joinWaitlist(hospitalIdOrNin, { bedType = null, specialty = null,
     specialty: validSpec,
     bedType: validBedType,
     linkedNINId: currentHospital.NINId,
-    activeWaitlist: {
-      NINId: currentHospital.NINId,
-      city: currentHospital.city,
-      hospitalName: currentHospital.name,
-      queueToken,
-      bedType: validBedType || shortestAllocatedBed?.bedType || 'emergency',
-      bedId: linkedBedId,
-      joinedAt: nowIso,
-      estimatedWaitMins,
-    },
+    userProfile,
   });
 
   const nextBeds = beds.map((b) =>

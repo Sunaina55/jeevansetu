@@ -541,12 +541,12 @@ export function HospitalDetailScreen({
                   selectedStats.available === 0 ? 'sm:grid-cols-2' : 'grid-cols-1'
                 }`}
               >
-                <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)]">
+                <div className="ocean-card rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)]">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                       Available Beds ({selectionLabel})
                     </span>
-                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#1F8A7E]/15 text-[var(--accent-teal)]">
+                    <div className="ocean-well flex h-10 w-10 items-center justify-center rounded-2xl bg-[#1F8A7E]/15 text-[var(--accent-teal)]">
                       <Bed weight="fill" className="h-5 w-5" aria-hidden="true" />
                     </div>
                   </div>
@@ -586,7 +586,7 @@ export function HospitalDetailScreen({
               </div>
 
               {/* Discharge Banner Pill */}
-              <div className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] px-4 py-2.5 text-center text-xs font-semibold text-[var(--accent-teal-strong)] sm:text-sm">
+              <div className="ocean-well inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] px-4 py-2.5 text-center text-xs font-semibold text-[var(--accent-teal-strong)] sm:text-sm">
                 <Pulse weight="fill" className="h-4 w-4 shrink-0 text-[var(--accent-teal)]" aria-hidden="true" />
                 <span>
                   A patient to be discharged in {hospital.nextDischargeMins ?? 20} mins
@@ -599,7 +599,7 @@ export function HospitalDetailScreen({
               <motion.section
                 initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.98 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="rounded-[28px] border-2 border-[#1F8A7E]/45 bg-[var(--bg-surface)] p-6 shadow-[0_16px_45px_-16px_rgba(31,138,126,0.28)] sm:p-8"
+                className="ocean-card rounded-[28px] border-2 border-[#1F8A7E]/45 bg-[var(--bg-surface)] p-6 shadow-[0_16px_45px_-16px_rgba(31,138,126,0.28)] sm:p-8"
               >
                 <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
                   <div className="space-y-3">
@@ -608,7 +608,7 @@ export function HospitalDetailScreen({
                       Bed Locked ({holdForThisHospital.label})
                     </span>
 
-                    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-modal)] px-5 py-4">
+                    <div className="ocean-well rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-modal)] px-5 py-4">
                       <p className="font-display text-2xl font-extrabold tracking-wider text-[var(--text-primary)] sm:text-3xl">
                         BED ID: {holdForThisHospital.bedId}
                       </p>
@@ -659,7 +659,7 @@ export function HospitalDetailScreen({
                   </div>
 
                   <div className="flex flex-col items-stretch gap-3 sm:min-w-[240px]">
-                    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] px-5 py-3 text-center">
+                    <div className="ocean-well rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] px-5 py-3 text-center">
                       <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                         Hold Expires In
                       </p>
@@ -692,7 +692,7 @@ export function HospitalDetailScreen({
                 </div>
               </motion.section>
             ) : (
-              <section className="rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-[var(--shadow-card)] sm:p-7">
+              <section className="ocean-card rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-[var(--shadow-card)] sm:p-7">
                 <div>
                   <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
                     Select Bed Type or Department
@@ -908,7 +908,7 @@ export function HospitalDetailScreen({
             )}
 
             {/* Nearby Winter Shelters & Attendant Lodges */}
-            <section className="rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-[var(--shadow-card)]">
+            <section className="ocean-card rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-[var(--shadow-card)]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <House weight="fill" className="h-5 w-5 text-[var(--text-secondary)]" aria-hidden="true" />

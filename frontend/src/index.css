@@ -88,49 +88,49 @@
   --bg-atmosphere-teal: rgba(45, 212, 191, 0.08);
   --bg-atmosphere-navy: rgba(56, 189, 248, 0.06);
 
-  --bg-chrome: #0b1626;
-  --bg-chrome-translucent: rgba(11, 22, 38, 0.92);
-  --card-bg: #15253b;
-  --card-bg-hover: #1b2f4a;
-  --card-border: rgba(148, 163, 184, 0.25);
-  --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-  --card-shadow-hover: 0 12px 30px rgba(0, 0, 0, 0.45);
+  --bg-chrome: #031926;
+  --bg-chrome-translucent: rgba(2, 43, 66, 0.82);
+  --card-bg: rgba(2, 43, 66, 0.80);
+  --card-bg-hover: rgba(0, 53, 84, 0.88);
+  --card-border: rgba(0, 109, 164, 0.35);
+  --card-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.45);
+  --card-shadow-hover: 0 16px 36px -12px rgba(0, 0, 0, 0.55);
 
-  --bg-surface: #15253b;
-  --bg-surface-translucent: rgba(11, 22, 38, 0.92);
-  --bg-surface-soft: #101f33;
-  --bg-surface-muted: #1b2f4a;
-  --bg-surface-tint: #0d2b2e;
-  --bg-surface-active: #123e3a;
-  --bg-surface-selected: #11343a;
-  --bg-modal: #112238;
-  --bg-elevated: #182b44;
-  --bg-input: #0a1626;
-  --bg-input-soft: #0c1a2d;
-  --bg-row-subtle: #0f1c2e;
-  --bg-row-subtle-hover: #1c304a;
-  --bg-shelter-row: #0f1c2e;
-  --bg-shelter-row-hover: #1c304a;
-  --border-shelter-row: rgba(148, 163, 184, 0.22);
-  --bg-overlay: rgba(2, 6, 14, 0.72);
+  --bg-surface: rgba(2, 43, 66, 0.80);
+  --bg-surface-translucent: rgba(2, 43, 66, 0.82);
+  --bg-surface-soft: rgba(3, 32, 48, 0.80);
+  --bg-surface-muted: rgba(0, 53, 84, 0.80);
+  --bg-surface-tint: rgba(3, 32, 48, 0.80);
+  --bg-surface-active: rgba(0, 77, 116, 0.72);
+  --bg-surface-selected: rgba(0, 53, 84, 0.88);
+  --bg-modal: rgba(2, 43, 66, 0.86);
+  --bg-elevated: rgba(0, 53, 84, 0.88);
+  --bg-input: rgba(3, 32, 48, 0.80);
+  --bg-input-soft: rgba(3, 32, 48, 0.80);
+  --bg-row-subtle: rgba(3, 32, 48, 0.80);
+  --bg-row-subtle-hover: rgba(0, 53, 84, 0.88);
+  --bg-shelter-row: rgba(3, 32, 48, 0.80);
+  --bg-shelter-row-hover: rgba(0, 53, 84, 0.88);
+  --border-shelter-row: #004D74;
+  --bg-overlay: rgba(2, 10, 18, 0.74);
 
-  --border-subtle: rgba(148, 163, 184, 0.25);
-  --border-soft: rgba(148, 163, 184, 0.2);
-  --border-header: rgba(148, 163, 184, 0.16);
-  --border-input: #2d4769;
-  --border-modal: rgba(148, 163, 184, 0.26);
-  --border-row-subtle: rgba(148, 163, 184, 0.22);
-  --border-strong: #2dd4bf;
+  --border-subtle: rgba(0, 109, 164, 0.35);
+  --border-soft: rgba(0, 109, 164, 0.25);
+  --border-header: rgba(0, 109, 164, 0.28);
+  --border-input: #004D74;
+  --border-modal: rgba(0, 109, 164, 0.35);
+  --border-row-subtle: #004D74;
+  --border-strong: #47C2AE;
 
-  --text-primary: #f1f6fb;
-  --text-secondary: #93c5fd;
-  --text-body: #cbd5e1;
-  --text-muted: #9fb3c8;
-  --text-subtle: #8ca3ba;
-  --text-placeholder: #627b96;
+  --text-primary: #FFFFFF;
+  --text-secondary: #E8F5FA;
+  --text-body: #E8F5FA;
+  --text-muted: #A9C9DC;
+  --text-subtle: #A9C9DC;
+  --text-placeholder: #749CB3;
 
-  --accent-teal: #2dd4bf;
-  --accent-teal-strong: #5eead4;
+  --accent-teal: #47C2AE;
+  --accent-teal-strong: #7CE0D3;
 
   --status-avail-bg: rgba(6, 78, 59, 0.36);
   --status-avail-border: rgba(52, 211, 153, 0.68);
@@ -204,6 +204,94 @@
   line-height: 1.05;
 }
 
+/* Dark Mode Ocean-Blue + Green-Hue Palette for Hospital Staff Portal */
+:root[data-theme="dark"] .staff-portal-theme {
+  --bg-surface: rgba(2, 43, 66, 0.80);
+  --bg-surface-soft: rgba(3, 32, 48, 0.80);
+  --bg-surface-muted: rgba(0, 53, 84, 0.80);
+  --bg-surface-tint: rgba(3, 32, 48, 0.80);
+  --bg-surface-active: rgba(46, 139, 125, 0.22);
+  --bg-input: rgba(3, 32, 48, 0.80);
+  --bg-input-soft: rgba(3, 32, 48, 0.80);
+  --bg-modal: rgba(2, 43, 66, 0.85);
+  --border-subtle: rgba(0, 109, 164, 0.35);
+  --border-soft: rgba(0, 109, 164, 0.32);
+  --border-input: #004D74;
+  --border-modal: rgba(0, 109, 164, 0.38);
+  --text-primary: #FFFFFF;
+  --text-secondary: #A9C9DC;
+  --text-body: #E8F5FA;
+  --text-muted: #A9C9DC;
+  --text-subtle: #A9C9DC;
+  --text-placeholder: #749CB3;
+  --accent-teal: #47C2AE;
+  --accent-teal-strong: #7CE0D3;
+  --shadow-card: 0 20px 50px -16px rgba(0, 0, 0, 0.55);
+}
+
+:root[data-theme="dark"] .staff-right-panel {
+  background: linear-gradient(160deg, rgba(2, 43, 66, 0.80) 0%, rgba(0, 53, 84, 0.80) 100%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+:root[data-theme="dark"] .staff-left-aside {
+  background: linear-gradient(155deg, #003554 0%, #004D74 45%, #1D6E62 100%);
+}
+
+:root[data-theme="dark"] .staff-left-cta-box {
+  background-color: rgba(3, 32, 48, 0.42);
+  border-color: rgba(0, 109, 164, 0.32);
+}
+
+:root[data-theme="dark"] .staff-left-register-btn {
+  background-color: rgba(0, 100, 148, 0.45);
+  border: 1px solid #006DA4;
+  color: #FFFFFF;
+}
+
+:root[data-theme="dark"] .staff-left-register-btn:hover {
+  background-color: #2E8B7D;
+  border-color: #47C2AE;
+}
+
+:root[data-theme="dark"] .staff-input {
+  background-color: rgba(3, 32, 48, 0.80);
+  border-color: #004D74;
+  color: #F0F8FC;
+}
+
+:root[data-theme="dark"] .staff-input option {
+  background-color: #032030;
+  color: #F0F8FC;
+}
+
+:root[data-theme="dark"] .staff-input::placeholder {
+  color: #749CB3;
+}
+
+:root[data-theme="dark"] .staff-input:focus {
+  background-color: rgba(3, 32, 48, 0.92);
+  border-color: #006DA4;
+  box-shadow: 0 0 0 3px rgba(0, 109, 164, 0.3);
+}
+
+:root[data-theme="dark"] .staff-primary-cta {
+  background: linear-gradient(90deg, #004D74 0%, #006DA4 50%, #2E8B7D 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 12px 28px -10px rgba(0, 0, 0, 0.55);
+  transition:
+    transform 0.2s ease,
+    filter 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+:root[data-theme="dark"] .staff-primary-cta:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
 /* Subtle medical grid texture for hero atmosphere */
 .bg-jeevan-atmosphere {
   background-color: var(--bg-page);
@@ -248,13 +336,78 @@
   border-color: #94a3b8;
 }
 
-:root[data-theme="dark"] .interactive-card:hover {
+/* Dark Mode 80% opacity Ocean-Blue translucent cards & inner wells */
+:root[data-theme="dark"] .ocean-card,
+:root[data-theme="dark"] .interactive-card {
+  background-color: transparent;
+  background-image: linear-gradient(160deg, rgba(2, 43, 66, 0.80) 0%, rgba(0, 53, 84, 0.80) 100%);
+  border-color: rgba(0, 109, 164, 0.35);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+:root[data-theme="dark"] .ocean-card-interactive {
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    background-color 0.2s ease,
+    background-image 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+:root[data-theme="dark"] .interactive-card:hover,
+:root[data-theme="dark"] .ocean-card-interactive:hover {
   transform: translateY(-2px);
-  background-color: #1f3554;
+  background-color: transparent;
+  background-image: linear-gradient(160deg, rgba(0, 53, 84, 0.88) 0%, rgba(0, 77, 116, 0.88) 100%);
+  border-color: #006DA4;
   box-shadow:
-    0 0 0 2px #0b1626,
-    0 0 0 3.5px rgba(255, 255, 255, 0.85),
-    0 10px 24px rgba(0, 0, 0, 0.4);
+    0 0 0 1px rgba(0, 109, 164, 0.45),
+    0 12px 28px rgba(0, 0, 0, 0.42);
+}
+
+:root[data-theme="dark"] .ocean-well {
+  background-image: none;
+  background-color: rgba(3, 32, 48, 0.80);
+  border: 1px solid #004D74;
+}
+
+:root[data-theme="dark"] .ocean-well-interactive {
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+:root[data-theme="dark"] .ocean-well-interactive:hover {
+  background-color: rgba(0, 53, 84, 0.88);
+  border-color: #006DA4;
+}
+
+:root[data-theme="dark"] .interactive-card-inner-row:hover {
+  background-color: rgba(0, 53, 84, 0.88);
+  border-color: #006DA4;
+}
+
+:root[data-theme="dark"] .ocean-input {
+  background-color: rgba(3, 32, 48, 0.80);
+  border-color: #004D74;
+  color: #FFFFFF;
+}
+
+:root[data-theme="dark"] .ocean-input option {
+  background-color: #032030;
+  color: #FFFFFF;
+}
+
+:root[data-theme="dark"] .ocean-input::placeholder {
+  color: #749CB3;
+}
+
+:root[data-theme="dark"] .ocean-input:focus {
+  background-color: rgba(3, 32, 48, 0.92);
+  border-color: #006DA4;
+  box-shadow: 0 0 0 3px rgba(0, 109, 164, 0.30);
 }
 
 /* Interactive ward & specialty cards (preserves Red/Amber/Green status border) */
@@ -277,13 +430,18 @@
     0 10px 22px -10px rgba(11, 37, 69, 0.22);
 }
 
+:root[data-theme="dark"] .interactive-bed-card {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
 :root[data-theme="dark"] .interactive-bed-card:hover {
   transform: translateY(-2px);
   filter: brightness(1.16);
   box-shadow:
-    0 0 0 2px #0b1626,
+    0 0 0 2px #022B42,
     0 0 0 3.5px rgba(255, 255, 255, 0.85),
-    0 10px 24px rgba(0, 0, 0, 0.4);
+    0 10px 24px rgba(0, 0, 0, 0.42);
 }
 
 /* Active selection highlight for bed, specialty & lodge cards without altering status borders */

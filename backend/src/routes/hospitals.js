@@ -21,12 +21,23 @@ const {
 
 const router = express.Router();
 
-function extractOptionalUserId(req) {
+function extractOptionalSessionUser(req) {
   const token = req.cookies?.[config.sessionCookieName];
   if (!token) return null;
   try {
     const decoded = jwt.verify(token, config.sessionSecret);
-    return decoded?.sub ? String(decoded.sub) : null;
+    if (!decoded?.sub) return null;
+    const canonicalUserId = String(decoded.sub);
+    return {
+      userId: canonicalUserId,
+      id: canonicalUserId,
+      email: typeof decoded.email === 'string' ? decoded.email : '',
+      name: typeof decoded.name === 'string' ? decoded.name : '',
+      givenName: typeof decoded.givenName === 'string' ? decoded.givenName : '',
+      familyName: typeof decoded.familyName === 'string' ? decoded.familyName : '',
+      picture: typeof decoded.picture === 'string' ? decoded.picture : '',
+      authProvider: 'google',
+    };
   } catch {
     return null;
   }
@@ -133,8 +144,13 @@ async function handleBookBedRoute(req, res) {
     const targetId = req.params.ninId || req.params.id;
     const specialty = typeof req.body?.specialty === 'string' ? req.body.specialty : null;
     const bedType = typeof req.body?.bedType === 'string' ? req.body.bedType : null;
-    const userId = extractOptionalUserId(req);
-    const result = await bookBed(targetId, { specialty, bedType, userId });
+    const sessionUser = extractOptionalSessionUser(req);
+    const result = await bookBed(targetId, {
+      specialty,
+      bedType,
+      userId: sessionUser?.userId || null,
+      userProfile: sessionUser,
+    });
     const hospital = attachDistance(result.hospital, req.query);
 
     return res.status(201).json({
@@ -159,8 +175,11 @@ router.post('/:ninId/book', handleBookBedRoute);
 router.post('/:id/release-bed', async (req, res) => {
   try {
     const bedId = typeof req.body?.bedId === 'string' ? req.body.bedId.trim() : '';
-    const userId = extractOptionalUserId(req);
-    const result = await releaseBed(req.params.id, bedId, { userId });
+    const sessionUser = extractOptionalSessionUser(req);
+    const result = await releaseBed(req.params.id, bedId, {
+      userId: sessionUser?.userId || null,
+      userProfile: sessionUser,
+    });
     const hospital = attachDistance(result.hospital, req.query);
 
     return res.json({
@@ -183,8 +202,13 @@ router.post('/:id/waitlist', async (req, res) => {
   try {
     const bedType = typeof req.body?.bedType === 'string' ? req.body.bedType : null;
     const specialty = typeof req.body?.specialty === 'string' ? req.body.specialty : null;
-    const userId = extractOptionalUserId(req);
-    const result = await joinWaitlist(req.params.id, { bedType, specialty, userId });
+    const sessionUser = extractOptionalSessionUser(req);
+    const result = await joinWaitlist(req.params.id, {
+      bedType,
+      specialty,
+      userId: sessionUser?.userId || null,
+      userProfile: sessionUser,
+    });
     const hospital = attachDistance(result.hospital, req.query);
 
     return res.status(201).json({

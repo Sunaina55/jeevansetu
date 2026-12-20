@@ -272,7 +272,7 @@ export function TriageHubScreen({
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
           aria-label="Hospital and specialty search"
-          className="rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-card)] sm:p-5"
+          className="ocean-card rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-card)] sm:p-5"
         >
           <form
             onSubmit={handleSearchSubmit}
@@ -290,7 +290,7 @@ export function TriageHubScreen({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search hospitals or specialties (e.g., Cardiac, Neuro, Trauma)..."
                 aria-label="Search hospitals or specialties"
-                className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] py-3 pr-14 pl-11 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] transition focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
+                className="ocean-input w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] py-3 pr-14 pl-11 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] transition focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
               />
 
               <button
@@ -315,8 +315,8 @@ export function TriageHubScreen({
                   isListening
                     ? 'border-red-200 bg-red-50 text-red-600 dark:border-red-800/70 dark:bg-red-950/60 dark:text-red-300'
                     : isSpeechSupported
-                    ? 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#1F8A7E]/50 hover:bg-[var(--bg-surface-tint)] hover:text-[var(--accent-teal)]'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] text-[var(--text-placeholder)]'
+                    ? 'ocean-well ocean-well-interactive border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#1F8A7E]/50 hover:bg-[var(--bg-surface-tint)] hover:text-[var(--accent-teal)]'
+                    : 'ocean-well border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] text-[var(--text-placeholder)]'
                 }`}
               >
                 {isListening && (
@@ -445,11 +445,11 @@ export function TriageHubScreen({
                   key={key}
                   type="button"
                   onClick={() => onNavigateToDashboard({ specialty: key })}
-                  className="group flex flex-col justify-between rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-left shadow-[var(--shadow-card)] transition hover:-translate-y-0.5 hover:border-[#1F8A7E]/50 hover:bg-[var(--bg-surface-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
+                  className="ocean-card ocean-card-interactive group flex flex-col justify-between rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-left shadow-[var(--shadow-card)] transition hover:-translate-y-0.5 hover:border-[#1F8A7E]/50 hover:bg-[var(--bg-surface-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
                 >
                   <div>
                     <div className="flex items-center justify-between">
-                      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#134074]/12 to-[#1F8A7E]/18 text-[var(--text-secondary)] transition group-hover:text-[var(--accent-teal)] dark:from-[#1F8A7E]/25 dark:to-[#134074]/30">
+                      <div className="ocean-well flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#134074]/12 to-[#1F8A7E]/18 text-[var(--text-secondary)] transition group-hover:text-[var(--accent-teal)] dark:text-[#47C2AE]">
                         <Icon weight="fill" className="h-[22px] w-[22px]" aria-hidden="true" />
                       </div>
                       <ArrowRight
@@ -470,8 +470,8 @@ export function TriageHubScreen({
                       <span className="h-4 w-28 animate-pulse rounded bg-[var(--bg-surface-muted)]" />
                     ) : (
                       <>
-                        <span className="inline-flex items-center gap-1 font-semibold text-[var(--accent-teal-strong)]">
-                          <Bed weight="fill" className="h-4 w-4" aria-hidden="true" />
+                        <span className="inline-flex items-center gap-1 font-semibold text-[var(--accent-teal-strong)] dark:rounded-full dark:border dark:border-[#004D74] dark:bg-[rgba(3,32,48,0.80)] dark:px-2.5 dark:py-0.5 dark:text-[#7CE0D3]">
+                          <Bed weight="fill" className="h-4 w-4 dark:text-[#47C2AE]" aria-hidden="true" />
                           {stats.beds} bed{stats.beds === 1 ? '' : 's'} live
                         </span>
                         <span className="text-[var(--text-subtle)]">
@@ -491,7 +491,7 @@ export function TriageHubScreen({
           initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35, delay: 0.14 }}
-          className="rounded-[28px] border border-[var(--border-modal)] bg-[var(--bg-modal)] p-5 shadow-[var(--shadow-card)] sm:p-6"
+          className="ocean-card rounded-[28px] border border-[var(--border-modal)] bg-[var(--bg-modal)] p-5 shadow-[var(--shadow-card)] sm:p-6"
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-start gap-3">
@@ -508,13 +508,13 @@ export function TriageHubScreen({
               </div>
             </div>
 
-            <span className="rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface)] px-3 py-1 text-[11px] font-semibold text-[var(--accent-teal-strong)]">
+            <span className="ocean-well rounded-full border border-[#1F8A7E]/30 bg-[var(--bg-surface)] px-3 py-1 text-[11px] font-semibold text-[var(--accent-teal-strong)]">
               Demo triage aid — not a medical diagnosis
             </span>
           </div>
 
           <form onSubmit={handleMatchSpecialist} className="mt-4 space-y-3">
-            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 sm:p-4">
+            <div className="ocean-well rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 sm:p-4">
               <textarea
                 rows={2}
                 value={symptomInput}
@@ -524,7 +524,7 @@ export function TriageHubScreen({
                 }}
                 placeholder="Describe the patient's symptoms or observations..."
                 aria-label="Describe the patient's symptoms or observations"
-                className="w-full resize-none rounded-xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
+                className="ocean-input w-full resize-none rounded-xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
               />
 
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
@@ -537,7 +537,7 @@ export function TriageHubScreen({
                         setSymptomInput(example);
                         setMatchResult(null);
                       }}
-                      className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-3 py-1 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent-teal)] hover:bg-[var(--bg-surface-active)] hover:text-[var(--accent-teal-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
+                      className="ocean-well ocean-well-interactive rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-3 py-1 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent-teal)] hover:bg-[var(--bg-surface-active)] hover:text-[var(--accent-teal-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] cursor-pointer"
                     >
                       {example}
                     </button>
@@ -560,7 +560,7 @@ export function TriageHubScreen({
             <motion.div
               initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              className="mt-4 rounded-2xl border border-[#1F8A7E]/30 bg-[var(--bg-surface)] p-4 shadow-xs sm:p-5"
+              className="ocean-well mt-4 rounded-2xl border border-[#1F8A7E]/30 bg-[var(--bg-surface)] p-4 shadow-xs sm:p-5"
             >
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div className="space-y-1">
