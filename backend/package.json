@@ -1,18 +1,23 @@
 {
-  "name": "backend",
-  "type":"module",
+  "name": "jeevansetu-backend",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "description": "JeevanSetu backend API for Google OAuth authentication, session management, and hospital bed locking.",
+  "main": "src/server.js",
   "type": "commonjs",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "seed": "node src/scripts/seedDatabase.js",
+    "test": "node --test tests/*.test.js"
+  },
   "dependencies": {
-    "@aws-sdk/client-dynamodb": "^3.1193.0",
-    "@aws-sdk/lib-dynamodb": "^3.1193.0"
+    "@aws-sdk/client-dynamodb": "^3.1194.0",
+    "@aws-sdk/lib-dynamodb": "^3.1194.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^4.21.2",
+    "google-auth-library": "^9.15.1",
+    "jsonwebtoken": "^9.0.2"
   }
 }
