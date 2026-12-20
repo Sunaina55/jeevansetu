@@ -4,6 +4,7 @@ const { getHospitalDetail } = require('../services/hospitalStore');
 const {
   StaffAuthError,
   authenticateHospitalStaff,
+  listDistinctHospitalCities,
   listRegisteredHospitals,
   registerStaffForExistingHospital,
   requestPasswordReset,
@@ -49,6 +50,19 @@ function resetLoginRateLimit(key) {
  * Public list of registered active hospitals for the login dropdown.
  * Omits uniqueHospitalId and all staff information.
  */
+router.get('/cities', async (_req, res) => {
+  try {
+    const cities = await listDistinctHospitalCities();
+    return res.json({ cities });
+  } catch (err) {
+    console.error('[staff-auth/cities] Failed to load cities:', err.message);
+    return res.status(500).json({
+      error: 'failed_to_list_cities',
+      message: 'Unable to load hospital cities.',
+    });
+  }
+});
+
 router.get('/hospitals', async (req, res) => {
   try {
     const city = typeof req.query.city === 'string' ? req.query.city.trim() : '';

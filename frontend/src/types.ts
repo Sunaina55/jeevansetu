@@ -183,6 +183,7 @@ export interface RegisteredHospitalOption {
   hospitalId: string;
   hospitalName: string;
   address: string;
+  ninId?: string;
   location: {
     lat: number;
     lng: number;
@@ -219,8 +220,9 @@ export interface StaffAdminContact {
 }
 
 export interface StaffLoginPayload {
-  hospitalName: string;
-  uniqueHospitalId: string;
+  hospitalId?: string;
+  hospitalName?: string;
+  uniqueHospitalId?: string;
   identifier: string;
   password: string;
 }

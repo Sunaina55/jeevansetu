@@ -799,6 +799,7 @@ export function App() {
                   transition={{ duration: 0.25 }}
                 >
                   <HospitalRegistrationScreen
+                    location={userLocation}
                     onBackToLogin={() =>
                       pushAppHistory({
                         jeevanSetuScreen: 'staff-login',
@@ -820,6 +821,7 @@ export function App() {
                   transition={{ duration: 0.25 }}
                 >
                   <HospitalStaffLoginScreen
+                    location={userLocation}
                     onLoginSuccess={handleStaffLoginSuccess}
                     onOpenRegistration={() =>
                       pushAppHistory({

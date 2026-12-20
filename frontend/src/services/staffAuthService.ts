@@ -38,8 +38,35 @@ export interface StaffHospitalDetailResponse {
   staff: HospitalStaffUser;
 }
 
-export async function fetchRegisteredHospitals(): Promise<RegisteredHospitalsResponse> {
-  const res = await fetch(apiUrl('/api/staff-auth/hospitals'), {
+export async function fetchHospitalCities(): Promise<string[]> {
+  const res = await fetch(apiUrl('/api/staff-auth/cities'), {
+    credentials: 'include',
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new StaffApiError(
+      res.status,
+      body.error || 'failed_to_list_cities',
+      body.message || 'Unable to load hospital cities.'
+    );
+  }
+  return Array.isArray(body.cities) ? body.cities : [];
+}
+
+export async function fetchRegisteredHospitals(params?: {
+  city?: string;
+  state?: string;
+  location?: string;
+  q?: string;
+}): Promise<RegisteredHospitalsResponse> {
+  const search = new URLSearchParams();
+  if (params?.city) search.set('city', params.city);
+  if (params?.state) search.set('state', params.state);
+  if (params?.location) search.set('location', params.location);
+  if (params?.q) search.set('q', params.q);
+  const qs = search.toString();
+
+  const res = await fetch(apiUrl(`/api/staff-auth/hospitals${qs ? `?${qs}` : ''}`), {
     credentials: 'include',
   });
   const body = await res.json().catch(() => ({}));

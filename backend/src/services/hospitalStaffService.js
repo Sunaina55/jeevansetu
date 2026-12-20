@@ -202,7 +202,7 @@ async function registerApprovedHospitalAndStaff({ hospital, staff }) {
 
 function mapDynamoHospitalToRecord(item) {
   if (!item) return null;
-  const ninId = item.NINId || item.ninId || null;
+  const ninId = item.NINid || item.NINId || item.ninId || null;
   const stableId = item.hospitalId || (ninId ? String(ninId) : '');
   if (!stableId) return null;
   const uniqueId = item.uniqueHospitalId || stableId;
@@ -217,57 +217,74 @@ function mapDynamoHospitalToRecord(item) {
       city: String(item.district || item.city || item.state || '').trim(),
     },
     phone: item.phone || item.receptionPhone || '',
+    ninId: ninId ? String(ninId).trim() : null,
     status: item.status || 'ACTIVE',
     createdAt: item.createdAt || item.lastUpdated || new Date().toISOString(),
   });
 }
 
-async function listAllRegisteredHospitalsRaw() {
-  const byId = new Map();
-  const state = await ensureStoreInitialized();
-  for (const h of state.hospitals.values()) {
-    byId.set(h.hospitalId, h);
-  }
+async function scanAllDynamoHospitals(client) {
+  const items = [];
+  let exclusiveStartKey = undefined;
 
+  do {
+    const params = {
+      TableName: config.aws.hospitalsTable,
+      ...(exclusiveStartKey ? { ExclusiveStartKey: exclusiveStartKey } : {}),
+    };
+    const res = await client.send(new ScanCommand(params));
+    if (Array.isArray(res.Items)) {
+      items.push(...res.Items);
+    }
+    exclusiveStartKey = res.LastEvaluatedKey;
+  } while (exclusiveStartKey);
+
+  return items;
+}
+
+async function listAllRegisteredHospitalsRaw() {
   const client = getDocClient();
   if (client) {
+    const byId = new Map();
     try {
-  // Load approved hospitals stored in the primary JeevanSetu_Hospitals table
-      const primaryRes = await client.send(
-        new ScanCommand({ TableName: config.aws.hospitalsTable })
-      );
-      if (Array.isArray(primaryRes.Items)) {
-        for (const item of primaryRes.Items) {
-          const rec = mapDynamoHospitalToRecord(item);
-          if (rec) byId.set(rec.hospitalId, rec);
-        }
+      const allItems = await scanAllDynamoHospitals(client);
+      for (const item of allItems) {
+        const rec = mapDynamoHospitalToRecord(item);
+        if (rec) byId.set(rec.hospitalId, rec);
       }
     } catch (err) {
       console.warn('[hospitalStaffService] DynamoDB Hospitals scan fallback:', err.message);
     }
 
-    try {
-      const result = await client.send(
-        new ScanCommand({ TableName: config.aws.registeredHospitalsTable })
-      );
-      if (Array.isArray(result.Items)) {
-        for (const item of result.Items) {
-          const rec = createHospitalRecord(item);
-          byId.set(rec.hospitalId, rec);
-        }
-      }
-    } catch (err) {
-      // RegisteredHospitals table is optional if approved hospitals are stored directly in Hospitals
-      if (err?.name !== 'ResourceNotFoundException') {
-        console.warn(
-          '[hospitalStaffService] DynamoDB RegisteredHospitals fallback:',
-          err.message
-        );
-      }
+    if (byId.size > 0) {
+      return Array.from(byId.values());
     }
   }
 
-  return Array.from(byId.values());
+  const state = await ensureStoreInitialized();
+  return Array.from(state.hospitals.values());
+}
+
+async function listDistinctHospitalCities() {
+  const all = await listAllRegisteredHospitalsRaw();
+  const cityMap = new Map();
+
+  for (const h of all) {
+    if (h.status !== 'ACTIVE') continue;
+    const rawCity = String(h.location?.city || '').trim();
+    if (!rawCity) continue;
+    const normalizedKey = normalizeLocationToken(rawCity);
+    if (!normalizedKey) continue;
+    if (!cityMap.has(normalizedKey)) {
+      // Preserve clean title-cased display label
+      const label = rawCity
+        .replace(/\s+/g, ' ')
+        .replace(/\b\w/g, (c) => c.toUpperCase());
+      cityMap.set(normalizedKey, label);
+    }
+  }
+
+  return Array.from(cityMap.values()).sort((a, b) => a.localeCompare(b));
 }
 
 async function listAllStaffRaw() {
@@ -297,12 +314,23 @@ async function listAllStaffRaw() {
   return Array.from(byId.values());
 }
 
+const CITY_ALIASES = {
+  'new delhi': 'delhi',
+  'delhi ncr': 'delhi',
+  'ncr': 'delhi',
+  bengaluru: 'bangalore',
+  bombay: 'mumbai',
+  calcutta: 'kolkata',
+  madras: 'chennai',
+};
+
 function normalizeLocationToken(value) {
-  return String(value || '')
+  const normalized = String(value || '')
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+  return CITY_ALIASES[normalized] || normalized;
 }
 
 function hospitalMatchesLocation(hospital, { city = '', state = '', location = '' } = {}) {
@@ -438,36 +466,42 @@ function generateSecureStaffLoginId(hospital) {
   return `JS-${cityCode}-${randomDigits}`;
 }
 
+const FIXED_STAFF_EMAIL = 'ksakshi2106@gmail.com';
+
 /**
- * Registers a staff account linked to an EXISTING hospital in JeevanSetu_Hospitals.
- * Never creates duplicate hospital records and never modifies hospital capacity data.
+ * Registers a staff account linked to an EXISTING hospital in DynamoDB.
+ * - Never generates a replacement hospitalId (uses the exact existing hospitalId).
+ * - Never creates a duplicate hospital record or modifies bed counts.
+ * - Verifies that the entered NINid matches the selected hospital's NINid.
+ * - Enforces uniqueness by (hospitalId, FIXED_STAFF_EMAIL).
  */
 async function registerStaffForExistingHospital({
   hospitalId,
-  licenceNumber,
-  staffEmail,
+  ninId,
+  NINid,
+  NINId,
+  licenceNumber = '',
+  staffEmail = FIXED_STAFF_EMAIL,
   staffName = '',
   password,
   confirmPassword,
 }) {
   const cleanHospitalId = typeof hospitalId === 'string' ? hospitalId.trim() : '';
+  const cleanNinId = String(ninId || NINid || NINId || '').trim();
   const cleanLicence = typeof licenceNumber === 'string' ? licenceNumber.trim().toUpperCase() : '';
-  const cleanEmail = typeof staffEmail === 'string' ? staffEmail.trim().toLowerCase() : '';
+  const cleanEmail = FIXED_STAFF_EMAIL;
   const cleanName =
     typeof staffName === 'string' && staffName.trim()
       ? staffName.trim()
-      : cleanEmail.split('@')[0] || 'Hospital Staff';
+      : 'Hospital Staff';
   const cleanPassword = typeof password === 'string' ? password : '';
   const cleanConfirm = typeof confirmPassword === 'string' ? confirmPassword : '';
 
   if (!cleanHospitalId) {
     throw new StaffAuthError(400, 'missing_hospital', 'Please select your registered hospital.');
   }
-  if (cleanLicence.length < 4) {
-    throw new StaffAuthError(400, 'invalid_licence', 'Please enter a valid hospital licence number.');
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-    throw new StaffAuthError(400, 'invalid_email', 'Please enter a valid staff email address.');
+  if (!cleanNinId && !cleanLicence) {
+    throw new StaffAuthError(400, 'missing_ninid', 'Please enter the Hospital NINid.');
   }
   if (cleanPassword.length < 8) {
     throw new StaffAuthError(400, 'weak_password', 'Password must be at least 8 characters long.');
@@ -476,7 +510,7 @@ async function registerStaffForExistingHospital({
     throw new StaffAuthError(400, 'password_mismatch', 'Password and Confirm Password do not match.');
   }
 
-  // Verify the selected hospital exists and is active in JeevanSetu_Hospitals
+  // Retrieve the exact existing hospital record from DynamoDB / store
   const hospital = await getHospitalRecordById(cleanHospitalId);
   if (!hospital || hospital.status !== 'ACTIVE') {
     throw new StaffAuthError(
@@ -486,85 +520,81 @@ async function registerStaffForExistingHospital({
     );
   }
 
-  // Prevent duplicate staff accounts for the same email
-  const existingStaff = await findStaffByIdentifier(cleanEmail);
-  if (existingStaff) {
+  // Verify entered NINid matches the selected hospital's NINid when provided
+  if (cleanNinId) {
+    if (!hospital.ninId || !timingSafeStringEqual(cleanNinId, String(hospital.ninId).trim())) {
+      throw new StaffAuthError(
+        401,
+        'invalid_ninid',
+        'The entered Hospital NINid does not match the selected hospital.'
+      );
+    }
+  }
+
+  // Prevent duplicate staff registration for the SAME hospital + fixed email
+  const allStaff = await listAllStaffRaw();
+  const duplicateForHospital = allStaff.find(
+    (s) => s.hospitalId === hospital.hospitalId && s.email === cleanEmail
+  );
+  if (duplicateForHospital) {
     throw new StaffAuthError(
       409,
-      'duplicate_staff_email',
-      'A staff account with this email address already exists.'
+      'duplicate_staff_registration',
+      'A staff account is already registered for this hospital and email.'
     );
   }
 
   const passwordHash = await hashPassword(cleanPassword);
+  const staffId = `staff_${hospital.hospitalId}`;
+  const staffRecord = createHospitalStaffRecord({
+    staffId,
+    name: cleanName || `${hospital.hospitalName} Staff`,
+    email: cleanEmail,
+    username: hospital.hospitalId.toLowerCase(),
+    passwordHash,
+    hospitalId: hospital.hospitalId,
+    ninId: hospital.ninId || cleanNinId || null,
+    licenceNumber: cleanLicence || '',
+    role: 'ADMIN',
+    status: 'ACTIVE',
+  });
+
   const client = getDocClient();
   const state = await ensureStoreInitialized();
 
-  // Retry with cryptographically secure random IDs until unique (enforced by DynamoDB ConditionExpression)
-  const MAX_RETRIES = 10;
-  for (let attempt = 0; attempt < MAX_RETRIES; attempt += 1) {
-    const generatedStaffId = generateSecureStaffLoginId(hospital);
-    const staffRecord = createHospitalStaffRecord({
-      staffId: generatedStaffId,
-      name: cleanName,
-      email: cleanEmail,
-      username: generatedStaffId.toLowerCase(),
-      passwordHash,
-      hospitalId: hospital.hospitalId,
-      licenceNumber: cleanLicence,
-      role: 'ADMIN',
-      status: 'ACTIVE',
-    });
-
-    if (client) {
-      try {
-        await client.send(
-          new PutCommand({
-            TableName: config.aws.hospitalStaffTable,
-            Item: staffRecord,
-            ConditionExpression: 'attribute_not_exists(staffId)',
-          })
+  if (client) {
+    try {
+      await client.send(
+        new PutCommand({
+          TableName: config.aws.hospitalStaffTable,
+          Item: staffRecord,
+          ConditionExpression: 'attribute_not_exists(staffId)',
+        })
+      );
+    } catch (err) {
+      if (err?.name === 'ConditionalCheckFailedException') {
+        throw new StaffAuthError(
+          409,
+          'duplicate_staff_registration',
+          'A staff account is already registered for this hospital and email.'
         );
-        state.staff.set(staffRecord.staffId, staffRecord);
-        return {
-          registered: true,
-          staffId: staffRecord.staffId,
-          staffLoginId: staffRecord.staffId,
-          hospitalId: hospital.hospitalId,
-          hospitalName: hospital.hospitalName,
-          staffEmail: staffRecord.email,
-          status: 'ACTIVE',
-          message: 'Staff account created and linked to your existing hospital.',
-        };
-      } catch (err) {
-        if (err?.name === 'ConditionalCheckFailedException') {
-          continue; // Collision on random ID — retry
-        }
-        throw err;
       }
-    } else {
-      if (state.staff.has(generatedStaffId)) {
-        continue;
-      }
-      state.staff.set(staffRecord.staffId, staffRecord);
-      return {
-        registered: true,
-        staffId: staffRecord.staffId,
-        staffLoginId: staffRecord.staffId,
-        hospitalId: hospital.hospitalId,
-        hospitalName: hospital.hospitalName,
-        staffEmail: staffRecord.email,
-        status: 'ACTIVE',
-        message: 'Staff account created and linked to your existing hospital.',
-      };
+      throw err;
     }
   }
 
-  throw new StaffAuthError(
-    500,
-    'staff_id_generation_failed',
-    'Could not generate a unique staff login ID. Please try again.'
-  );
+  state.staff.set(staffRecord.staffId, staffRecord);
+
+  return {
+    registered: true,
+    hospitalId: hospital.hospitalId,
+    uniqueHospitalId: hospital.uniqueHospitalId || hospital.hospitalId,
+    hospitalName: hospital.hospitalName,
+    staffEmail: staffRecord.email,
+    staffId: staffRecord.staffId,
+    status: 'ACTIVE',
+    message: 'Hospital Staff Registration Successful!',
+  };
 }
 
 async function findStaffByIdentifier(identifier) {
@@ -683,11 +713,11 @@ async function authenticateHospitalStaff({
   const cleanIdentifier = typeof identifier === 'string' ? identifier.trim().toLowerCase() : '';
   const cleanPassword = typeof password === 'string' ? password : '';
 
-  if ((!cleanHospitalName && !cleanHospitalId) || !cleanUniqueId || !cleanIdentifier || !cleanPassword) {
+  if ((!cleanHospitalName && !cleanHospitalId) || !cleanIdentifier || !cleanPassword) {
     throw new StaffAuthError(
       400,
       'missing_fields',
-      'Hospital name, Unique Hospital ID, staff email/username, and password are all required.'
+      'Hospital, staff email, and password are all required.'
     );
   }
 
@@ -699,7 +729,7 @@ async function authenticateHospitalStaff({
     throw new StaffAuthError(401, 'invalid_credentials', GENERIC_AUTH_FAILURE);
   }
 
-  if (!timingSafeStringEqual(cleanUniqueId, hospital.uniqueHospitalId)) {
+  if (cleanUniqueId && !timingSafeStringEqual(cleanUniqueId, hospital.uniqueHospitalId)) {
     throw new StaffAuthError(401, 'invalid_credentials', GENERIC_AUTH_FAILURE);
   }
 
@@ -791,6 +821,7 @@ module.exports = {
   REGISTERED_HOSPITAL_SEEDS,
   INITIAL_STAFF_SEED_PASSWORD,
   listRegisteredHospitals,
+  listDistinctHospitalCities,
   getHospitalRecordById,
   getStaffRecordById,
   findStaffByIdentifier,

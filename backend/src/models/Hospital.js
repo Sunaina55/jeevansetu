@@ -11,6 +11,7 @@ function createHospitalRecord({
   address,
   location,
   phone = '',
+  ninId = null,
   status = 'ACTIVE',
   createdAt = new Date().toISOString(),
 }) {
@@ -39,6 +40,7 @@ function createHospitalRecord({
       city: String(location?.city || '').trim(),
     },
     phone: String(phone || '').trim(),
+    ...(ninId ? { ninId: String(ninId).trim() } : {}),
     status: normalizedStatus,
     createdAt,
   };
@@ -54,6 +56,7 @@ function toPublicHospitalOption(hospital) {
     hospitalName: hospital.hospitalName,
     address: hospital.address,
     location: hospital.location,
+    ...(hospital.ninId ? { ninId: hospital.ninId } : {}),
     status: hospital.status,
   };
 }

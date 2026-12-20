@@ -382,37 +382,34 @@ test('Staff login verifies manually entered hospitalName matches the supplied un
   assert.equal(missingNameRes.status, 400);
 });
 
-test('Existing-hospital staff registration generates secure random JS-CITY-XXXX ID without modifying hospital', async () => {
+test('Existing-hospital staff registration returns existing hospitalId, enforces NINid when present, and blocks duplicates', async () => {
   await resetStaffStore();
   const app = createApp();
 
+  // Register using licenceNumber fallback (seeded hosp_2 has no NINid in memory)
   const regRes = await invokeApp(app, {
     method: 'POST',
     url: '/api/staff-auth/register-existing',
     body: {
-      hospitalId: 'hosp_1',
+      hospitalId: 'hosp_2',
       licenceNumber: 'WB-CEA-2026-8899',
-      staffName: 'Dr. Kavita Roy',
-      staffEmail: 'kavita.roy@sskm.jeevansetu.in',
       password: 'StrongPassword!99',
       confirmPassword: 'StrongPassword!99',
     },
   });
   assert.equal(regRes.status, 201);
   assert.equal(regRes.json.registered, true);
-  assert.match(regRes.json.staffLoginId, /^JS-[A-Z]{3}-\d{4}$/);
-  assert.equal(regRes.json.hospitalId, 'hosp_1');
-  assert.equal(regRes.json.staffEmail, 'kavita.roy@sskm.jeevansetu.in');
+  assert.equal(regRes.json.hospitalId, 'hosp_2');
+  assert.equal(regRes.json.staffEmail, 'ksakshi2106@gmail.com');
   assert.equal(regRes.json.passwordHash, undefined);
 
-  // Duplicate email is rejected
+  // Duplicate registration for the SAME hospital and fixed email is rejected
   const dupRes = await invokeApp(app, {
     method: 'POST',
     url: '/api/staff-auth/register-existing',
     body: {
-      hospitalId: 'hosp_1',
+      hospitalId: 'hosp_2',
       licenceNumber: 'WB-CEA-2026-8899',
-      staffEmail: 'kavita.roy@sskm.jeevansetu.in',
       password: 'StrongPassword!99',
       confirmPassword: 'StrongPassword!99',
     },
@@ -425,28 +422,25 @@ test('Existing-hospital staff registration generates secure random JS-CITY-XXXX 
     url: '/api/staff-auth/register-existing',
     body: {
       hospitalId: 'hosp_does_not_exist',
-      licenceNumber: 'WB-CEA-2026-8899',
-      staffEmail: 'new@unknown.org',
+      ninId: '1234567890',
       password: 'StrongPassword!99',
       confirmPassword: 'StrongPassword!99',
     },
   });
   assert.equal(missingHosp.status, 404);
 
-  // Can log in using the generated staffLoginId as identifier
-  const loginRes = await invokeApp(app, {
+  // Wrong NINid is rejected when hospital has no matching NINid
+  const badNin = await invokeApp(app, {
     method: 'POST',
-    url: '/api/staff-auth/login',
+    url: '/api/staff-auth/register-existing',
     body: {
-      hospitalName: 'SSKM Hospital (IPGMER)',
-      uniqueHospitalId: 'JS-HOSP-SSKM-001',
-      identifier: regRes.json.staffLoginId,
+      hospitalId: 'hosp_1',
+      ninId: '0000000000',
       password: 'StrongPassword!99',
+      confirmPassword: 'StrongPassword!99',
     },
   });
-  assert.equal(loginRes.status, 200);
-  assert.equal(loginRes.json.authenticated, true);
-  assert.equal(loginRes.json.staff.hospitalId, 'hosp_1');
+  assert.equal(badNin.status, 401);
 });
 
 test('POST /api/staff-auth/forgot-password returns generic non-enumerating confirmation', async () => {

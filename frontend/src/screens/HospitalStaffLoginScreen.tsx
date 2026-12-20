@@ -1,30 +1,39 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
+  AlertCircle,
   ArrowLeft,
-  CircleNotch,
-  CheckCircle,
-  Envelope,
+  Building2,
+  CheckCircle2,
   Eye,
-  EyeSlash,
-  Hospital as HospitalIcon,
-  Key,
+  EyeOff,
+  Loader2,
   Lock,
+  Mail,
+  MapPin,
   Phone,
   ShieldCheck,
   UserCheck,
-  WarningCircle,
   X,
-} from '@phosphor-icons/react';
-import type { StaffAdminContact, StaffSession } from '../types';
+} from 'lucide-react';
+import type {
+  RegisteredHospitalOption,
+  StaffAdminContact,
+  StaffSession,
+  UserLocation,
+} from '../types';
 import {
+  fetchHospitalCities,
+  fetchRegisteredHospitals,
   loginHospitalStaff,
   requestStaffPasswordReset,
 } from '../services/staffAuthService';
 import { JeevanSetuLogo } from '../components/JeevanSetuLogo';
-import { ThemeToggleButton } from '../components/ThemeToggleButton';
+
+const FIXED_STAFF_EMAIL = 'ksakshi2106@gmail.com';
 
 interface HospitalStaffLoginScreenProps {
+  location: UserLocation;
   onLoginSuccess: (session: StaffSession) => void;
   onOpenRegistration: () => void;
   onBack: () => void;
@@ -45,13 +54,19 @@ export function HospitalStaffLoginScreen({
     email: 'admin@jeevansetu.org',
     phone: '+91-33-4000-7388',
   });
-  const registrationNotice =
-    'Register your hospital directly to receive your Unique Hospital ID and immediately activate your staff login account.';
+
+  // Two dependent dropdowns matching Registration screen (independent of Active Location)
+  const [cities, setCities] = useState<string[]>([]);
+  const [isLoadingCities, setIsLoadingCities] = useState(true);
+  const [selectedCity, setSelectedCity] = useState('');
+
+  const [hospitals, setHospitals] = useState<RegisteredHospitalOption[]>([]);
+  const [isLoadingHospitals, setIsLoadingHospitals] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Login form state
-  const [hospitalName, setHospitalName] = useState('');
-  const [uniqueHospitalId, setUniqueHospitalId] = useState('');
-  const [identifier, setIdentifier] = useState('');
+  const [selectedHospitalId, setSelectedHospitalId] = useState('');
+  const [identifier, setIdentifier] = useState(FIXED_STAFF_EMAIL);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -59,11 +74,73 @@ export function HospitalStaffLoginScreen({
 
   // Forgot password modal state
   const [isForgotOpen, setIsForgotOpen] = useState(false);
-  const [resetEmail, setResetEmail] = useState('');
+  const [resetEmail, setResetEmail] = useState(FIXED_STAFF_EMAIL);
   const [resetHospitalId, setResetHospitalId] = useState('');
   const [isResetSubmitting, setIsResetSubmitting] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
   const [resetSuccess, setResetSuccess] = useState<string | null>(null);
+
+  // 1. Fetch distinct cities from DynamoDB JeevanSetu_Hospitals on mount
+  useEffect(() => {
+    let cancelled = false;
+    setIsLoadingCities(true);
+    setLoadError(null);
+    fetchHospitalCities()
+      .then((list) => {
+        if (!cancelled) setCities(list);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setCities([]);
+          setLoadError(
+            err instanceof Error ? err.message : 'Unable to load cities from database.'
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingCities(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // 2. Fetch hospitals matching the selected city from DynamoDB
+  useEffect(() => {
+    if (!selectedCity) {
+      setHospitals([]);
+      setSelectedHospitalId('');
+      setIsLoadingHospitals(false);
+      return;
+    }
+
+    let cancelled = false;
+    setIsLoadingHospitals(true);
+    setLoadError(null);
+    setSelectedHospitalId('');
+    fetchRegisteredHospitals({ city: selectedCity })
+      .then((res) => {
+        if (!cancelled) setHospitals(res.hospitals);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setHospitals([]);
+          setLoadError(
+            err instanceof Error
+              ? err.message
+              : 'Unable to load hospitals for the selected city.'
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingHospitals(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCity]);
+
+  const selectedHospital = hospitals.find((h) => h.hospitalId === selectedHospitalId) || null;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -72,16 +149,16 @@ export function HospitalStaffLoginScreen({
     setErrorMessage(null);
     if (onDismissNotice) onDismissNotice();
 
-    if (!hospitalName.trim()) {
-      setErrorMessage('Please enter your registered hospital name.');
+    if (!selectedCity) {
+      setErrorMessage('Please select a city.');
       return;
     }
-    if (!uniqueHospitalId.trim()) {
-      setErrorMessage('Please enter your assigned Unique Hospital ID.');
+    if (!selectedHospital) {
+      setErrorMessage('Please select your hospital name.');
       return;
     }
     if (!identifier.trim()) {
-      setErrorMessage('Please enter your staff email or username.');
+      setErrorMessage('Please enter your staff email.');
       return;
     }
     if (!password) {
@@ -92,8 +169,8 @@ export function HospitalStaffLoginScreen({
     setIsSubmitting(true);
     try {
       const session = await loginHospitalStaff({
-        hospitalName: hospitalName.trim(),
-        uniqueHospitalId: uniqueHospitalId.trim().toUpperCase(),
+        hospitalId: selectedHospital.hospitalId,
+        hospitalName: selectedHospital.hospitalName,
         identifier: identifier.trim(),
         password,
       });
@@ -146,38 +223,37 @@ export function HospitalStaffLoginScreen({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[#1F8A7E]/40 hover:bg-[var(--bg-surface-tint)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#0B2545]/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#134074] transition hover:border-[#1F8A7E]/40 hover:bg-[#F4FAF9] hover:text-[#0B2545] cursor-pointer"
           >
-            <ArrowLeft weight="bold" className="h-3.5 w-3.5" aria-hidden="true" />
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back</span>
           </button>
 
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#1F8A7E]/25 bg-[var(--bg-surface-tint)] px-3 py-1 text-xs font-semibold text-[var(--accent-teal-strong)]">
-              <ShieldCheck weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Protected Hospital Desk</span>
-            </span>
-            <ThemeToggleButton />
-          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#1F8A7E]/25 bg-[#F4FAF9] px-3 py-1 text-xs font-semibold text-[#0F766E]">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Protected Hospital Desk</span>
+          </span>
         </div>
 
         <motion.div
           initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-          className="grid overflow-hidden rounded-[28px] border border-[var(--border-soft)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] lg:grid-cols-12"
+          className="grid overflow-hidden rounded-[28px] border border-[#DCE7F2] bg-white shadow-[0_20px_50px_-18px_rgba(11,37,69,0.22)] lg:grid-cols-12"
         >
           {/* Left Institutional Security Panel */}
           <aside className="flex flex-col justify-between bg-gradient-to-br from-[#0B2545] via-[#134074] to-[#176B63] p-6 text-white sm:p-8 lg:col-span-5">
             <div>
-              <JeevanSetuLogo size="sm" variant="on-dark" />
+              <div className="inline-flex rounded-2xl bg-white/95 px-3 py-2 shadow-sm">
+                <JeevanSetuLogo size="sm" />
+              </div>
 
               <span className="mt-6 inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-xs font-medium text-[#B8F2E6]">
-                <Lock weight="fill" className="h-3.5 w-3.5" aria-hidden="true" />
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                 Authorized Personnel Only
               </span>
 
-              <h1 className="font-garamond mt-4 text-[1.95rem] text-white sm:text-[2.25rem]">
+              <h1 className="font-display mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
                 Hospital Staff Authentication
               </h1>
               <p className="mt-2.5 text-sm leading-relaxed text-white/80">
@@ -187,14 +263,14 @@ export function HospitalStaffLoginScreen({
 
               <div className="mt-6 space-y-3 border-t border-white/15 pt-5 text-xs text-white/85">
                 <div className="flex items-start gap-2.5">
-                  <ShieldCheck weight="fill" className="mt-0.5 h-4 w-4 shrink-0 text-[#7CE3D3]" />
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#7CE3D3]" />
                   <p>
                     Server-verified institutional binding ensures staff can only view and update
                     their own hospital&apos;s bed availability and patient holds.
                   </p>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <UserCheck weight="fill" className="mt-0.5 h-4 w-4 shrink-0 text-[#7CE3D3]" />
+                  <UserCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#7CE3D3]" />
                   <p>
                     Encrypted HttpOnly sessions automatically expire after 8 hours to protect shared
                     reception terminals.
@@ -203,27 +279,27 @@ export function HospitalStaffLoginScreen({
               </div>
             </div>
 
-            {/* New Hospital Registration CTA */}
+            {/* Register Staff Account CTA */}
             <div className="mt-8 space-y-3 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-xs">
-              <p className="text-xs font-bold uppercase tracking-wider text-[#B8F2E6]">
-                New Hospital Onboarding
+              <p className="text-xs leading-relaxed text-white/85">
+                Authorized staff for an existing hospital in the JeevanSetu directory can create
+                their login credentials here.
               </p>
-              <p className="text-xs leading-relaxed text-white/85">{registrationNotice}</p>
               <button
                 type="button"
                 onClick={onOpenRegistration}
                 className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-bold text-[#0B2545] shadow-sm transition hover:bg-[#E7F5F2] cursor-pointer"
               >
-                <HospitalIcon weight="fill" className="h-4 w-4 text-[#1F8A7E]" aria-hidden="true" />
-                <span>Register Your Hospital</span>
+                <UserCheck className="h-4 w-4 text-[#1F8A7E]" aria-hidden="true" />
+                <span>Register Staff Account</span>
               </button>
               <div className="space-y-1 pt-1 text-[11px] text-white/85">
                 <p className="flex items-center gap-1.5">
-                  <Envelope weight="fill" className="h-3.5 w-3.5 text-[#7CE3D3]" aria-hidden="true" />
+                  <Mail className="h-3 w-3 text-[#7CE3D3]" aria-hidden="true" />
                   <span>{adminContact.email}</span>
                 </p>
                 <p className="flex items-center gap-1.5">
-                  <Phone weight="fill" className="h-3.5 w-3.5 text-[#7CE3D3]" aria-hidden="true" />
+                  <Phone className="h-3 w-3 text-[#7CE3D3]" aria-hidden="true" />
                   <span>{adminContact.phone}</span>
                 </p>
               </div>
@@ -232,24 +308,22 @@ export function HospitalStaffLoginScreen({
 
           {/* Right Login Form Panel */}
           <section className="p-6 sm:p-8 lg:col-span-7">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h2 className="font-garamond text-[1.75rem] text-[var(--text-primary)] sm:text-[1.95rem]">
-                  Staff Portal Sign In
-                </h2>
-                <p className="mt-1 text-xs text-[var(--text-subtle)] sm:text-sm">
-                  All four credentials are verified together before access is granted.
-                </p>
-              </div>
+            <div>
+              <h2 className="font-display text-xl font-bold text-[#0B2545] sm:text-2xl">
+                Staff Portal Sign In
+              </h2>
+              <p className="mt-1 text-xs text-[#627D98] sm:text-sm">
+                Select your city and hospital, then enter your password to sign in.
+              </p>
             </div>
 
             {sessionNotice && (
               <div
                 role="status"
-                className="mt-5 flex items-start justify-between gap-2 rounded-2xl border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] px-4 py-3 text-xs font-medium text-[var(--accent-teal-strong)] sm:text-sm"
+                className="mt-5 flex items-start justify-between gap-2 rounded-2xl border border-[#1F8A7E]/30 bg-[#F4FAF9] px-4 py-3 text-xs font-medium text-[#0F766E] sm:text-sm"
               >
                 <div className="flex items-start gap-2">
-                  <CheckCircle weight="fill" className="mt-0.5 h-4 w-4 shrink-0" />
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{sessionNotice}</span>
                 </div>
                 {onDismissNotice && (
@@ -259,87 +333,109 @@ export function HospitalStaffLoginScreen({
                     aria-label="Dismiss notice"
                     className="rounded-full p-0.5 hover:bg-[#1F8A7E]/10 cursor-pointer"
                   >
-                    <X weight="bold" className="h-3.5 w-3.5" />
+                    <X className="h-3.5 w-3.5" />
                   </button>
                 )}
               </div>
             )}
 
-            {errorMessage && (
+            {(errorMessage || loadError) && (
               <div
                 role="alert"
-                className="mt-5 flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700 dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-200 sm:text-sm"
+                className="mt-5 flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700 sm:text-sm"
               >
-                <WarningCircle weight="fill" className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{errorMessage}</span>
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{errorMessage || loadError}</span>
               </div>
             )}
 
             <form onSubmit={(e) => void handleSubmit(e)} className="mt-6 space-y-4" noValidate>
-              {/* Hospital Name Input */}
+              {/* Dropdown 1: SELECT CITY */}
+              <div>
+                <label
+                  htmlFor="login-city-dropdown"
+                  className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#334E68]"
+                >
+                  <MapPin className="h-3.5 w-3.5 text-[#1F8A7E]" aria-hidden="true" />
+                  Select City
+                </label>
+                <select
+                  id="login-city-dropdown"
+                  value={selectedCity}
+                  onChange={(e) => {
+                    setSelectedCity(e.target.value);
+                    setSelectedHospitalId('');
+                    setErrorMessage(null);
+                  }}
+                  disabled={isLoadingCities || isSubmitting}
+                  required
+                  className="w-full rounded-2xl border border-[#BCCCDC] bg-[#F8FBFE] px-4 py-3 text-sm font-medium text-[#0B2545] transition focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25 disabled:opacity-60"
+                >
+                  <option value="">
+                    {isLoadingCities
+                      ? 'Loading cities from database…'
+                      : cities.length === 0
+                      ? 'No cities found in database'
+                      : 'Select a city'}
+                  </option>
+                  {cities.map((city) => (
+                    <option key={city} value={city}>
+                      {city}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Dropdown 2: SELECT HOSPITAL NAME */}
               <div>
                 <label
                   htmlFor="staff-login-hospital"
-                  className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--text-body)]"
+                  className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#334E68]"
                 >
-                  <HospitalIcon weight="fill" className="h-3.5 w-3.5 text-[var(--accent-teal)]" aria-hidden="true" />
-                  Hospital Name
+                  <Building2 className="h-3.5 w-3.5 text-[#1F8A7E]" aria-hidden="true" />
+                  Select Hospital Name
                 </label>
-                <input
+                <select
                   id="staff-login-hospital"
-                  type="text"
-                  autoComplete="organization"
-                  placeholder="Enter your registered hospital name"
-                  value={hospitalName}
+                  value={selectedHospitalId}
                   onChange={(e) => {
-                    setHospitalName(e.target.value);
+                    setSelectedHospitalId(e.target.value);
                     setErrorMessage(null);
                   }}
-                  disabled={isSubmitting}
+                  disabled={!selectedCity || isLoadingHospitals || isSubmitting}
                   required
-                  className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] px-4 py-3 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] transition focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25 disabled:opacity-60"
-                />
-              </div>
-
-              {/* Unique Hospital ID */}
-              <div>
-                <label
-                  htmlFor="staff-login-unique-id"
-                  className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--text-body)]"
+                  className="w-full rounded-2xl border border-[#BCCCDC] bg-[#F8FBFE] px-4 py-3 text-sm font-medium text-[#0B2545] transition focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25 disabled:opacity-60"
                 >
-                  <Key weight="fill" className="h-3.5 w-3.5 text-[var(--accent-teal)]" aria-hidden="true" />
-                  Unique Hospital ID
-                </label>
-                <input
-                  id="staff-login-unique-id"
-                  type="text"
-                  autoComplete="off"
-                  placeholder="e.g. JS-HOSP-SSKM-001"
-                  value={uniqueHospitalId}
-                  onChange={(e) => {
-                    setUniqueHospitalId(e.target.value.toUpperCase());
-                    setErrorMessage(null);
-                  }}
-                  disabled={isSubmitting}
-                  required
-                  className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] px-4 py-3 font-mono text-sm font-semibold tracking-wide text-[var(--text-primary)] placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:text-[var(--text-placeholder)] transition focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25 disabled:opacity-60"
-                />
+                  <option value="">
+                    {!selectedCity
+                      ? 'Select a city first'
+                      : isLoadingHospitals
+                      ? `Loading hospitals in ${selectedCity}…`
+                      : hospitals.length === 0
+                      ? 'No hospitals found in this city.'
+                      : 'Select your hospital'}
+                  </option>
+                  {hospitals.map((h) => (
+                    <option key={h.hospitalId} value={h.hospitalId}>
+                      {h.hospitalName}
+                    </option>
+                  ))}
+                </select>
               </div>
 
-              {/* Staff Email / Username */}
+              {/* Fixed Staff Email */}
               <div>
                 <label
                   htmlFor="staff-login-identifier"
-                  className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--text-body)]"
+                  className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#334E68]"
                 >
-                  <Envelope weight="fill" className="h-3.5 w-3.5 text-[var(--accent-teal)]" aria-hidden="true" />
-                  Staff Email / Username
+                  <Mail className="h-3.5 w-3.5 text-[#1F8A7E]" aria-hidden="true" />
+                  Staff Email
                 </label>
                 <input
                   id="staff-login-identifier"
-                  type="text"
+                  type="email"
                   autoComplete="username"
-                  placeholder="desk@hospital.jeevansetu.in"
                   value={identifier}
                   onChange={(e) => {
                     setIdentifier(e.target.value);
@@ -347,7 +443,7 @@ export function HospitalStaffLoginScreen({
                   }}
                   disabled={isSubmitting}
                   required
-                  className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] px-4 py-3 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] transition focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25 disabled:opacity-60"
+                  className="w-full rounded-2xl border border-[#BCCCDC] bg-[#EEF4FA] px-4 py-3 text-sm font-medium text-[#0B2545] transition focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25 disabled:opacity-60"
                 />
               </div>
 
@@ -356,22 +452,22 @@ export function HospitalStaffLoginScreen({
                 <div className="mb-1.5 flex items-center justify-between gap-2">
                   <label
                     htmlFor="staff-login-password"
-                    className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--text-body)]"
+                    className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#334E68]"
                   >
-                    <Lock weight="fill" className="h-3.5 w-3.5 text-[var(--accent-teal)]" aria-hidden="true" />
+                    <Lock className="h-3.5 w-3.5 text-[#1F8A7E]" aria-hidden="true" />
                     Password
                   </label>
 
                   <button
                     type="button"
                     onClick={() => {
-                      setResetEmail(identifier.includes('@') ? identifier.trim() : '');
-                      setResetHospitalId(uniqueHospitalId.trim().toUpperCase());
+                      setResetEmail(identifier.includes('@') ? identifier.trim() : FIXED_STAFF_EMAIL);
+                      setResetHospitalId(selectedHospital?.hospitalId || '');
                       setResetError(null);
                       setResetSuccess(null);
                       setIsForgotOpen(true);
                     }}
-                    className="text-xs font-semibold text-[var(--accent-teal)] hover:text-[var(--accent-teal-strong)] hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-[#1F8A7E] hover:text-[#0F766E] hover:underline cursor-pointer"
                   >
                     Forgot Password?
                   </button>
@@ -390,19 +486,19 @@ export function HospitalStaffLoginScreen({
                     }}
                     disabled={isSubmitting}
                     required
-                    className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] py-3 pl-4 pr-12 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] transition focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25 disabled:opacity-60"
+                    className="w-full rounded-2xl border border-[#BCCCDC] bg-[#F8FBFE] py-3 pl-4 pr-12 text-sm font-medium text-[#0B2545] placeholder:text-[#829AB1] transition focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25 disabled:opacity-60"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                     aria-pressed={showPassword}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-[var(--text-muted)] transition hover:bg-[var(--bg-surface-active)] hover:text-[var(--accent-teal-strong)] cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-[#486581] transition hover:bg-[#E7F5F2] hover:text-[#0F766E] cursor-pointer"
                   >
                     {showPassword ? (
-                      <EyeSlash weight="fill" className="h-4 w-4" aria-hidden="true" />
+                      <EyeOff className="h-4 w-4" aria-hidden="true" />
                     ) : (
-                      <Eye weight="fill" className="h-4 w-4" aria-hidden="true" />
+                      <Eye className="h-4 w-4" aria-hidden="true" />
                     )}
                   </button>
                 </div>
@@ -410,30 +506,30 @@ export function HospitalStaffLoginScreen({
 
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || isLoadingCities || isLoadingHospitals}
                 className="mt-2 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B2545] via-[#134074] to-[#1F8A7E] px-6 py-3 text-sm font-semibold text-white shadow-[0_12px_28px_-10px_rgba(11,37,69,0.5)] transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] focus-visible:ring-offset-2 cursor-pointer disabled:opacity-65 disabled:cursor-not-allowed"
               >
                 {isSubmitting ? (
                   <>
-                    <CircleNotch weight="bold" className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                     <span>Verifying Credentials…</span>
                   </>
                 ) : (
                   <>
-                    <ShieldCheck weight="fill" className="h-4 w-4" aria-hidden="true" />
+                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                     <span>Login to Hospital Staff Desk</span>
                   </>
                 )}
               </button>
             </form>
 
-            <div className="mt-5 border-t border-[var(--border-row-subtle)] pt-4 text-center text-xs text-[var(--text-subtle)]">
+            <div className="mt-5 border-t border-[#EDF3F8] pt-4 text-center text-xs text-[#627D98]">
               <button
                 type="button"
                 onClick={onOpenRegistration}
-                className="font-semibold text-[var(--accent-teal-strong)] hover:underline cursor-pointer"
+                className="font-semibold text-[#0F766E] hover:underline cursor-pointer"
               >
-                New facility? Register Your Hospital
+                Need credentials? Register Staff Account
               </button>
             </div>
           </section>
@@ -455,7 +551,7 @@ export function HospitalStaffLoginScreen({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsForgotOpen(false)}
-              className="fixed inset-0 bg-[var(--bg-overlay)] backdrop-blur-xs"
+              className="fixed inset-0 bg-[#0B2545]/50 backdrop-blur-xs"
             />
 
             <motion.div
@@ -463,17 +559,17 @@ export function HospitalStaffLoginScreen({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.2 }}
-              className="relative z-10 w-full max-w-md rounded-[28px] border border-[var(--border-modal)] bg-[var(--bg-modal)] p-6 shadow-[var(--shadow-modal)]"
+              className="relative z-10 w-full max-w-md rounded-[28px] border border-[#DCE7F2] bg-white p-6 shadow-2xl"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h3
                     id="forgot-password-title"
-                    className="font-display text-lg font-bold text-[var(--text-primary)]"
+                    className="font-display text-lg font-bold text-[#0B2545]"
                   >
                     Admin-Assisted Password Reset
                   </h3>
-                  <p className="mt-1 text-xs text-[var(--text-subtle)]">
+                  <p className="mt-1 text-xs text-[#627D98]">
                     For hospital security, password resets are verified by JeevanSetu
                     Administration.
                   </p>
@@ -482,27 +578,27 @@ export function HospitalStaffLoginScreen({
                   type="button"
                   onClick={() => setIsForgotOpen(false)}
                   aria-label="Close password reset dialog"
-                  className="rounded-full p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-surface-soft)] hover:text-[var(--text-primary)] cursor-pointer"
+                  className="rounded-full p-1.5 text-[#486581] hover:bg-[#F4F8FB] hover:text-[#0B2545] cursor-pointer"
                 >
-                  <X weight="bold" className="h-4 w-4" />
+                  <X className="h-4 w-4" />
                 </button>
               </div>
 
               {resetSuccess ? (
                 <div className="mt-5 space-y-4">
-                  <div className="flex items-start gap-2 rounded-2xl border border-[#1F8A7E]/30 bg-[var(--bg-surface-tint)] p-4 text-xs leading-relaxed text-[var(--accent-teal-strong)]">
-                    <CheckCircle weight="fill" className="mt-0.5 h-4 w-4 shrink-0" />
+                  <div className="flex items-start gap-2 rounded-2xl border border-[#1F8A7E]/30 bg-[#F4FAF9] p-4 text-xs leading-relaxed text-[#0F766E]">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>{resetSuccess}</span>
                   </div>
-                  <div className="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-surface-soft)] p-3.5 text-xs text-[var(--text-body)]">
-                    <p className="font-bold text-[var(--text-primary)]">24/7 Administration Helpline</p>
+                  <div className="rounded-2xl border border-[#DCE7F2] bg-[#F8FBFE] p-3.5 text-xs text-[#334E68]">
+                    <p className="font-bold text-[#0B2545]">24/7 Administration Helpline</p>
                     <p className="mt-1">Email: {adminContact.email}</p>
                     <p>Phone: {adminContact.phone}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setIsForgotOpen(false)}
-                    className="w-full rounded-full bg-[#0B2545] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#134074] dark:bg-[#1F8A7E] dark:hover:bg-[#176B63] cursor-pointer"
+                    className="w-full rounded-full bg-[#0B2545] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#134074] cursor-pointer"
                   >
                     Return to Login
                   </button>
@@ -512,7 +608,7 @@ export function HospitalStaffLoginScreen({
                   {resetError && (
                     <div
                       role="alert"
-                      className="rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-200"
+                      className="rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
                     >
                       {resetError}
                     </div>
@@ -521,7 +617,7 @@ export function HospitalStaffLoginScreen({
                   <div>
                     <label
                       htmlFor="reset-staff-email"
-                      className="mb-1 block text-xs font-bold text-[var(--text-body)]"
+                      className="mb-1 block text-xs font-bold text-[#334E68]"
                     >
                       Registered Staff Email
                     </label>
@@ -529,27 +625,27 @@ export function HospitalStaffLoginScreen({
                       id="reset-staff-email"
                       type="email"
                       required
-                      placeholder="desk@hospital.jeevansetu.in"
+                      placeholder="ksakshi2106@gmail.com"
                       value={resetEmail}
                       onChange={(e) => setResetEmail(e.target.value)}
-                      className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
+                      className="w-full rounded-2xl border border-[#BCCCDC] bg-[#F8FBFE] px-3.5 py-2.5 text-sm text-[#0B2545] focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="reset-unique-hospital-id"
-                      className="mb-1 block text-xs font-bold text-[var(--text-body)]"
+                      className="mb-1 block text-xs font-bold text-[#334E68]"
                     >
-                      Unique Hospital ID (Optional)
+                      Hospital ID (Optional)
                     </label>
                     <input
                       id="reset-unique-hospital-id"
                       type="text"
-                      placeholder="e.g. JS-HOSP-SSKM-001"
+                      placeholder="Optional"
                       value={resetHospitalId}
-                      onChange={(e) => setResetHospitalId(e.target.value.toUpperCase())}
-                      className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-input-soft)] px-3.5 py-2.5 font-mono text-sm text-[var(--text-primary)] focus:border-[#1F8A7E] focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
+                      onChange={(e) => setResetHospitalId(e.target.value)}
+                      className="w-full rounded-2xl border border-[#BCCCDC] bg-[#F8FBFE] px-3.5 py-2.5 font-mono text-sm text-[#0B2545] focus:border-[#1F8A7E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F8A7E]/25"
                     />
                   </div>
 
@@ -557,7 +653,7 @@ export function HospitalStaffLoginScreen({
                     <button
                       type="button"
                       onClick={() => setIsForgotOpen(false)}
-                      className="rounded-full border border-[var(--border-input)] px-4 py-2 text-xs font-semibold text-[var(--text-body)] hover:bg-[var(--bg-surface-soft)] cursor-pointer"
+                      className="rounded-full border border-[#BCCCDC] px-4 py-2 text-xs font-semibold text-[#334E68] hover:bg-[#F4F8FB] cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -566,7 +662,7 @@ export function HospitalStaffLoginScreen({
                       disabled={isResetSubmitting}
                       className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#0B2545] to-[#1F8A7E] px-5 py-2 text-xs font-semibold text-white hover:brightness-105 cursor-pointer disabled:opacity-60"
                     >
-                      {isResetSubmitting && <CircleNotch weight="bold" className="h-3.5 w-3.5 animate-spin" />}
+                      {isResetSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                       <span>Request Reset</span>
                     </button>
                   </div>

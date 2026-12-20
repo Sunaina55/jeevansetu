@@ -21,20 +21,18 @@ export interface RegistrationSubmitResponse {
 
 export interface ExistingHospitalStaffRegistrationPayload {
   hospitalId: string;
-  licenceNumber: string;
-  staffName?: string;
-  staffEmail: string;
+  ninId: string;
   password: string;
   confirmPassword: string;
 }
 
 export interface ExistingHospitalStaffRegistrationResponse {
   registered: boolean;
-  staffId: string;
-  staffLoginId: string;
   hospitalId: string;
+  uniqueHospitalId: string;
   hospitalName: string;
   staffEmail: string;
+  staffId: string;
   status: 'ACTIVE';
   message: string;
 }
