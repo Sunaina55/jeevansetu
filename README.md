@@ -2,40 +2,39 @@
 
 **Live Emergency Bed Coordination, Ambulance Triage & Family Shelter Platform**
 
-JeevanSetu is a real-time emergency healthcare coordination platform that connects patients, ambulance medics, and hospital reception desks through a shared cloud data layer. Users can triage symptoms, rank nearby hospitals by live bed availability and distance, lock an emergency bed for 20 minutes en route, and find nearby winter night shelters or affordable lodges for accompanying family members.
-
-The project is built around a simple idea: emergency hospital data should not remain static directory text. Hospital capacity should be live, reservable, staff-verified, and coordinated end to end during the golden hour.
+JeevanSetu connects patients, ambulance medical teams, and hospital reception desks through a real-time cloud-based network, transforming static hospital listings into a live emergency coordination system where availability is transparent, beds are reservable, and critical care can be accessed faster.
 
 ## What It Does
 
-Once a user opens JeevanSetu and shares their location or selects a city, the platform can:
-
-* **Triage and match specialists:** Search hospitals directly or describe patient symptoms through an AI-assisted triage aid to match the right department (**Cardiac**, **Neuro**, **Trauma**, **Respiratory**).
-* **Rank hospitals intelligently:** Sort hospitals across all cities and specialties using **Smart (Recommended)** (balancing live relevant bed count with proximity), **Beds: High to Low**, **Beds: Low to High**, or **Nearest First**.
-* **Display live bed availability:** Track real-time **Emergency**, **ICU**, and **Normal Ward** bed counts, on-duty doctor counts, waitlists, and upcoming discharge ETAs across 95 hospitals in 14 Indian cities.
-* **Lock a bed for 20 minutes:** Reserve an available bed atomically while in transit, generate a temporary `patientId`, and launch direct **Google Maps** navigation to the facility.
-* **Coordinate ambulance dispatch:** Provide one-tap **108** (ALS Emergency) and **102** (Patient Transport) dialing, live GPS coordinate sharing for dispatchers, and a trauma/cardiac pre-alert checklist.
-* **Locate family winter shelters and lodges:** Pair every hospital with nearby free winter night shelters and low-cost attendant guest houses with distance, direct call, and route links.
-* **Verify and update live hospital capacity:** Give hospital reception teams a dedicated, facility-scoped staff desk to confirm arriving patients, release unclaimed holds, and update discharge timers in real time.
-
-JeevanSetu is designed for emergency patients, ambulance medics, family attendants traveling for urgent care, and hospital reception desks that need fast, synchronized capacity management.
+* **Smart Triage & Ranking:** Match symptoms to **Cardiac, Neuro, Trauma, or Respiratory** care and rank 95 hospitals across 14 cities by live bed count and proximity.
+* **20-Minute Atomic Bed Locking:** Reserve an open **Emergency, ICU, or Normal** bed en route, generate a `patientId`, and launch direct Google Maps navigation.
+* **Ambulance & Family Support:** Offer one-tap **108 / 102** dispatch with GPS sharing, plus nearby free winter shelters and low-cost lodges for patient families.
+* **Live Hospital Staff Desk:** Let reception teams verify incoming holds, confirm arrivals, and update discharge timers in real time.
 
 ## Why We Built It
 
-In critical medical emergencies—cardiac arrest, stroke, or road trauma—getting to the right hospital is still a manual, fragmented process.
+* **Static maps fail in emergencies:** Families and ambulances waste golden-hour minutes calling hospitals or arriving to find ICU beds already full.
+* **No double-booking protection:** Without atomic bed locks, multiple incoming ambulances can race for the same last available bed.
+* **Families are left stranded:** Attendants traveling from outside the city often struggle to find safe, affordable overnight shelter—especially in winter.
+* **One live workflow:** JeevanSetu syncs patient reservations and hospital capacity updates on a single live database so every minute counts.
 
-Traditionally, families and ambulance attendants rely on static map listings, make repeated phone calls to reception desks, or drive from hospital to hospital only to discover that ICU or emergency beds are full. Even after admission, attendants who travel from outside the city are left searching for a safe, affordable place to sleep at night, especially during winter.
+---
 
-General maps and static healthcare directories are not designed for:
+## Demo Screenshots
 
-* Tracking live ward-level and specialty-level bed counts
-* Preventing two incoming ambulances from racing for the same last available bed
-* Ranking hospitals dynamically by both open specialty beds and distance
-* Giving hospital reception staff a lightweight portal to verify incoming holds
-* Connecting emergency medical routing with overnight family shelter discovery
-* Synchronizing patient reservations and staff updates against a single live database
+| Emergency Triage Hub (Light Mode) | Emergency Triage Hub (Dark Mode) |
+| :---: | :---: |
+| ![Triage Hub Light](docs/screenshots/triage-light.png) | ![Triage Hub Dark](docs/screenshots/triage-dark.png) |
 
-JeevanSetu solves this by turning emergency hospital discovery into a two-way, real-time coordination workflow instead of a static lookup list.
+| Smart Hospital Ranking | Atomic 20-Minute Bed Lock |
+| :---: | :---: |
+| ![Smart Ranking](docs/screenshots/hospital-ranking.png) | ![Bed Lock](docs/screenshots/bed-lock.png) |
+
+| Family Winter Shelters & Lodges | Hospital Staff Portal (Dark Mode) |
+| :---: | :---: |
+| ![Family Shelters](docs/screenshots/family-shelters.png) | ![Staff Portal](docs/screenshots/staff-portal.png) |
+
+---
 
 ## Tech Stack
 
@@ -55,6 +54,7 @@ JeevanSetu solves this by turning emergency hospital discovery into a two-way, r
 * `HttpOnly` cookie sessions (8-hour institutional staff sessions)
 
 ### Cloud and Data Layer
+* AWS Amplify (Frontend CI/CD & Hosting)
 * Amazon DynamoDB (`ap-south-1`, Mumbai)
 * AWS IAM (backend-only programmatic access)
 * AWS SDK for JavaScript v3 (`@aws-sdk/client-dynamodb`, `@aws-sdk/lib-dynamodb`)
@@ -64,8 +64,6 @@ JeevanSetu solves this by turning emergency hospital discovery into a two-way, r
 * Google Maps deep links
 * AI-assisted symptom-to-specialty triage logic
 * Structured hospital, bed, and shelter dataset seeding (`ai-seed` and backend seed scripts)
-
-All AWS credentials and DynamoDB write operations are isolated inside the Node.js/Express backend rather than exposed to the browser. Keeping database access behind a dedicated API layer allows the React client to remain fast while ensuring atomic bed-state transitions, password verification, and session cookies are enforced server-side.
 
 ## System Architecture
 
@@ -171,23 +169,6 @@ The AWS DynamoDB schema in `ap-south-1` consists of three tables:
 * **`JeevanSetu_Hospitals` (`PK: city`, `SK: NINId`):** Stores 95 hospitals across 14 Indian cities, including address, coordinates, live ward/specialty summary counts, `waitlistQueue`, nearby shelter references, and institutional staff credentials.
 * **`JeevanSetu_Beds` (`PK: NINId`, `SK: bed_id`):** Stores 1,470 individual bed records with ward/specialty type, availability state (`available`, `locked`, `allocated`), active lock metadata, and `dischargeTimeMins`.
 
-## Why It Is Different
-
-JeevanSetu is not only a hospital locator.
-
-It is a synchronized emergency coordination network.
-
-Maps and healthcare portals are helpful for finding addresses and phone numbers, but they break down during active emergencies. JeevanSetu focuses directly on golden-hour coordination:
-
-* Live ward and specialty bed visibility with context-aware Smart sorting
-* Atomic 20-minute bed locking to eliminate arrival uncertainty
-* Direct ambulance dispatch and GPS sharing tools
-* Integrated free winter night shelters and affordable lodges for patient families
-* Facility-scoped Hospital Staff Portal backed by the same cloud tables
-* Full Light and Dark Mode usability designed for high-contrast clarity during night shifts
-
-Live hospital sync is the core differentiator. Better visibility creates faster routing. Faster routing creates guaranteed beds. Guaranteed beds save golden-hour minutes.
-
 ## Current Coverage & Portal Behavior
 
 * Seeded dataset covers **95 hospitals** and **1,470 beds** across **14 Indian cities** in AWS DynamoDB (`ap-south-1`).
@@ -258,10 +239,11 @@ npm --prefix frontend run build
 
 ```text
 jeevansetu/
-├── frontend/       # React + TypeScript patient portal, triage hub, shelter finder & staff portal
-├── backend/        # Node.js + Express REST API, AWS DynamoDB client, auth routes, seed scripts & tests
-├── ai-seed/        # Dataset seeding and triage data utilities
-├── CONTRACT.md     # Shared API and database contract across frontend and backend
+├── frontend/          # React + TypeScript patient portal, triage hub, shelter finder & staff portal
+├── backend/           # Node.js + Express REST API, AWS DynamoDB client, auth routes, seed scripts & tests
+├── ai-seed/           # Dataset seeding and triage data utilities
+├── docs/screenshots/  # UI demo screenshots
+├── CONTRACT.md        # Shared API and database contract across frontend and backend
 └── README.md
 ```
 
@@ -284,6 +266,8 @@ It combines real-time AWS DynamoDB bed tracking, smart capacity-and-distance ran
 
 ## Team
 
-* **Shreyasree Das** — shreyasree.das.che24@itbhu.ac.in
-* **Sakshi Kumari** — sakshi.kumari.che24@itbhu.ac.in
-* **Sakshi** — sakshi.student.che24@itbhu.ac.in
+* **Shreyasree Das** - shreyasree.das.che24@itbhu.ac.in
+* **Sakshi Kumari** - sakshi.kumari.che24@itbhu.ac.in
+* **Sakshi** - sakshi.student.che24@itbhu.ac.in
+
+<!-- **Live Demo:** [https://main.<your-app-id>.amplifyapp.com](https://main.<your-app-id>.amplifyapp.com) *(Hosted on AWS Amplify)* -->
