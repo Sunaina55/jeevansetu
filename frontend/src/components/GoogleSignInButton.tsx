@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react';
+import { CircleNotch } from '@phosphor-icons/react';
 
 interface GoogleSignInButtonProps {
   onClick: () => void;
@@ -17,10 +17,10 @@ export function GoogleSignInButton({
       onClick={onClick}
       disabled={isLoading || disabled}
       aria-busy={isLoading}
-      className="group relative inline-flex min-h-[54px] w-full items-center justify-center gap-3 rounded-2xl border border-[#0B2545]/12 bg-white px-6 py-3.5 text-[15px] font-semibold text-[#0B2545] shadow-[0_8px_24px_-6px_rgba(11,37,69,0.12)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1F8A7E]/40 hover:bg-[#F9FCFD] hover:shadow-[0_14px_30px_-8px_rgba(11,37,69,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] focus-visible:ring-offset-2 active:translate-y-0 disabled:pointer-events-none disabled:opacity-65 cursor-pointer"
+      className="group relative inline-flex min-h-[54px] w-full items-center justify-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-3.5 text-[15px] font-semibold text-[var(--text-primary)] shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--accent-teal)]/50 hover:bg-[var(--bg-surface-soft)] hover:shadow-[var(--shadow-card-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F8A7E] focus-visible:ring-offset-2 active:translate-y-0 disabled:pointer-events-none disabled:opacity-65 cursor-pointer"
     >
       {isLoading ? (
-        <Loader2 className="h-5 w-5 animate-spin text-[#1F8A7E]" aria-hidden="true" />
+        <CircleNotch weight="bold" className="h-5 w-5 animate-spin text-[#1F8A7E]" aria-hidden="true" />
       ) : (
         <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
           <path

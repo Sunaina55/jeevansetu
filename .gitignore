@@ -4,3 +4,14 @@ node_modules/
 dist/
 build/
 .DS_Store
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Build files
+dist/
+build/

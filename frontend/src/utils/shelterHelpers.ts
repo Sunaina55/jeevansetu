@@ -2,8 +2,13 @@ import type { Hospital, Lodge, UserLocation } from '../types';
 
 export interface EnrichedLodge extends Lodge {
   hospitalName?: string;
+  hospitalAddress?: string;
+  resolvedAddress: string;
   computedDistanceMeters: number;
+  distanceKm: number;
   distanceLabel: string;
+  estimatedTravelMins: number;
+  mapsUrl: string;
 }
 
 function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -24,6 +29,61 @@ export function formatShelterDistance(meters: number): string {
   return `${(meters / 1000).toFixed(1)} km`;
 }
 
+export function enrichSingleLodge(
+  lodge: Lodge,
+  parentHospital: Hospital | undefined,
+  location: UserLocation
+): EnrichedLodge {
+  const hasUserCoords =
+    typeof location.lat === 'number' &&
+    typeof location.lng === 'number' &&
+    Number.isFinite(location.lat) &&
+    Number.isFinite(location.lng);
+
+  const hasLodgeCoords =
+    typeof lodge.lat === 'number' &&
+    typeof lodge.lng === 'number' &&
+    Number.isFinite(lodge.lat) &&
+    Number.isFinite(lodge.lng);
+
+  const computedDistanceMeters =
+    hasUserCoords && hasLodgeCoords
+      ? haversineMeters(location.lat as number, location.lng as number, lodge.lat, lodge.lng)
+      : Number(lodge.distanceMeters ?? 500);
+
+  const distanceKm = Number((computedDistanceMeters / 1000).toFixed(1));
+  const estimatedTravelMins = Math.max(2, Math.round((computedDistanceMeters / 1000 / 20) * 60));
+
+  const resolvedAddress =
+    lodge.address?.trim() ||
+    (parentHospital?.address
+      ? `Near ${parentHospital.name}, ${parentHospital.address}`
+      : parentHospital?.name
+      ? `Near ${parentHospital.name}`
+      : location.label);
+
+  const mapsUrl = hasLodgeCoords
+    ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+        `${lodge.lat},${lodge.lng}`
+      )}&travelmode=driving&dir_action=navigate`
+    : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+        `${lodge.name}, ${resolvedAddress}`
+      )}&travelmode=driving&dir_action=navigate`;
+
+  return {
+    ...lodge,
+    address: lodge.address || resolvedAddress,
+    hospitalName: parentHospital?.name,
+    hospitalAddress: parentHospital?.address,
+    resolvedAddress,
+    computedDistanceMeters,
+    distanceKm,
+    distanceLabel: formatShelterDistance(computedDistanceMeters),
+    estimatedTravelMins,
+    mapsUrl,
+  };
+}
+
 export function getSheltersForActiveLocation(
   hospitals: Hospital[],
   lodges: Lodge[],
@@ -33,12 +93,6 @@ export function getSheltersForActiveLocation(
   for (const h of hospitals) {
     hospitalMap.set(h.hospitalId, h);
   }
-
-  const hasUserCoords =
-    typeof location.lat === 'number' &&
-    typeof location.lng === 'number' &&
-    Number.isFinite(location.lat) &&
-    Number.isFinite(location.lng);
 
   // Scope shelters to active city hospitals when hospitals are loaded
   const relevantLodges =
@@ -54,16 +108,7 @@ export function getSheltersForActiveLocation(
     seenIds.add(lodge.lodgeId);
 
     const parentHospital = hospitalMap.get(lodge.hospitalId);
-    const computedDistanceMeters = hasUserCoords
-      ? haversineMeters(location.lat as number, location.lng as number, lodge.lat, lodge.lng)
-      : Number(lodge.distanceMeters ?? 500);
-
-    enriched.push({
-      ...lodge,
-      hospitalName: parentHospital?.name,
-      computedDistanceMeters,
-      distanceLabel: formatShelterDistance(computedDistanceMeters),
-    });
+    enriched.push(enrichSingleLodge(lodge, parentHospital, location));
   }
 
   enriched.sort((a, b) => a.computedDistanceMeters - b.computedDistanceMeters);
