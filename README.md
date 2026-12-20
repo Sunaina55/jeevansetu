@@ -266,7 +266,7 @@ It combines real-time AWS DynamoDB bed tracking, smart capacity-and-distance ran
 
 ## Team
 
-* **Shreyasree Das** -> shreyasree.das.che24@itbhu.ac.in
+* **Shreyasree Das** -> dasshreyasree50@gmail.com
 * **Sakshi Kumari** -> sakshi.kumari.che24@itbhu.ac.in
 * **Sakshi** -> sakshi.student.che24@itbhu.ac.in
 
