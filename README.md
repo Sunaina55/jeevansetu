@@ -192,9 +192,11 @@ npm --prefix frontend install
 ```
 
 ### Environment Variables
-Copy `backend/.env.example` to `backend/.env` and fill in your credentials:
+Copy `.env.example` to `.env` in the repository root and fill in your credentials (only `VITE_*` variables are exposed to the frontend by Vite):
 
 ```env
+VITE_API_BASE_URL=http://localhost:4000
+PORT=4000
 FRONTEND_URL=http://localhost:5173
 GOOGLE_REDIRECT_URI=http://localhost:4000/api/auth/google/callback
 SESSION_SECRET=
@@ -208,7 +210,7 @@ DYNAMODB_HOSPITALS_TABLE=JeevanSetu_Hospitals
 DYNAMODB_BEDS_TABLE=JeevanSetu_Beds
 ```
 
-*(Never commit `backend/.env` to version control; it is excluded by `.gitignore`.)*
+*(Never commit `.env` to version control; it is excluded by `.gitignore`.)*
 
 ### Seed Database & Staff Credentials
 Populate the initial 95 hospitals, 1,470 beds, and staff credentials in DynamoDB:

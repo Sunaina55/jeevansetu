@@ -58,7 +58,7 @@ export function mapAuthErrorCode(code: string | null): string | null {
     case 'cancelled':
       return 'Google sign-in was cancelled. Select an account whenever you are ready.';
     case 'oauth_not_configured':
-      return 'Google OAuth credentials are not configured yet on the server. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to backend/.env to enable sign-in.';
+      return 'Google OAuth credentials are not configured yet on the server. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to .env to enable sign-in.';
     case 'invalid_state':
       return 'Your sign-in session expired or could not be verified. Please try again.';
     case 'verification_failed':
