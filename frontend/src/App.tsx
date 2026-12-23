@@ -234,7 +234,7 @@ export function App() {
   const [googleConfigured, setGoogleConfigured] = useState<boolean | null>(null);
   const [isAuthLoading, setIsAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [hasPlayedIntro, setHasPlayedIntro] = useState(false);
+  const [hasPlayedIntro, setHasPlayedIntro] = useState(true);
 
   // Hospital staff authentication state (separate HttpOnly session from patient OAuth)
   const [staffSession, setStaffSession] = useState<StaffSession | null>(null);
